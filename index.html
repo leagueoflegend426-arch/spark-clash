@@ -1044,6 +1044,9 @@ function afqmStages(kf, base, air, tp = J_TIME.def) {
   out.push([JN_A0 + 1, thru, 'expo'], [JN_A1, finish, 'expo'], [JS_HOLD, hold, 'io'], [JN_T, end, 'spring']);
   // pelvis leads the chest: hips coil with the wind-up and snap ahead of the shoulders; kicks keep the hips square
   const kick = pv(strike, 'fl1') > 75 || pv(strike, 'bl1') < -75 || Math.abs(pv(strike, 'rot')) > 20;
+  // zero leg waddling (every fighter): grounded swings plant ONE stance — the strike's legs — from the coil through the hold;
+  // only the knee depth (crouch) changes, so the feet never shuffle between keys. Kicks keep their authored leg motion.
+  if (!kick && !air) { const lg = {}; for (const k of ['fl1', 'fl2', 'bl1', 'bl2']) lg[k] = pv(strike, k); for (let i = 1; i < out.length - 1; i++) Object.assign(out[i][1], lg); }
   if (!kick) for (const [fr, p] of out) if (p.hip === undefined || p.hip === 0) { const tw = pv(p, 'twist'); p.hip = fr === JN_A0 ? tw * 0.95 : fr < JN_A0 ? tw * 0.55 : tw * 0.7; }
   for (const [fr, p] of out) if (!p.bend) p.bend = clamp(pv(p, 'twist') * (fr < JN_A0 ? -6 : 5), -12, 12);   // a little side-bend into the coil / out of the snap
   return out;
@@ -2201,6 +2204,9 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   const lethal = game.mode === 'fight' && !v.preview && !game.moon && (willKill(v, 1) || willKill(v, 1.1));   // lethal, or within 10% of it
   const col = att ? att.col.glow : '#fff';
   ringFX(px, py, 4, strong ? 70 : 30 + dmg * 2.2, '#ffffff', strong ? 5 : 3, strong ? 14 : 12);   // crisp white Spark Ring
+  { const sc = (att && SLASH_COL[att.key]) || '#ffffff', sz = (strong ? 46 : 26) + dmg * 1.6, a0 = Math.atan2(ly, lx);   // 2-frame hard impact star + ink speedlines
+    P({ type: 'star4', x: px, y: py, size: sz, col: sc, life: 2, ang: a0 + Math.PI / 4 }); P({ type: 'star4', x: px, y: py, size: sz * 0.62, col: '#ffffff', life: 2, ang: a0 });
+    for (let i = 0; i < 8; i++) { const a = a0 + (i - 3.5) * 0.32 + (R() - .5) * 0.12, r0 = 18 + R() * 10, r1 = r0 + 46 + R() * 50; P({ type: 'line', x: px + Math.cos(a) * r0, y: py + Math.sin(a) * r0, x2: px + Math.cos(a) * r1, y2: py + Math.sin(a) * r1, col: '#05040a', w: 2.2, life: 5, add: false }); } }
   sparkFX(px, py, 6 + (dmg | 0), col, 380 + dmg * 30, 10 + dmg, lx, ly, 1.6);
   sparkFX(px, py, 4, '#ffffff', 300, 12, lx, ly, 1.0);
   charHit(att, dmg, px, py, lx, ly, !lethal && !strong);                // signature impact sound + particles per fighter
@@ -3053,7 +3059,7 @@ function recordTips(f) {
   let cur = T.strokes[T.strokes.length - 1]; const open = cur && !cur.end;
   if (open && (!live || cur.use !== f.moveUse)) { cur.end = T.clock; }
   if (live) {
-    if (!cur || cur.end) { cur = { use: f.moveUse, pts: [], end: 0, spline: !!m.spline && f.key === 'REND' && !f.swordOut, fadeN: m.spline ? SPLINE_LINGER : TIP_FADE, s: f.ch.scale, src: tipSrcOf(f, m), col: f.key === 'REND' && !f.swordOut ? f.col.accent : (m.ribbon && m.ribbon.col) || f.trailCol || f.col.glow, w: m.ribbon && m.ribbon.w ? clamp(0.55 + m.ribbon.w * 0.1, 0.55, 0.75) : 0.62 }; T.strokes.push(cur); if (T.strokes.length > 4) T.strokes.shift(); }
+    if (!cur || cur.end) { cur = { use: f.moveUse, pts: [], end: 0, spline: true, fadeN: SPLINE_LINGER, s: f.ch.scale, src: tipSrcOf(f, m), col: SLASH_COL[f.key] || f.col.glow, w: m.ribbon && m.ribbon.w ? clamp(0.55 + m.ribbon.w * 0.1, 0.55, 0.75) : 0.62 }; T.strokes.push(cur); if (T.strokes.length > 4) T.strokes.shift(); }
     const P0 = T.prev, sub = P0 && P0.clock === T.clock - 1 && P0.use === f.moveUse ? TIP_SUB : 1;
     for (let k = 1; k <= sub; k++) {
       const t = k / sub; let pose = f.pose, x = f.x, y = f.y;
@@ -3062,7 +3068,8 @@ function recordTips(f) {
         pose = _tpPose; x = lerp(P0.x, f.x, t); y = lerp(P0.y, f.y, t);
       }
       const J = sub > 1 ? computeJoints(f, x, y, pose, P0.face === f.facing ? f.facing : (t < 0.5 ? P0.face : f.facing)) : f.J, tp = trailPts(f, J, cur.src);
-      cur.pts.push({ o: [tp[0][0], tp[0][1]], i: cur.spline ? [J.fHand[0], J.fHand[1]] : [tp[1][0], tp[1][1]] });   // spline slashes trace tip + hilt
+      const hilt = cur.src === 'w' && f.ch.wlen ? J.fHand : cur.src === 'w2' ? J.bHand : tp[1];
+      cur.pts.push({ o: [tp[0][0], tp[0][1]], i: [hilt[0], hilt[1]] });   // spline slashes trace the tip + the hilt (or the inner joint for limbs)
     }
     if (cur.pts.length > TIP_MAX) cur.pts.splice(0, cur.pts.length - TIP_MAX);
   }
@@ -3086,11 +3093,12 @@ function drawTipRibbon(f, a) {
     PL.ribbon.add(st.pts, i0, '#ffffff', st.w * 0.42, k => flash * Math.pow(k, 0.9) * mask(k), 0.35, 0.338);
   }
 }
-// ---------- REND: multi-point curved spline slash ribbon ----------
-// The recorded blade-tip and hilt samples are re-sampled into a smooth 24-point Catmull-Rom spline (arc-length spaced), and
-// a crescent sheet is built along it: width = sin(t·π)^0.7 so BOTH ends taper to razor points, the tip side is a blinding white
-// leading edge and the body side a crimson-orange gradient. After the strike it lingers SPLINE_LINGER frames while its tail
-// retracts forward along the curve, so the slash sweeps through the air and vanishes at the tip instead of fading in place.
+// ---------- razor-sharp spline slash crescents (all fighters, all swings) ----------
+// The recorded tip and hilt / inner-joint samples are re-sampled into a smooth 24-point Catmull-Rom spline (arc-length
+// spaced) and a hard-edged crescent is built along it: width = sin(t·π)^0.7, so BOTH ends are needle points (0 px), white
+// cutting edge outside, signature colour inside, a thin black ink line on the inner edge, plus thin black ink speed-streaks.
+// After the strike it holds at full strength for SPLINE_LINGER frames while the tail retracts crisply forward to the tip —
+// it never fades or smudges.
 const SPLINE_N = 24, SPLINE_LINGER = 12;
 const crP = (a, b, c, d, t) => { const t2 = t * t, t3 = t2 * t; return 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3); };
 function splineAt(pts, key, cum, L, u) {          // Catmull-Rom through pts[*][key], evaluated at arc-length fraction u
@@ -3099,31 +3107,33 @@ function splineAt(pts, key, cum, L, u) {          // Catmull-Rom through pts[*][
   const P0 = pts[Math.max(0, i - 1)][key], P1 = pts[i][key], P2 = pts[i + 1][key], P3 = pts[Math.min(n - 1, i + 2)][key];
   return [crP(P0[0], P1[0], P2[0], P3[0], t), crP(P0[1], P1[1], P2[1], P3[1], t)];
 }
-const _rows = []; for (let i = 0; i < SPLINE_N; i++) _rows.push({ o: [0, 0], m: [0, 0], i: [0, 0], a: 1, hot: 0 });
+const _rows = []; for (let i = 0; i < SPLINE_N; i++) _rows.push({ o: [0, 0], m: [0, 0], i: [0, 0], i2: [0, 0] });
 function drawSplineSlash(st, age) {
   if (age >= 1) return;
   const pts = st.pts, n = pts.length, cum = [0];
   for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].o[0] - pts[i - 1].o[0], pts[i].o[1] - pts[i - 1].o[1]));
   const L = cum[n - 1], s = st.s || 1; if (L < 10 * s) return;
-  // visible span: live → the whole swept arc so far; lingering → the tail retracts toward the tip (easeInOut), head stays put
+  // visible span: live → the whole swept arc so far; lingering → the tail retracts toward the tip, the head stays put
   const k = clamp(age, 0, 1), u0 = st.end ? (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2) : Math.max(0, 1 - 900 * s / L), u1 = 1;
-  if (u1 - u0 < 0.01) return;
-  const op = 1 - clamp((k - 0.8) / 0.2, 0, 1) * 0.6;
+  if (u1 - u0 < 0.02) return;
   for (let q = 0; q < SPLINE_N; q++) {
     const t = q / (SPLINE_N - 1), u = lerp(u0, u1, t), P = splineAt(pts, 'o', cum, L, u), H = splineAt(pts, 'i', cum, L, u);
-    const ua = Math.max(0, u - 0.01), ub = Math.min(1, u + 0.01), A = splineAt(pts, 'o', cum, L, ua), B = splineAt(pts, 'o', cum, L, ub);
+    const A = splineAt(pts, 'o', cum, L, Math.max(0, u - 0.01)), B = splineAt(pts, 'o', cum, L, Math.min(1, u + 0.01));
     const tg = nrm(B[0] - A[0], B[1] - A[1]); let nx = -tg[1], ny = tg[0];
     const hx = H[0] - P[0], hy = H[1] - P[1], hl = Math.hypot(hx, hy) || 1;
     if (nx * hx + ny * hy < 0) { nx = -nx; ny = -ny; }                  // the normal points in toward the hilt / body
     const radial = Math.abs(tg[0] * hy - tg[1] * hx) / hl;           // 1 = sweeping swing, 0 = tip-first thrust
     const kk = clamp((radial - 0.2) / 0.35, 0, 1);
-    const Wmax = lerp(22 * s, Math.min(hl * 0.46, 46 * s), kk), w = Wmax * Math.pow(Math.sin(Math.PI * t), 0.7);
-    const off = 0.5 * (1 - kk);                                          // thrusts: band centred on the tip path; swings: sheet hangs inward
-    const r = _rows[q], ox = P[0] - nx * w * off, oy = P[1] - ny * w * off;
-    r.o[0] = ox; r.o[1] = oy; r.m[0] = ox + nx * w * 0.16; r.m[1] = oy + ny * w * 0.16; r.i[0] = ox + nx * w; r.i[1] = oy + ny * w;
-    r.a = op; r.hot = st.end ? Math.max(0, 1 - k * 3) * Math.pow(t, 4) * 0.6 : Math.pow(t, 6) * 0.7;   // white-hot at the leading head while it strikes
+    const Wmax = lerp(22 * s, clamp(hl * 0.5, 16 * s, 46 * s), kk), w = Wmax * Math.pow(Math.sin(Math.PI * t), 0.7);
+    const off = 0.5 * (1 - kk);                                          // thrusts: band centred on the tip path; swings: hangs inward
+    const r = _rows[q], ox = P[0] - nx * w * off, oy = P[1] - ny * w * off, ink = Math.min(w * 0.12, 1.6 * s);
+    r.o[0] = ox; r.o[1] = oy; r.m[0] = ox + nx * w * 0.24; r.m[1] = oy + ny * w * 0.24;
+    r.i[0] = ox + nx * w; r.i[1] = oy + ny * w; r.i2[0] = r.i[0] + nx * ink; r.i2[1] = r.i[1] + ny * ink;
   }
-  PL.slash.add(_rows);
+  PL.slash.add(_rows, st.col);
+  // razor-thin black ink speed-streaks riding inside the crescent
+  for (let q = 5; q < SPLINE_N - 6; q += 4) { const a = _rows[q], b = _rows[q + 3], f0 = 0.55, f1 = 0.82;
+    for (const f of [f0, f1]) dStreak(lerp(a.o[0], a.i[0], f), lerp(a.o[1], a.i[1], f), lerp(b.o[0], b.i[0], f), lerp(b.o[1], b.i[1], f), 1.3 * s, '#05040a', 1, false, -0.011); }
 }
 function pushGhost(f, col, life, a = 0.45) { if (!f.J) return; f.ghosts.push({ J: f.J, col, life, max: life, a, face: f.facing }); if (f.ghosts.length > 6) f.ghosts.shift(); }
 
@@ -3295,7 +3305,7 @@ const renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, powerPr
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xa89cb0, 24, 92);
+scene.fog = new THREE.Fog(0xf1eff5, 30, 70);   // clean, bright, flat backdrop: the coliseum recedes into pale paper
 const camera = new THREE.PerspectiveCamera(20, 16 / 9, 0.5, 600); camera.layers.enable(1);   // layer 1: fighter art quads
 const cam = { x: 0, y: -140, z: 1, fov: 20, hw: 900, hh: 500 };        // px-space mirror the simulation reads
 const camS = { x: 0, y: -1.4, fov: 20 };
@@ -3339,9 +3349,11 @@ const basic = (color, extra) => new THREE.MeshBasicMaterial(Object.assign({ colo
 // ---------- canvas textures for pooled sprites ----------
 function canvasTex(size, draw) { const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size); const t = new THREE.CanvasTexture(c); t.needsUpdate = true; return t; }
 const TEX = {
-  soft: canvasTex(64, (g, n) => { const r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.45, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, n, n); }),
-  ring: canvasTex(128, (g, n) => { g.strokeStyle = '#fff'; g.lineWidth = n * 0.07; g.shadowColor = '#fff'; g.shadowBlur = n * 0.03; g.beginPath(); g.arc(n / 2, n / 2, n * 0.44, 0, TAU); g.stroke(); }),
-  streak: canvasTex(64, (g, n) => { const a = g.createLinearGradient(0, 0, n, 0); a.addColorStop(0, 'rgba(255,255,255,0)'); a.addColorStop(0.25, 'rgba(255,255,255,1)'); a.addColorStop(0.75, 'rgba(255,255,255,1)'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.fillRect(0, 0, n, n); g.globalCompositeOperation = 'destination-in'; const b = g.createLinearGradient(0, 0, 0, n); b.addColorStop(0, 'rgba(0,0,0,0)'); b.addColorStop(0.5, 'rgba(0,0,0,1)'); b.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = b; g.fillRect(0, 0, n, n); }),
+  // hard-edged anime ink style: every sprite texture is a crisp flat shape — no radial glows, gradients or shadow blur
+  soft: canvasTex(64, (g, n) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(n / 2, n / 2, n * 0.46, 0, TAU); g.fill(); }),
+  ring: canvasTex(128, (g, n) => { g.strokeStyle = '#fff'; g.lineWidth = n * 0.06; g.beginPath(); g.arc(n / 2, n / 2, n * 0.44, 0, TAU); g.stroke(); }),
+  streak: canvasTex(64, (g, n) => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, n / 2); g.lineTo(n * 0.3, n * 0.12); g.lineTo(n * 0.72, n * 0.2); g.lineTo(n, n / 2); g.lineTo(n * 0.72, n * 0.8); g.lineTo(n * 0.3, n * 0.88); g.closePath(); g.fill(); }),   // needle: razor points at both ends
+  star4: canvasTex(128, (g, n) => { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU - Math.PI / 2, r = i % 2 ? n * 0.07 : n * 0.5; g.lineTo(n / 2 + Math.cos(a) * r, n / 2 + Math.sin(a) * r); } g.closePath(); g.fill(); }),   // sharp 4-point anime impact star
   white: canvasTex(4, (g, n) => { g.fillStyle = '#fff'; g.fillRect(0, 0, n, n); }),
   star: canvasTex(64, (g, n) => { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, r = i % 2 ? n * 0.18 : n * 0.48; g.lineTo(n / 2 + Math.cos(a) * r, n / 2 + Math.sin(a) * r); } g.closePath(); g.fill(); }),
 };
@@ -3362,7 +3374,7 @@ class IPool {
     const mat = new THREE.ShaderMaterial({
       uniforms: { map: { value: tex } }, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide,
       vertexShader: 'attribute vec3 iColor; attribute float iAlpha; varying vec3 vC; varying float vA; varying vec2 vUv; void main(){ vUv = uv; vC = iColor; vA = iAlpha; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform sampler2D map; varying vec3 vC; varying float vA; varying vec2 vUv; void main(){ vec4 t = texture2D(map, vUv); gl_FragColor = vec4(vC * t.rgb, t.a * vA); }'
+      fragmentShader: 'uniform sampler2D map; varying vec3 vC; varying float vA; varying vec2 vUv; void main(){ vec4 t = texture2D(map, vUv); float e = smoothstep(0.4, 0.6, t.a); if (vA < 0.16 || e < 0.01) discard; gl_FragColor = vec4(vC * t.rgb, e * min(1.0, vA * 1.7)); }'   // hard edges: no semi-transparent mush, shapes pop out
     });
     this.mesh = new THREE.InstancedMesh(geo, mat, max); this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.renderOrder = add ? 12 : 11; scene.add(this.mesh);
     this.col = geo.attributes.iColor; this.alp = geo.attributes.iAlpha; this.m4 = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(); this.e = new THREE.Euler();
@@ -3388,7 +3400,8 @@ class SweepPool {
     const idx = []; for (let k = 0; k < max; k++) for (let i = 0; i < seg - 1; i++) { const a = (k * seg + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: 'attribute vec3 aC; attribute float aA; varying vec3 vC; varying float vA; void main(){ vC = aC; vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec3 vC; varying float vA; void main(){ gl_FragColor = vec4(vC, vA); }' });
+      fragmentShader: 'varying vec3 vC; varying float vA; void main(){ if (vA < 0.3) discard; gl_FragColor = vec4(vC, 1.0); }' });   // hard-edged: cut, never smudged
+    mat.blending = THREE.NormalBlending;
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 13; scene.add(this.mesh);
   }
   begin() { this.n = 0; }
@@ -3454,37 +3467,37 @@ class RibbonPool {
     for (const k of ['position', 'aC', 'aA']) this.geo.attributes[k].needsUpdate = true;
   }
 }
-// REND's spline slash crescents: bold, flat-shaded tapered sheets (3 vertices across the width: blinding white leading edge →
-// orange → rich crimson inner edge), normally blended so they read as solid shapes, drawn just behind the fighter quad so
-// the sweep wraps around his body. One pooled geometry, one draw call.
+// Razor-sharp manga slash crescents (every fighter): three HARD bands across the width, no gradients and no transparency —
+// a pure white (#ffffff) outer cutting edge, a saturated signature-colour inner crescent and a razor-thin black ink line on
+// the inside edge. Drawn just behind the fighter quad so the sweep wraps around the body. One pooled geometry, one draw call.
+const SLASH_COL = { REND: '#ff173d', EUREKA: '#00f0ff', NINJA: '#b84dff', KNOCKT: '#ffbe0b', SARISSAE: '#2979ff' };
 class SlashPool {
-  constructor(max = 12, seg = 24) {
-    this.max = max; this.seg = seg; this.n = 0;
-    const nv = max * seg * 3; this.pos = new Float32Array(nv * 3); this.col = new Float32Array(nv * 3); this.al = new Float32Array(nv);
+  constructor(max = 16, seg = 24) {
+    this.max = max; this.seg = seg; this.n = 0; const V = 6;                // per row: white o, white m | colour m, colour i | ink i, ink i2
+    const nv = max * seg * V; this.pos = new Float32Array(nv * 3); this.col = new Float32Array(nv * 3);
     const g = this.geo = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('aC', new THREE.BufferAttribute(this.col, 3)); g.setAttribute('aA', new THREE.BufferAttribute(this.al, 1));
-    const idx = []; for (let k = 0; k < max; k++) for (let i = 0; i < seg - 1; i++) for (let c = 0; c < 2; c++) { const a = (k * seg + i) * 3 + c, b = a + 3; idx.push(a, a + 1, b, a + 1, b + 1, b); } g.setIndex(idx);
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('aC', new THREE.BufferAttribute(this.col, 3));
+    const idx = []; for (let k = 0; k < max; k++) for (let i = 0; i < seg - 1; i++) for (const c of [0, 2, 4]) { const a = (k * seg + i) * V + c, b = a + V; idx.push(a, a + 1, b, a + 1, b + 1, b); } g.setIndex(idx);
     const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      vertexShader: 'attribute vec3 aC; attribute float aA; varying vec3 vC; varying float vA; void main(){ vC = aC; vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'varying vec3 vC; varying float vA; void main(){ if (vA < 0.01) discard; gl_FragColor = vec4(vC, vA); }' });
+      vertexShader: 'attribute vec3 aC; varying vec3 vC; void main(){ vC = aC; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.0); }' });
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 7.95; scene.add(this.mesh);
-    this.cW = rgbOf('#ffffff'); this.cO = rgbOf('#ff7a2e'); this.cC = rgbOf('#ff2244');
+    this.cW = rgbOf('#ffffff'); this.cK = rgbOf('#05040a');
   }
   begin() { this.n = 0; }
-  // rows: [{ o: [x, y], m: [x, y], i: [x, y], a, hot }] — outer (leading) edge, mid line, inner edge; a = opacity, hot = 0..1 whiteness
-  add(rows, z = -0.012) {
+  // rows: [{ o, m, i, i2 }] — outer cutting edge, white→colour boundary, colour→ink boundary, inner ink edge (sim px)
+  add(rows, col, z = -0.012) {
     if (this.n >= this.max || rows.length < 2) return;
-    const S = this.seg; let v = this.n * S * 3;
+    const S = this.seg, V = 6, c = rgbOf(col); let v = this.n * S * V;
     for (let q = 0; q < S; q++) {
-      const r = rows[Math.min(rows.length - 1, q)], pts = [r.o, r.m, r.i];
-      const cols = [this.cW, [lerp(this.cO[0], 1, r.hot), lerp(this.cO[1], 1, r.hot), lerp(this.cO[2], 1, r.hot)], this.cC], als = [r.a, r.a, r.a * 0.92];
-      for (let c = 0; c < 3; c++, v++) { const j = v * 3; this.pos[j] = pts[c][0] * U; this.pos[j + 1] = -pts[c][1] * U; this.pos[j + 2] = z; this.col[j] = cols[c][0]; this.col[j + 1] = cols[c][1]; this.col[j + 2] = cols[c][2]; this.al[v] = als[c]; }
+      const r = rows[Math.min(rows.length - 1, q)], pts = [r.o, r.m, r.m, r.i, r.i, r.i2], cs = [this.cW, this.cW, c, c, this.cK, this.cK];
+      for (let k = 0; k < V; k++, v++) { const j = v * 3; this.pos[j] = pts[k][0] * U; this.pos[j + 1] = -pts[k][1] * U; this.pos[j + 2] = z; this.col[j] = cs[k][0]; this.col[j + 1] = cs[k][1]; this.col[j + 2] = cs[k][2]; }
     }
     this.n++;
   }
   end() {
-    this.geo.setDrawRange(0, this.n * (this.seg - 1) * 12);
-    for (const k of ['position', 'aC', 'aA']) this.geo.attributes[k].needsUpdate = true;
+    this.geo.setDrawRange(0, this.n * (this.seg - 1) * 18);
+    for (const k of ['position', 'aC']) this.geo.attributes[k].needsUpdate = true;
   }
 }
 // REND's crescent smears (painted into his strike keyframes): [start°, end°] in pose angles (0 down, 90 forward, 180 up),
@@ -3497,7 +3510,7 @@ const PL = {
   ringN: new IPool(new THREE.PlaneGeometry(1, 1), TEX.ring, false, 200), ringA: new IPool(new THREE.PlaneGeometry(1, 1), TEX.ring, true, 300),
   strA: new IPool(new THREE.PlaneGeometry(1, 1), TEX.streak, true, 900), strN: new IPool(new THREE.PlaneGeometry(1, 1), TEX.streak, false, 200),
   sweep: new SweepPool(), ribbon: new RibbonPool(), slash: new SlashPool(),
-  cone: new IPool(coneGeo(), TEX.white, true, 30), sq: new IPool(new THREE.PlaneGeometry(1, 1), TEX.white, false, 200), star: new IPool(new THREE.PlaneGeometry(1, 1), TEX.star, true, 260)
+  cone: new IPool(coneGeo(), TEX.white, true, 30), sq: new IPool(new THREE.PlaneGeometry(1, 1), TEX.white, false, 200), star: new IPool(new THREE.PlaneGeometry(1, 1), TEX.star, true, 260), star4: new IPool(new THREE.PlaneGeometry(1, 1), TEX.star4, false, 60)
 };
 const X = x => x * U, Y = y => -y * U;
 function dStreak(x1, y1, x2, y2, w, col, a, add = true, z = 0.32) { const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy); if (L < 0.5) return; (add ? PL.strA : PL.strN).add(X((x1 + x2) / 2), Y((y1 + y2) / 2), z, L * U * 1.25, w * U, -Math.atan2(dy, dx), col, a); }
@@ -3534,6 +3547,22 @@ const SPR_INK = '#0a0a0f', SHADE_TO = '#1d1238';
 const hexRGB = h => { const n = parseInt(h.slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const mixHex = (a, b, t) => { const A = hexRGB(a), B = hexRGB(b); return '#' + A.map((v, i) => Math.round(lerp(v, B[i], t)).toString(16).padStart(2, '0')).join(''); };
 const celShade = c => mixHex(c, SHADE_TO, 0.42), celBack = c => mixHex(c, SHADE_TO, 0.24);
+// ---------- AFQM hard-edged ink look ----------
+// Bodies, armour, skin and clothing become a pitch-black ink core (#09090e shadow / a barely lighter lit plane), so every
+// fighter reads as a sharp dark silhouette; saturated identity colours (capes, scarves, hair, crests, trims) stay, and a crisp
+// 2 px signature-colour rim line traces the back edge of every part so the silhouettes pop against the bright arena.
+const INK_CORE = '#09090e', INK_LIT = '#17171f';
+const hexSat = c => { const [r, g, b] = hexRGB(c).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx === 0 ? 0 : (mx - mn) / mx; };
+const hexLum = c => { const [r, g, b] = hexRGB(c); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+const INK_PAL = new WeakMap();
+function inkPal(c) {
+  let o = INK_PAL.get(c); if (o) return o;
+  o = Object.assign({}, c, { main: INK_LIT, dark: INK_CORE, skin: INK_LIT });
+  if (hexSat(c.trim) < 0.45) o.trim = '#262633';                    // dull trims (steel, cloth) go ink; vivid trims stay
+  if (c.scarf === undefined) o.scarf = c.accent;
+  if (hexLum(c.eye) < 0.25) o.eye = c.glow;                          // dark irises become glowing slits
+  INK_PAL.set(c, o); return o;
+}
 const PZ = { ink: SPR_INK, iw: 2.6 };                       // current ink colour / width while painting
 const LIT = [0.5, -0.86], RIM = [-0.8, -0.6];                // key light from the upper front, rim light from behind
 function smoothPath(pts) {                                   // closed quadratic Bézier through the midpoints
@@ -3575,14 +3604,15 @@ const ellPts = (cx, cy, rx, ry, n = 16) => { const o = []; for (let i = 0; i < n
 function cel(g, path, base, o = {}) {
   const w = o.sw === undefined ? 3.2 : o.sw;
   g.save(); g.clip(path);
-  g.fillStyle = o.shade || celShade(base); g.fill(path);
+  g.fillStyle = o.shade || (hexLum(base) < 0.14 ? INK_CORE : celShade(base)); g.fill(path);   // ink parts: a hard black shadow plane
   g.translate(LIT[0] * w, LIT[1] * w); g.fillStyle = base; g.fill(path); g.translate(-LIT[0] * w, -LIT[1] * w);
-  if (o.rim) { const rw = o.rw || 1.7, band = new Path2D(); band.rect(-4000, -4000, 8000, 8000); band.addPath(path, new DOMMatrix([1, 0, 0, 1, -RIM[0] * rw, -RIM[1] * rw])); g.globalAlpha = o.ra || 0.85; g.fillStyle = o.rim; g.fill(band, 'evenodd'); g.globalAlpha = 1; }
+  if (o.rim) { const rw = o.rw || 2, band = new Path2D(); band.rect(-4000, -4000, 8000, 8000); band.addPath(path, new DOMMatrix([1, 0, 0, 1, -RIM[0] * rw, -RIM[1] * rw])); g.fillStyle = o.rim; g.fill(band, 'evenodd'); }   // crisp, fully opaque 2 px rim line
   g.restore();
   if (o.ink !== 0) { g.lineWidth = o.ink || PZ.iw; g.strokeStyle = PZ.ink; g.stroke(path); }
 }
 function inkLine(g, pts, w = 1.3, col = PZ.ink) { g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.lineWidth = w; g.strokeStyle = col; g.stroke(); }
-function glowFill(g, path, col, blur, core) { g.save(); g.shadowColor = col; g.shadowBlur = blur; g.fillStyle = col; g.fill(path); g.restore(); if (core) { g.fillStyle = core; g.fill(path); } }
+// hard-edged "glow": no shadowBlur halo — a crisp colour rim stroked around a bright core
+function glowFill(g, path, col, blur, core) { g.save(); g.lineJoin = 'miter'; g.lineWidth = Math.min(3.2, 1 + blur * 0.2); g.strokeStyle = col; g.stroke(path); g.fillStyle = col; g.fill(path); g.restore(); if (core) { g.save(); g.clip(path); g.translate(0, 0.6); g.fillStyle = core; g.fill(path); g.restore(); } }
 
 // ---------- weapons (canvas space: grip at h, blade along unit d, m = canvas px per unscaled sim px) ----------
 function paintWeapon(g, kind, h, d, m, C, o = {}) {
@@ -3597,11 +3627,11 @@ function paintWeapon(g, kind, h, d, m, C, o = {}) {
       g.fillStyle = '#4b5164'; g.fill(polyPath([at(10, 0), at(104, 0), at(86, 8.4), at(58, 9.2), at(10, 9.6)]));     // lit bevel
       g.fillStyle = '#6a7186'; g.fill(polyPath([at(10, 6.6), at(58, 6.4), at(86, 5.4), at(100, 1.2), at(86, 8.4), at(58, 9.2), at(10, 9.6)]));
       g.restore();
-      g.save(); g.shadowColor = C.glow; g.shadowBlur = 8; g.lineWidth = 1.6; g.strokeStyle = C.glow;
+      g.save(); g.lineWidth = 2; g.strokeStyle = '#ffffff';                                   // razor white cutting edges
       g.beginPath(); g.moveTo(...at(12, 9.1)); g.lineTo(...at(58, 8.7)); g.lineTo(...at(86, 7.9)); g.lineTo(...at(103, 0.4)); g.stroke();
       g.beginPath(); g.moveTo(...at(12, -9.1)); g.lineTo(...at(58, -8.7)); g.lineTo(...at(86, -7.9)); g.lineTo(...at(103, -0.4)); g.stroke();
       g.lineWidth = 2.6; g.strokeStyle = C.accent; g.beginPath(); g.moveTo(...at(18, 0)); g.lineTo(...at(74, 0)); g.stroke();
-      g.shadowBlur = 0; g.lineWidth = 0.9; g.strokeStyle = '#ffd0d6'; g.beginPath(); g.moveTo(...at(20, 0)); g.lineTo(...at(72, 0)); g.stroke(); g.restore();
+      g.lineWidth = 0.9; g.strokeStyle = '#ffd0d6'; g.beginPath(); g.moveTo(...at(20, 0)); g.lineTo(...at(72, 0)); g.stroke(); g.restore();
       g.lineWidth = PZ.iw; g.strokeStyle = PZ.ink; g.stroke(blade);
       cel(g, smoothPath([at(6.5, -15.5), at(9.5, -16), at(11, -12), at(11, 12), at(9.5, 16), at(6.5, 15.5), at(7.5, 0)]), C.trim, { rim: '#ffffff', ra: 0.6, sw: 1.6 });
       glowFill(g, smoothPath(ellPts(...at(9, 0), 2.1 * m, 2.1 * m, 8)), C.glow, 8, C.accent);
@@ -3624,7 +3654,7 @@ function paintWeapon(g, kind, h, d, m, C, o = {}) {
       for (const sx of [-1, 1]) cel(g, polyPath([at(87, sx * 1.6), at(80, sx * 4.6), at(76, sx * 3.0), at(84, sx * 1.4)]), C.accent, { sw: 1, ink: 1.4 });
       const hd = polyPath([at(92, -2.4), at(99, -5.4), at(112, -3.4), at(122, 0), at(112, 3.4), at(99, 5.4), at(92, 2.4)]);
       cel(g, hd, '#eef2f8', { shade: '#9aa6bf', sw: 1.6, rim: '#ffffff' });
-      g.save(); g.shadowColor = C.glow; g.shadowBlur = 7; inkLine(g, [at(96, 0), at(119, 0)], 1.2, C.accent); g.restore();
+      inkLine(g, [at(96, 0), at(119, 0)], 1.4, C.accent);
       break;
     }
     case 'bow': {           // golden recurve bow centred on the grip, bowed along o.wn, string to the tips (or pulled to o.pull)
@@ -3635,7 +3665,7 @@ function paintWeapon(g, kind, h, d, m, C, o = {}) {
       g.lineCap = 'round'; arc(); g.lineWidth = 7.2; g.strokeStyle = PZ.ink; g.stroke(); arc(); g.lineWidth = 4.4; g.strokeStyle = C.trim; g.stroke();
       g.save(); g.translate(-RIM[0] * -1.1, -RIM[1] * -1.1); arc(); g.lineWidth = 1.4; g.strokeStyle = C.glow; g.stroke(); g.restore();
       for (const T of [A, B]) { g.beginPath(); g.arc(T[0], T[1], 2.6, 0, TAU); g.fillStyle = C.accent; g.fill(); g.lineWidth = 1.4; g.strokeStyle = PZ.ink; g.stroke(); }
-      if (o.pull && o.arrowTo) { inkLine(g, [o.pull, o.arrowTo], 3); inkLine(g, [o.pull, o.arrowTo], 1.4, '#fff3c0'); g.save(); g.shadowColor = C.glow; g.shadowBlur = 10; g.beginPath(); g.arc(o.arrowTo[0], o.arrowTo[1], 2.6, 0, TAU); g.fillStyle = C.glow; g.fill(); g.restore(); }
+      if (o.pull && o.arrowTo) { inkLine(g, [o.pull, o.arrowTo], 3); inkLine(g, [o.pull, o.arrowTo], 1.4, '#fff3c0'); g.beginPath(); g.arc(o.arrowTo[0], o.arrowTo[1], 2.6, 0, TAU); g.fillStyle = C.glow; g.fill(); g.lineWidth = 1.2; g.strokeStyle = PZ.ink; g.stroke(); }
       break;
     }
   }
@@ -3700,13 +3730,11 @@ function paintCloth(g, pts0, w0, w1, base, o = {}) {
 
 // ---------- heads (local frame: +x forward, y down, unit = head radius) ----------
 function paintHead(g, f, J, r) {
-  const C = f.col, Q = pts => pts.map(([x, y]) => [x * r, y * r]), E = (cx, cy, rx, ry, n = 16) => ellPts(cx * r, cy * r, rx * r, ry * r, n);
-  const animeEye = (x, y, iris, lid) => {
-    g.fillStyle = '#ffffff'; g.fill(smoothPath(E(x, y + 0.04, 0.2, 0.25, 12)));
-    g.fillStyle = iris; g.fill(smoothPath(E(x + 0.04, y + 0.07, 0.13, 0.19, 12)));
-    g.fillStyle = '#0c0a18'; g.fill(smoothPath(E(x + 0.06, y + 0.09, 0.06, 0.1, 10)));
-    g.fillStyle = '#ffffff'; g.fill(smoothPath(E(x - 0.01, y - 0.02, 0.05, 0.05, 8)));
-    inkLine(g, Q([[x - 0.24, y - 0.16 + lid], [x, y - 0.24], [x + 0.25, y - 0.14]]), 2.2);
+  const C = inkPal(f.col), Q = pts => pts.map(([x, y]) => [x * r, y * r]), E = (cx, cy, rx, ry, n = 16) => ellPts(cx * r, cy * r, rx * r, ry * r, n);
+  const animeEye = (x, y, iris, lid) => {     // ink face: a crisp, angular glowing eye-slit (signature colour, white-hot core)
+    const slit = polyPath(Q([[x - 0.22, y + 0.02 + lid], [x + 0.06, y - 0.1], [x + 0.32, y - 0.16], [x + 0.24, y + 0.06], [x - 0.04, y + 0.1]]));
+    g.fillStyle = C.eye; g.fill(slit); g.lineWidth = 1.2; g.strokeStyle = C.eye; g.stroke(slit);
+    inkLine(g, Q([[x - 0.1, y + 0.02], [x + 0.26, y - 0.08]]), 1.3, '#ffffff');
   };
   const face = () => cel(g, smoothPath(Q([[-0.62, -0.7], [0.3, -0.95], [0.95, -0.38], [1.03, 0.22], [0.8, 0.7], [0.46, 0.93], [-0.1, 0.8], [-0.55, 0.38]])), C.skin, { rim: C.glow, ra: 0.5 });
   switch (f.key) {
@@ -3746,7 +3774,7 @@ function paintHead(g, f, J, r) {
     }
     case 'SARISSAE': {       // flowing hair, winged valkyrie helm, blue anime eye
       cel(g, smoothPath(Q([[0.2, -0.95], [-0.62, -1.06], [-1.22, -0.55], [-1.32, 0.32], [-1.02, 1.2], [-0.55, 1.38], [-0.4, 0.62], [0.0, 0.2]])), C.hair, { rim: C.glow, ra: 0.5 });
-      face(); animeEye(0.6, 0.08, '#3f6fb8', 0.06); inkLine(g, Q([[0.74, 0.62], [0.86, 0.6]]), 1.2);
+      face(); animeEye(0.6, 0.08, C.eye, 0.06); inkLine(g, Q([[0.74, 0.62], [0.86, 0.6]]), 1.2);
       for (const [k, sc] of [[0, 1], [1, 0.78]]) cel(g, polyPath(Q([[-0.1 - k * 0.2, -0.72], [-0.7 - k * 0.2, -1.65 * sc], [-1.25, -1.62 * sc], [-0.98, -1.28 * sc], [-1.48, -1.25 * sc], [-0.88, -0.86], [-0.32, -0.5]])), k ? mixHex(C.trim, '#9fb4d8', 0.4) : C.trim, { shade: mixHex(C.trim, C.accent, 0.55), sw: 2, rim: '#ffffff' });
       cel(g, smoothPath(Q([[1.02, -0.5], [0.76, -0.98], [0.0, -1.22], [-0.76, -1.0], [-1.06, -0.44], [-0.55, -0.38], [0.1, -0.55], [0.76, -0.38]])), C.trim, { shade: mixHex(C.trim, '#5a6a90', 0.5), rim: '#ffffff', sw: 2.4 });
       cel(g, polyPath(Q([[0.78, -0.52], [1.0, -0.52], [0.92, 0.06], [0.8, 0.02]])), C.trim, { sw: 1, ink: 1.4 });
@@ -3758,7 +3786,7 @@ function paintHead(g, f, J, r) {
 
 // ---------- the whole fighter (J computed at the canvas origin, facing right) ----------
 function paintFighter(g, f, J, o) {
-  const K = SPR_K, s = J.s, m = K * s, C = f.col, key = f.key, lk = LOOK[key], L = J.L;
+  const K = SPR_K, s = J.s, m = K * s, C = inkPal(f.col), key = f.key, lk = LOOK[key], L = J.L;
   const P = p => [SPR_CX + p[0] * K, SPR_CY + p[1] * K];
   PZ.ink = o.ink; PZ.iw = 2.6; g.lineJoin = 'round'; g.lineCap = 'round';
   const col = n => C[n] || C.main, lw = 0.85 + 0.25 * f.ch.torsoW, zf = (...ks) => ks.reduce((a, k) => a + L[k][2], 0) / ks.length;
@@ -4070,7 +4098,7 @@ function sprForClone(f, c) {
 }
 // ---------- lingering slash smears: each crescent / thrust cone is painted alone, in the strike keyframe's frame,
 // then left behind as its own quad that dissolves tail-first along the sweep while the fighter moves on ----------
-const SMEAR_POOL = 6;
+const SMEAR_POOL = 6, TIP_SOFT_TRAIL = false;
 function sprSmearWindow(m, F) {
   if (m.jStrike) return F >= m.jA0 && F <= m.jA1 ? { f0: m.jA0, f1: m.jA1 } : null;
   if (!sprMoveInfo(m).W.length) return null;
@@ -4201,7 +4229,7 @@ class SpriteRig {
     }
     for (const s of this.sm) if (s.on) { if (s.age < s.follow && live) this.quadMatrix(s.base, s.hipY); this.smDraw(s); }
     if (live && f.vanish <= 0) {
-      const w = m.spline ? null : sprSmearWindow(m, f.moveF);     // REND's J moves use the spline slash instead of painted wedges
+      const w = null;   // painted wedge smears retired: every swing now draws the hard-edged spline crescent (drawSplineSlash)
       if (w) { const key = f.moveUse + ':' + w.f0; if (this.smKey !== key) { this.smKey = key; for (const e of sprSmearEntries(f, m, w, f.grounded)) this.smSpawn(e, w, f, J); } }
     }
   }
@@ -4218,6 +4246,7 @@ class SpriteRig {
     for (let i = 0; i < n - 1; i++) {
       const a = this.tips[i], b = this.tips[i + 1]; if (!a.on || !b.on) continue;
       if (Math.hypot(b.x - a.x, b.y - a.y) > 160) continue;
+      if (!TIP_SOFT_TRAIL) continue;                   // retired: semi-transparent blade-tip blur trail (AFQM hard-ink style)
       const u = (i + 1) / (n - 1); dStreak(a.x, a.y, b.x, b.y, 1 + 5 * u * f.ch.scale, col, 0.5 * u, true, 0.01);
     }
   }
@@ -4232,8 +4261,10 @@ class SpriteRig {
   }
   // one fresh painting per simulation frame (none while frozen in hitstop), rotated through LIVE_RING canvases
   liveFor(f) {
-    const key = f.tipFX ? f.tipFX.clock : game.frame;
-    if (this.le && (key === this.lk || f.frozen)) return this.le;
+    const key = f.tipFX ? f.tipFX.clock : game.frame, m = f.move;
+    // anime koma: the strike beat is drawn on twos — the snapped key pose is held a frame so it reads as one bold silhouette
+    const koma = m && m.jStrike && f.state === 'ATTACK' && f.moveF > m.jA0 && f.moveF <= m.jA1 + 2 && ((f.moveF - m.jA0) & 1) === 1;
+    if (this.le && (key === this.lk || f.frozen || koma)) return this.le;
     this.lk = key; this.live = this.live || []; this.li = ((this.li || 0) + 1) % LIVE_RING;
     let e = this.live[this.li];
     if (!e) { const c = document.createElement('canvas'); c.width = c.height = SPR_N; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; e = this.live[this.li] = { c, g: c.getContext('2d'), tex }; }
@@ -4278,10 +4309,10 @@ function buildWorld() {
   // sky dome (desaturated dusk gradient)
   const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
     vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec3 vP; void main(){ float h = vP.y; vec3 top = vec3(0.30,0.30,0.42); vec3 mid = vec3(0.62,0.56,0.64); vec3 hor = vec3(0.86,0.72,0.64); vec3 c = h > 0.08 ? mix(mid, top, smoothstep(0.08, 0.6, h)) : mix(hor, mid, smoothstep(-0.12, 0.08, h)); float sun = smoothstep(0.985, 1.0, dot(vP, normalize(vec3(0.15, 0.12, -1.0)))); c += vec3(1.0, 0.85, 0.7) * sun * 0.6; gl_FragColor = vec4(c, 1.0); }' }));
+    fragmentShader: 'varying vec3 vP; void main(){ float h = vP.y; vec3 top = vec3(0.86,0.88,0.95); vec3 mid = vec3(0.95,0.95,0.97); vec3 hor = vec3(1.0,0.97,0.93); vec3 c = h > 0.08 ? mix(mid, top, smoothstep(0.08, 0.6, h)) : mix(hor, mid, smoothstep(-0.12, 0.08, h)); float sun = smoothstep(0.985, 1.0, dot(vP, normalize(vec3(0.15, 0.12, -1.0)))); c += vec3(0.04, 0.02, 0.0) * sun; gl_FragColor = vec4(c, 1.0); }' }));
   sky.renderOrder = -10; scene.add(sky);
   // coliseum: arcade of pillars, arches and tiered seating behind the stage
-  const stone = toon('#8d8396', 0xd8c8e0, 0.25), stone2 = toon('#7a7186', 0xd8c8e0, 0.2), sand = toon('#a89582', 0xffffff, 0.1);
+  const stone = toon('#d9d4e2', 0xffffff, 0.15), stone2 = toon('#cdc7d8', 0xffffff, 0.12), sand = toon('#e8e1d8', 0xffffff, 0.05);
   const N = 30, R0 = 34, cz = 6;
   const pil = new THREE.InstancedMesh(BOX, stone, N * 2), lint = new THREE.InstancedMesh(BOX, stone2, N * 2), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   let c = 0, c2 = 0;
@@ -4294,13 +4325,14 @@ function buildWorld() {
   pil.frustumCulled = lint.frustumCulled = false; scene.add(pil, lint);
   for (let t = 0; t < 3; t++) { const seat = new THREE.Mesh(new THREE.CylinderGeometry(30 - t * 3, 30 - t * 3, 1.2, 48, 1, true, Math.PI * 0.55, Math.PI * 0.9), t % 2 ? stone2 : stone); seat.material.side = THREE.DoubleSide; seat.position.set(0, -9.5 - t * 1.2, cz); scene.add(seat); }
   const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 48), sand); floor.rotation.x = -Math.PI / 2; floor.position.set(0, -13, cz - 4); scene.add(floor);
-  for (const [x, z, s] of [[-11, -8, 1], [12, -10, 1.2], [-20, -2, 0.9], [21, -3, 1]]) { const ob = new THREE.Mesh(CONE, stone2); ob.scale.set(0.9 * s, 9 * s, 0.9 * s); ob.position.set(x, -8.5 + 4.5 * s, z); scene.add(ob); }
+  // obelisks and banners retired (if (false)): a clean, uncluttered arena
+  if (false) for (const [x, z, s] of [[-11, -8, 1], [12, -10, 1.2], [-20, -2, 0.9], [21, -3, 1]]) { const ob = new THREE.Mesh(CONE, stone2); ob.scale.set(0.9 * s, 9 * s, 0.9 * s); ob.position.set(x, -8.5 + 4.5 * s, z); scene.add(ob); }
   // banners
-  for (const [x, col] of [[-6, '#8a3c4c'], [6, '#3c568a'], [-13, '#6c5a2c'], [13, '#4c3c6a']]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.2), toon(col, 0xffffff, 0.1)); b.material.side = THREE.DoubleSide; b.position.set(x, 1.5, -14); scene.add(b); }
+  if (false) for (const [x, col] of [[-6, '#8a3c4c'], [6, '#3c568a'], [-13, '#6c5a2c'], [13, '#4c3c6a']]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 4.2), toon(col, 0xffffff, 0.1)); b.material.side = THREE.DoubleSide; b.position.set(x, 1.5, -14); scene.add(b); }
   // fighting stage (top at y = 0, bottom at y = -2.5)
   const S = STAGE, w = (S.right - S.left) * U, ink = inkMat(0x0a0812, 0.02);
-  const block = new THREE.Mesh(new THREE.BoxGeometry(w, (S.bottom - S.top) * U, 3.2), toon('#5d5674', 0xbfd8ff, 0.35)); block.position.set(0, -(S.bottom - S.top) * U / 2, 0); block.add(new THREE.Mesh(block.geometry, ink)); scene.add(block);
-  const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.07, 3.24), toon('#a29eba', 0xdfe8ff, 0.22)); top.position.set(0, -0.035, 0); scene.add(top);
+  const block = new THREE.Mesh(new THREE.BoxGeometry(w, (S.bottom - S.top) * U, 3.2), toon('#c7c1d6', 0xffffff, 0.3)); block.position.set(0, -(S.bottom - S.top) * U / 2, 0); block.add(new THREE.Mesh(block.geometry, ink)); scene.add(block);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.07, 3.24), toon('#f4f1fa', 0xffffff, 0.2)); top.position.set(0, -0.035, 0); scene.add(top);
   const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.2, 3.26), toon('#3d3654', 0x9fe8ff, 0.4)); trim.position.set(0, -2.4, 0); scene.add(trim);
   for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(SPH_LO, basic('#7fe3ff')); r.scale.setScalar(0.07); r.position.set(-3.4 + i * 1.36, -1.1, 1.62); scene.add(r); }
   for (const x of [-2.9, 0, 2.9]) { const cr = new THREE.Mesh(CONE, toon('#4a4262', 0x9fe8ff, 0.5)); cr.scale.set(0.5, 1.6, 0.5); cr.rotation.x = Math.PI; cr.position.set(x, -3.3, 0); cr.add(new THREE.Mesh(CONE, ink)); scene.add(cr); }
@@ -4368,10 +4400,8 @@ function drawFighter3D(f, a) {
   rig.update(f, J, ox, oy);                    // current art on the camera-facing quad (continuous live paint during swings)
   drawTipRibbon(f, a);                         // tipHistory crescents: white-hot flash on Beat 2, tail-first dissolve on Beat 3
   // afterimages + motion-blur trail of the last keyframes
-  for (const g of f.ghosts) { if (!g.spr) g.spr = rig.snap(g.J, J); const gr = ghost(); if (gr) gr.show(g.spr, g.col, g.a * g.life / g.max * 0.7, true); }
-  const mv = Math.hypot(f.vx + f.kvx, f.vy + f.kvy);
-  if (f.vanish <= 0 && rig.hist.length > 1 && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL' || f.state === 'SPARK' || f.state === 'DASH' || mv > 620))
-    for (let i = 0; i < rig.hist.length - 1 && gi < f.gpool.length - 3; i++) ghost().show(rig.hist[i], f.col.glow, 0.09 * (i + 1), true);
+  // afterimages: flat, hard-edged silhouettes that hold, then pop out (no additive glow, no blurry motion-trail ghosts)
+  for (const g of f.ghosts) { if (!g.spr) g.spr = rig.snap(g.J, J); const gr = ghost(); if (gr && g.life > g.max * 0.4) gr.show(g.spr, g.col, Math.min(0.9, g.a * 1.7), false); }
   // clones (Ninja shadow cross-slash)
   for (const c of f.clones) {
     const e = sprForClone(f, c), ca = 1 - Math.max(0, (c.t - c.max * 0.6) / (c.max * 0.4)), sn = { tex: e.tex, m: sprMatrix(new THREE.Matrix4(), c.x, c.y, -0.01, c.face, 1, 1, 0, e.hipY, 0, e.hipY) };
@@ -4383,16 +4413,20 @@ function drawFighter3D(f, a) {
   if (fade < 1 || blink) { rig.mesh.visible = false; if (gi < f.gpool.length) ghost().show(rig.cur, f.vanish > 0 ? '#2a1240' : '#dff4ff', fade < 1 ? fade : 0.55, f.vanish <= 0); }
   rig.setSil(f.inkPulse > 0 ? (f.inkPulse === 2 ? '#000000' : '#ffffff') : null);
   rig.mat.uniforms.uFlash.value = f.hitFlash > 3 && !f.inkPulse ? (f.hitFlash - 3) / 5 * 0.9 : 0;
-  if (f.canSparkCancel) { const k = f.sparkWindow / SPARK_WINDOW; dSoft(J.chest[0], (J.chest[1] + J.hip[1]) / 2, 30 * J.s, f.col.glow, 0.1 + 0.22 * k, true, 0.02); }   // chase-dodge window: soft aura, no flat ring
+  if (f.canSparkCancel && (game.frame >> 1) % 2) dRing(J.chest[0], (J.chest[1] + J.hip[1]) / 2, 34 * J.s, SLASH_COL[f.key] || f.col.glow, 1, false, 1, 0, 0.02);   // chase-dodge window: a crisp blinking ring
+  // eye-glint streaks: during dashes, chase-dodges and attack wind-ups the eye leaves a razor-sharp trailing glint
+  { const m = f.move, wind = m && f.state === 'ATTACK' && f.moveF < sprMoveInfo(m).a0, dash = f.state === 'DASH' || f.state === 'SPARK';
+    if ((wind || dash) && f.vanish <= 0) { const r = 7.6 * J.s, e = headPt(J, 0.72 * r, -0.08 * r), C = inkPal(f.col), L = (dash ? 34 : 20) * J.s, dy = dash ? 0 : -3 * J.s;
+      dStreak(e[0], e[1], e[0] - f.facing * L, e[1] + dy, 3.2 * J.s, C.eye, 1, false, 0.36); dStreak(e[0], e[1], e[0] - f.facing * L * 0.6, e[1] + dy * 0.6, 1.2 * J.s, '#ffffff', 1, false, 0.362); } }
   for (; gi < f.gpool.length; gi++) f.gpool[gi].hide();
   // drop shadow
   const sy = surfaceBelow(rx, ry);
   if (sy !== null) { const hgt = Math.max(0, sy - ry), k = clamp(1 - hgt / 420, 0.25, 1); rig.shadow.visible = true; rig.shadow.position.set(rx * U, -sy * U + 0.006, 0.1); rig.shadow.scale.set(26 * f.ch.scale * U * k, 26 * f.ch.scale * U * k, 1); rig.shadow.material.opacity = 0.45 * k; }
   else rig.shadow.visible = false;
-  if (f.state === 'RESPAWN') { dSoft(rx, ry + 4, 48, f.col.glow, 0.55, true, 0.05, 1, 0.22); dRing(rx, ry + 4, 44, f.col.glow, 0.6, true, 0.22); }
+  if (f.state === 'RESPAWN') { dRing(rx, ry + 4, 44, f.col.glow, 1, false, 0.22); dRing(rx, ry + 4, 36, '#ffffff', 1, false, 0.22); }
   if (f.state === 'DIZZY') for (let i = 0; i < 3; i++) { const t = game.time * 4 + i * 2.1; PL.star.add(X(rx + Math.cos(t) * 22), Y(J.head[1] - 16 + Math.sin(t) * 4), 0.36, 0.09, 0.09, t, '#ffe27a', 0.95); }
   // Eureka's Eye Orb
-  if (f.orbMesh) { const o = f.orb; f.orbMesh.visible = o.state !== 'cooldown'; if (f.orbMesh.visible) { f.orbMesh.position.set(o.x * U, -o.y * U, 0.18); const u = f.orbMesh.userData; u.ir.position.set(o.look[0] * 0.03, -o.look[1] * 0.03, 0.092); u.pu.position.set(o.look[0] * 0.04, -o.look[1] * 0.04, 0.094); u.ring.rotation.set(1.2, game.time, 0.4); dSoft(o.x, o.y, 30, f.col.glow, 0.55, true, 0.17); } }
+  if (f.orbMesh) { const o = f.orb; f.orbMesh.visible = o.state !== 'cooldown'; if (f.orbMesh.visible) { f.orbMesh.position.set(o.x * U, -o.y * U, 0.18); const u = f.orbMesh.userData; u.ir.position.set(o.look[0] * 0.03, -o.look[1] * 0.03, 0.092); u.pu.position.set(o.look[0] * 0.04, -o.look[1] * 0.04, 0.094); u.ring.rotation.set(1.2, game.time, 0.4); dRing(o.x, o.y, 26, f.col.glow, 1, false, 1, 0, 0.17); } }
   // Knockt's starburst arrow charge glow
   if (f.key === 'KNOCKT' && f.move && f.move.key === 'starburst' && f.moveF < 18) { const e = Math.min(1, f.moveF / 16) + f.charge / 45; dSoft(J.fHand[0] + f.facing * 10, J.fHand[1], (8 + e * 26) * J.s, f.col.glow, 0.9, true, 0.25); }
   const sp = f.swordProj;
@@ -4437,14 +4471,15 @@ function drawParticles3D() {
   for (const p of parts) {
     const t = 1 - p.life / p.max;
     switch (p.type) {
-      case 'dust': dSoft(p.x, p.y, p.size * (1 + t * 1.4), '#e6dcf0', (1 - t) * 0.55, false, 0.28); break;
-      case 'spark': { const l = Math.hypot(p.vx, p.vy) || 1, L = p.size * (1 - t * 0.5); dStreak(p.x, p.y, p.x - p.vx / l * L, p.y - p.vy / l * L, 3.2 * (1 - t) + 1, p.col, 1 - t); break; }
+      case 'dust': dSoft(p.x, p.y, p.size * (1 + t * 0.8) * (1 - t * t), '#f2ecf6', 0.9, false, 0.28); break;   // hard puffs that shrink away
+      case 'spark': { const l = Math.hypot(p.vx, p.vy) || 1, L = p.size * (1 - t * 0.5); dStreak(p.x, p.y, p.x - p.vx / l * L, p.y - p.vy / l * L, 3.2 * (1 - t) + 1, p.col, 1); break; }
       case 'ring': { const e = 1 - Math.pow(1 - t, 3); dRing(p.x, p.y, Math.max(0.5, lerp(p.r0, p.r1, e)), p.col, (1 - t) * Math.min(1, p.w / 4 + 0.4), p.add !== false); break; }
       case 'ellipse': { const e = 1 - Math.pow(1 - t, 3), rx = Math.max(0.5, lerp(p.r0, p.r1, e)); dRing(p.x, p.y, rx, p.col, 1 - t, true, p.sq, -(p.ang || 0)); break; }
-      case 'smoke': dSoft(p.x, p.y, p.size * (0.6 + t * 0.9), p.col, 0.6 * (1 - t), false, 0.27); break;
-      case 'flame': dSoft(p.x, p.y, Math.max(0.5, p.size * (1 - t)), p.col, 1 - t, true, 0.3); break;
+      case 'smoke': dSoft(p.x, p.y, p.size * (0.7 + t * 0.6) * (1 - t * t), p.col, 0.9, false, 0.27); break;
+      case 'flame': dSoft(p.x, p.y, Math.max(0.5, p.size * (1 - t)), p.col, 1, false, 0.3); break;
       case 'crescent': { const a = 1 - t * t, th = p.thick || p.bulge * 0.6, tl = p.tilt || (p.ang > 0 ? 1 : -1); PL.sweep.add(p.x, p.y, p.ang, p.len * (0.9 + 0.2 * t), p.bulge * (1 + t * 0.3), th, rgbHex(p.c1), a, t, tl); PL.sweep.add(p.x, p.y, p.ang, p.len * 0.82, p.bulge * 0.86, th * 0.3, '#ffffff', a * 0.9, t, tl, 0.345); break; }
-      case 'line': { const x2 = p.rel ? p.x + p.rel[0] : p.x2, y2 = p.rel ? p.y + p.rel[1] : p.y2; dStreak(p.x, p.y, x2, y2, p.w * (1 - t) + 1, p.col, 1 - t); break; }
+      case 'line': { const x2 = p.rel ? p.x + p.rel[0] : p.x2, y2 = p.rel ? p.y + p.rel[1] : p.y2; dStreak(p.x, p.y, x2, y2, p.w * (1 - t) + 1, p.col, 1, p.add !== false && p.col !== '#05040a'); break; }
+      case 'star4': { const sz = p.size * 2 * U * (t < 0.5 ? 1 : 0.7); PL.star4.add(X(p.x), Y(p.y), 0.37, sz, sz, p.ang, rgbHex(p.col), 1); break; }   // 2-frame hard impact star
       case 'beam': { const w = p.w * (1 - t * t); dStreak(p.x, p.y, p.x2, p.y2, w * 2.6, p.col, 0.45 * (1 - t * 0.5)); dStreak(p.x, p.y, p.x2, p.y2, w, p.col, 0.9); dStreak(p.x, p.y, p.x2, p.y2, w * 0.4, '#ffffff', 1 - t * 0.5); break; }
       case 'feather': dSoft(p.x, p.y, p.size, p.col, 1 - t, false, 0.3, 1, 0.35, -p.ang); break;
       case 'log': PL.sq.add(X(p.x), Y(p.y), 0.3, 0.14, 0.32, -p.ang, '#8a5a32', 1 - t * t); break;
