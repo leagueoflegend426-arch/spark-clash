@@ -1024,7 +1024,42 @@ const J_TRAJ = {
 //   small overshoot) · Beat 3 weighty recovery (frames 10-20: the committed follow-through settles, easeInOutCubic) and a
 //   critically damped spring back to the idle stance by frame 32 (never a 1-frame snap back to neutral).
 const JS_HOLD = 20;
-function afqmStages(kf, base, air, tp = J_TIME.def) {
+// ---------- LOCKED MARTIAL FORM (every Light attack, all five fighters) ----------
+// Arms never wave independently: the strike, follow-through and held finish share ONE arm/weapon lever —
+//   weapons ('w'): lead elbow locked straight (fa2 = 0) and the blade fixed to the forearm (constant wpn), so arm + blade
+//     sweep as one straight lever; two-handed weapons (Rend, Sarissae armed, Knockt) keep the rear hand IK-locked on the
+//     grip (computeJoints); one-handed blades (Ninja) pull the off-hand tight to the hip guard
+//   hand strikes ('fh' / 'bh'): the striking arm locks straight through the crescent; martial fighters chamber it at the
+//     hip during the coil and hold the off-hand in a tight hip guard
+//   kicks ('ff' / 'bf'): the striking knee locks straight on the strike; the coil folds it into a chamber; both fists guard
+// Grounded swings (not Up J / kicks) also get: a wide angular planted stance, a frozen body height (no bobbing), a 30–40°
+// shoulder coil on the wind-up and a committed 25–45° forward lean from the strike through the held finish.
+const GUARD = [-38, 112];                                     // fist pulled tight to the hip: upper arm back, forearm folded
+function lockForm(out, o) {
+  const coil = out[1][1], strike = out[2][1], act = out.filter(([fr]) => fr >= o.A0 && fr <= o.HOLD).map(e => e[1]);
+  const guard = (p, sd) => { p[sd + 'a1'] = GUARD[0]; p[sd + 'a2'] = GUARD[1]; }, tr = o.trail;
+  if (tr === 'w' || tr === 'w2') {
+    const sd = tr === 'w2' ? 'b' : 'f', other = sd === 'f' ? 'b' : 'f';
+    const wl = act.reduce((a, p) => a + pv(p, 'wpn'), 0) / act.length;
+    for (const p of act) { p[sd + 'a2'] = 0; if (sd === 'f') p.wpn = wl; }
+    if (!o.two) for (const p of [coil, ...act]) guard(p, other);
+  } else if (tr === 'fh' || tr === 'bh') {
+    const sd = tr === 'bh' ? 'b' : 'f', other = sd === 'f' ? 'b' : 'f';
+    for (const p of act) p[sd + 'a2'] = 0;
+    if (o.set === 'M') { coil[sd + 'a1'] = -40; coil[sd + 'a2'] = 115; for (const p of [coil, ...act]) guard(p, other); }
+  } else if (tr === 'ff' || tr === 'bf') {
+    const sd = tr === 'bf' ? 'b' : 'f';
+    for (const p of act) p[sd + 'l2'] = 0;
+    coil[sd + 'l2'] = Math.min(pv(coil, sd + 'l2'), -105);
+    if (o.set === 'M') for (const p of [coil, ...act]) { guard(p, 'f'); guard(p, 'b'); }
+  }
+  if (o.air || o.kick || o.key === 'uj') return;
+  if (o.key !== 'dj') { strike.fl1 = Math.max(pv(strike, 'fl1'), 44); strike.fl2 = Math.min(pv(strike, 'fl2'), -40); strike.bl1 = Math.min(pv(strike, 'bl1'), -40); strike.bl2 = Math.max(pv(strike, 'bl2'), -10); }
+  const c = pv(strike, 'crouch'); for (let i = 1; i < out.length - 1; i++) out[i][1].crouch = c;
+  const tw = pv(coil, 'twist'); coil.twist = (Math.abs(tw) > 0.2 ? Math.sign(tw) : -1) * clamp(Math.abs(tw), 0.58, 0.77);
+  for (const p of act) p.lean = clamp(pv(p, 'lean'), 25, 45);
+}
+function afqmStages(kf, base, air, tp = J_TIME.def, info = {}) {
   const JN_A0 = tp.A0, JN_A1 = tp.A1, JS_HOLD = tp.HOLD, JN_T = tp.T, carry = tp.carry || 0.35;
   const lerpP = (a, b, t) => { const o = {}; for (const k of PK) o[k] = lerp(pv(a, k), pv(b, k), t); return o; };
   const wind = kf[0][1], end = kf[kf.length - 1][1];
@@ -1032,10 +1067,10 @@ function afqmStages(kf, base, air, tp = J_TIME.def) {
   const finish = Object.assign({}, thru);
   for (const k of ANGLE_KEYS) if (k !== 'rot' && k !== 'wsc' && k !== 'yaw') finish[k] = pv(thru, k) + clamp(pv(thru, k) - pv(strike, k), -50, 50) * carry;
   finish.lean = pv(thru, 'lean') + 4; finish.crouch = pv(thru, 'crouch') + (air ? 0 : 0.04);
-  const hold = Object.assign({}, finish, { lean: pv(finish, 'lean') - 2, crouch: pv(finish, 'crouch') - (air ? 0 : 0.02) });
+  const hold = Object.assign({}, finish);               // the extended finish is held motionless (no lean / height drift)
   if (tp.settle) {                                      // heavy blade: a subtle downward settle as the follow-through decelerates
     const aw = pv(hold, 'fa1') + pv(hold, 'fa2') + pv(hold, 'wpn'), dn = ((aw % 360) + 360) % 360 < 180 ? -1 : 1;
-    hold.fa1 = pv(hold, 'fa1') + dn * tp.settle * 0.6; hold.wpn = pv(hold, 'wpn') + dn * tp.settle * 0.4; hold.crouch = pv(hold, 'crouch') + (air ? 0 : 0.03);
+    hold.fa1 = pv(hold, 'fa1') + dn * tp.settle * 0.6;
   }
   // the coil gathers weight: a little deeper crouch and a counter-lean away from the swing at the end of Beat 1
   const coil = Object.assign({}, wind, { crouch: pv(wind, 'crouch') + (air ? 0 : 0.05), lean: pv(wind, 'lean') - 3 });
@@ -1043,7 +1078,8 @@ function afqmStages(kf, base, air, tp = J_TIME.def) {
   act.slice(1, -1).forEach(([, p], i, a) => out.push([JN_A0 + (i + 1) / (a.length + 1), p, 'expo']));   // mid beats compressed into the snap
   out.push([JN_A0 + 1, thru, 'expo'], [JN_A1, finish, 'expo'], [JS_HOLD, hold, 'io'], [JN_T, end, 'spring']);
   // pelvis leads the chest: hips coil with the wind-up and snap ahead of the shoulders; kicks keep the hips square
-  const kick = pv(strike, 'fl1') > 75 || pv(strike, 'bl1') < -75 || Math.abs(pv(strike, 'rot')) > 20;
+  const kick = pv(strike, 'fl1') > 75 || pv(strike, 'bl1') < -75 || Math.abs(pv(strike, 'rot')) > 20 || info.trail === 'ff' || info.trail === 'bf';
+  if (info.trail) lockForm(out, Object.assign({ A0: JN_A0, HOLD: JS_HOLD, air, kick }, info));
   // zero leg waddling (every fighter): grounded swings plant ONE stance — the strike's legs — from the coil through the hold;
   // only the knee depth (crouch) changes, so the feet never shuffle between keys. Kicks keep their authored leg motion.
   if (!kick && !air) { const lg = {}; for (const k of ['fl1', 'fl2', 'bl1', 'bl2']) lg[k] = pv(strike, k); for (let i = 1; i < out.length - 1; i++) Object.assign(out[i][1], lg); }
@@ -1072,7 +1108,8 @@ function buildJ(f, key, e) {
   if (!air && key !== 'dj' && hb.length) { const h0 = hb[0]; hb.push(Object.assign({}, h0, { x: h0.x * 0.8, y: Math.max(h0.y, -24 * s), r: h0.r * 0.8 })); }
   const step = air ? {} : J_STEP[key] || { lunge: e.lunge || 0 };
   return { key, name: e.name, jStrike: true, t: tp.T, iasa: tp.IASA, jS: tp.S, jA0: tp.A0, jA1: tp.A1, kin: tp.kin, spline: !!tp.kin, chain: null, chainF: 0, lunge: step.lunge || 0, slide: step.slide || 0, lift: e.hop ? 0 : step.lift || 0, air, landLag: e.landLag || 6, smash: false, charge: 0, set, special: false,
-    hb, kf: afqmStages(e.kf.map(([fr, p]) => [jRemap(fr, tp), Object.assign({}, base, p || {})]), base, air, tp), trailSrc: e.trail || (set === 'W' ? 'w' : 'ff'), trail2: e.trail2 || null, trailFrom: e.trailFrom ? Math.round(jRemap(e.trailFrom, tp)) : 0, ribbon: e.ribbon || null, sfxF: tp.S,
+    hb, kf: afqmStages(e.kf.map(([fr, p]) => [jRemap(fr, tp), Object.assign({}, base, p || {})]), base, air, tp,
+      { key, set, trail: e.trail || (set === 'W' ? 'w' : 'ff'), two: set === 'W' && (f.key === 'REND' || f.key === 'SARISSAE' || f.key === 'KNOCKT') && moveProfile(f).jid === f.key }), trailSrc: e.trail || (set === 'W' ? 'w' : 'ff'), trail2: e.trail2 || null, trailFrom: e.trailFrom ? Math.round(jRemap(e.trailFrom, tp)) : 0, ribbon: e.ribbon || null, sfxF: tp.S,
     noFric: e.noFric || 0, noDrift: false, hop: e.hop || 0, dive: e.dive || null, bounce: e.bounce || 0, push: e.push || null, wind: !!e.wind, glow: !!e.glow, palm: !!e.palm, vortex: !!e.vortex, speed: e.speed || null, thrust: !!e.thrust };
 }
 
@@ -2972,9 +3009,9 @@ function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
   let w3 = planeW(dv(aw, wyR)), wn = Ry(wyR, [Math.cos(aw * D2R), -Math.sin(aw * D2R), 0]);  // weapon direction + in-plane normal (bow)
   if (wn[0] < 0 || (Math.abs(wn[0]) < 0.2 && wn[1] < 0)) wn = [-wn[0], -wn[1], -wn[2]];
   // two-handed grip IK (greatsword / spear), solved in 3D
-  const twoHand = (f.key === 'REND' && !f.swordOut) || (f.key === 'SARISSAE' && f.spearHeld);
+  const twoHand = (f.key === 'REND' && !f.swordOut) || (f.key === 'SARISSAE' && f.spearHeld) || (f.key === 'KNOCKT' && f.state === 'ATTACK' && f.move && f.move.jStrike);   // Knockt: both hands on the bow-blade for J
   if (twoHand && f.state !== 'LEDGE' && f.state !== 'HITSTUN') {
-    const off = f.key === 'REND' ? 8 : 26, tg = ad(L.fHand, w3, -off), S0 = L.bShoulder;
+    const off = f.key === 'REND' ? 8 : f.key === 'KNOCKT' ? 11 : 26, tg = ad(L.fHand, w3, -off), S0 = L.bShoulder;
     let dd = [tg[0] - S0[0], tg[1] - S0[1], tg[2] - S0[2]], d = Math.hypot(dd[0], dd[1], dd[2]); const maxd = UA + FA - 0.5;
     if (d > maxd) { const k = maxd / d; dd = [dd[0] * k, dd[1] * k, dd[2] * k]; d = maxd; }
     if (d > 2) {
@@ -4149,7 +4186,8 @@ function sprSquash(f) {
   const m = f.move, A = f.key === 'REND' ? 1 : 0.65;
   if (m && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL')) {
     const a0 = sprMoveInfo(m).a0, F = f.moveF;
-    if (m.jStrike) {                       // 3-beat: easeOutQuad squat into the coil → expo stretch on the strike → weighty settle
+    if (m.jStrike && f.grounded) return [1, 1];   // grounded J: planted, body height frozen — no squash bob
+    if (m.jStrike) {                       // aerial 3-beat: easeOutQuad squat into the coil → expo stretch on the strike → settle
       if (F < a0) { const k = EASE.quad(clamp(F / Math.max(1, a0 - 1), 0, 1)); return [1 + 0.17 * A * k, 1 - 0.15 * A * k]; }
       const d = F - a0;
       if (d < 3) { const k = Math.pow(0.42, d); return [1 - 0.18 * A * k, 1 + 0.3 * A * k]; }
