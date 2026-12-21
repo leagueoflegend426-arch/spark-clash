@@ -207,7 +207,7 @@ const AIR_JUMPS = 3, LEDGE_SNAP = 65, LEDGE_INVULN = 30;
 const UPB_GRAV_OFF = 0.35, UPB_VY = -960, UPB_VX = 480;
 const FLIGHT_TIME = 1.4, FLIGHT_SPEED = 540;
 const BUF = 6;                      // 6-frame input buffer
-const DASH_V = 720, DASH_FRAMES = 9, SPOT_FRAMES = 14, AIRDODGE_CD = 72, PARRY_WIN = 6, DIZZY_FRAMES = 90, PARRY_STUN = 60, DROP_GRACE = 15, LEDGE_REGRAB = 45, STALE_N = 6, STALE_STEP = 0.12, COMBO_DECAY = 0.8;
+const DASH_V = 720, DASH_FRAMES = 9, DASH_ANTIC = 2, DASH_BURST = 1.16, SPOT_FRAMES = 14, AIRDODGE_CD = 72, PARRY_WIN = 6, DIZZY_FRAMES = 90, PARRY_STUN = 60, DROP_GRACE = 15, LEDGE_REGRAB = 45, STALE_N = 6, STALE_STEP = 0.12, COMBO_DECAY = 0.8;
 const BEAM_CD = 78, WARP_R = 420, SWIFT_CD = 75, WALL_CD = 100;   // Eureka laser 1.3 s · warp radius · Ninja cooldowns
 const T1_STOP = 0.055, MOON_FRAMES = 28;                            // Tier-1 local hitstop · Tier-2 Crimson Moon freeze
 const KB_DECAY = 1100, KB_SCALE = 1.4, HITSTUN_GRAV = 0.6;   // launch speed decays linearly, separate from the fighter's own velocity
@@ -504,7 +504,7 @@ const PAD_MAP = { jump: [0, 3], atk: [2], spc: [1], smash: [7], dodge: [5], guar
 const padPrev = [{}, {}, {}, {}];
 function makeInput() {
   return { left: false, right: false, up: false, down: false, jump: false, dodge: false, guard: false, atk: false, spc: false, smash: false,
-    p: { jump: 0, dodge: 0, guard: 0, atk: 0, spc: 0, smash: 0, up: 0, down: 0, left: 0, right: 0 }, jumpHeld: 0 };
+    p: { jump: 0, dodge: 0, guard: 0, atk: 0, spc: 0, smash: 0, up: 0, down: 0, left: 0, right: 0 }, age: {}, jumpHeld: 0 };
 }
 function readKeys(inp, map) {
   const any = a => a.some(c => keyDown.has(c)), pr = a => a.some(c => keyPressed.has(c));
@@ -527,8 +527,20 @@ function readPad(inp, i) {
 }
 function padPressed(i, k) { const st = padState(i); return st && st[k] && !padPrev[i]['_' + k] ? (padPrev[i]['_' + k] = true) : (st && !st[k] && (padPrev[i]['_' + k] = false), false); }
 function clearInput(inp) { for (const k in inp.p) inp.p[k] = 0; for (const k of ACTIONS) inp[k] = false; }
-function tickInput(inp, hold) { if (!hold) for (const k in inp.p) if (inp.p[k] > 0) inp.p[k]--; inp.jumpHeld = inp.jump ? inp.jumpHeld + dt : 0; }   // hold: keep buffered presses alive (hitstop / J startup)
-const take = (inp, b) => { if (inp.p[b] > 0) { inp.p[b] = 0; return true; } return false; };
+function tickInput(inp, hold) {   // hold: keep buffered presses alive (hitstop / J startup)
+  const ag = inp.age || (inp.age = {});
+  for (const k in inp.p) { ag[k] = inp.p[k] === BUF ? 0 : (ag[k] === undefined ? 99 : ag[k] + 1); if (!hold && inp.p[k] > 0) inp.p[k]--; }   // frames since each press (99 = consumed)
+  inp.jumpHeld = inp.jump ? inp.jumpHeld + dt : 0;
+}
+const take = (inp, b) => { if (inp.p[b] > 0) { inp.p[b] = 0; if (inp.age) inp.age[b] = 99; return true; } return false; };
+// 10-frame hit-cancel buffer: once a Light attack connects, a Jump / Z / J pressed up to CANCEL_BUF frames earlier (and not yet used)
+// is re-armed, so a slightly early press still lands the cancel instead of being dropped by the ordinary 6-frame buffer
+function cancelBuffer(f) {
+  const inp = f.inp, ag = inp.age; if (!ag) return;
+  const atkWin = f.state === 'ATTACK' && f.move && f.move.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF < f.move.iasa;
+  if (!atkWin && !f.canSparkCancel) return;
+  for (const k of atkWin ? ['atk', 'jump', 'dodge'] : ['dodge']) if (inp.p[k] <= 0 && ag[k] !== undefined && ag[k] <= CANCEL_BUF) inp.p[k] = 1;
+}
 const dirX = inp => (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
 const dirY = inp => (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
 
@@ -657,16 +669,21 @@ const MOVES = {
 
 // =====================================================================
 //  J — SINGLE-HIT DIRECTIONAL LIGHT ATTACKS (no auto-combo chains)
-//  Every J press is one strike: 4f startup · 6f active (frames 5–10) · 7f recovery = 17f.
+//  Every J press is one strike, authored on a 4f startup · 6f active (frames 5–10) · 7f recovery grid and played back
+//  at runtime on the slow-fast-slow 3-beat rhythm below (7f wind-up · 3f strike · 14f committed whiff recovery).
 //  Players link them by hand with movement, jumps and Z chase-dodges.
 //  Keys: jab (neutral) · fj (A/D) · uj (W) · dj (S) · nair · fair · bair · uair · dair
 // =====================================================================
-// Light-attack frame data at runtime: 3f startup → active frames 4-8 (5f) → 8f recovery on whiff (16f total),
-// 5f cancelable recovery on hit. Moves below are authored on the older 4 / 6 / 7 grid and remapped by buildJ.
-// AFQM pacing: 6-frame coil (frames 1-6), 2-frame snap (7-8, hitbox 7-11), held finish, spring back to idle by frame 28.
-// Any action interrupts from frame 21 (the return blend); on hit everything cancels at once (walking out after 5 frames).
-const JN_S = 5, JN_A0 = 6, JN_A1 = 10, JN_T = 28, JN_IASA = 20, JN_HITREC = 5;
-const jRemap = F => F <= 5 ? F * 6 / 5 : F <= 10 ? 6 + (F - 5) * 0.8 : Math.min(JN_T, 10 + (F - 10) * 18 / 7);
+// SLOW-FAST-SLOW 3-BEAT RHYTHM — runtime frame data for every Light (J) attack, all five fighters:
+//   Beat 1 · Poised Wind-Up    frames 1-7  (7f)  easeOutQuad coil that telegraphs the swing direction, no hitbox yet
+//   Beat 2 · Explosive Strike  frames 8-10 (3f)  easeOutExpo flash across the whole arc, hitbox live, forward step burst
+//   Beat 3 · Weighty Recovery  frames 11-24 (14f on whiff) committed follow-through — nothing can start until frame 24,
+//            so whiffed J mashing can't machine-gun ("donk-donk-donk"); the pose then springs back to idle by frame 32.
+// On hit: 45 ms hitstop + sparks + micro-shake, then a clean cancel window (10-frame input buffer) into Jump, Z Chase-Dodge
+// or the next directional J. Moves below are authored on the older 4 / 6 / 7 grid and remapped by buildJ.
+const JN_S = 7, JN_A0 = 8, JN_A1 = 10, JN_T = 32, JN_IASA = 24, JN_HITREC = 5;
+const J_HITSTOP = 0.045, HEAVY_HITSTOP = 0.075, CANCEL_BUF = 10;   // light-hit freeze · Heavy L freeze · hit-cancel input buffer (frames)
+const jRemap = F => F <= 5 ? F * JN_A0 / 5 : F <= 10 ? JN_A0 + (F - 5) * (JN_A1 - JN_A0) / 5 : Math.min(JN_T, JN_A1 + (F - 10) * (JN_T - JN_A1) / 7);
 const J_START = 4, J_ACT = 6, J_REC = 7, JT = J_START + J_ACT + J_REC, JA0 = J_START + 1, JA1 = J_START + J_ACT;
 const LG = { fl1: 52, fl2: -54, bl1: -42, bl2: -6 };            // deep lunge stance
 const SG = { fl1: 36, fl2: -40, bl1: -30, bl2: -6 };            // short stride
@@ -959,11 +976,11 @@ const J_TRAJ = {
   uj: { ang: 88, bkb: 400, kbg: 1.8 },      // clean launcher into aerial strings
   dj: { ang: 80, bkb: 580, kbg: 0.8, pop: true }       // pops grounded enemies up at ~78° to about jump height, right in front of you, for Nair / Fair / Uair
 };
-// Every light attack (all five fighters) plays with asymmetric AFQM pacing:
-//   1 coiled wind-up (frames 1-6, easeOutCubic draw-back into the poised stance) · 2 explosive 2-frame snap (frames 7-8,
-//   easeOutExpo across the whole arc; extra authored beats are compressed into it) · 3 lingering follow-through (frames 9-20:
-//   the committed finish pose held, momentum carrying the limbs a little past the strike line) · 4 damped-spring return to
-//   the idle stance over the last 8 frames (never a 1-frame snap back to neutral).
+// Every light attack (all five fighters) plays the same slow-fast-slow curve, sampled continuously every frame:
+//   Beat 1 poised wind-up (frames 0-7, easeOutQuad coil that gathers weight and points at the swing) · Beat 2 explosive
+//   strike (frames 7-10: easeOutExpo across the whole arc in 3 frames, extra authored beats compressed into it, ending in a
+//   small overshoot) · Beat 3 weighty recovery (frames 10-20: the committed follow-through settles, easeInOutCubic) and a
+//   critically damped spring back to the idle stance by frame 32 (never a 1-frame snap back to neutral).
 const JS_HOLD = 20;
 function afqmStages(kf, base, air) {
   const lerpP = (a, b, t) => { const o = {}; for (const k of PK) o[k] = lerp(pv(a, k), pv(b, k), t); return o; };
@@ -973,9 +990,11 @@ function afqmStages(kf, base, air) {
   for (const k of ANGLE_KEYS) if (k !== 'rot' && k !== 'wsc') finish[k] = pv(thru, k) + clamp(pv(thru, k) - pv(strike, k), -50, 50) * 0.35;
   finish.lean = pv(thru, 'lean') + 4; finish.crouch = pv(thru, 'crouch') + (air ? 0 : 0.04);
   const hold = Object.assign({}, finish, { lean: pv(finish, 'lean') - 2, crouch: pv(finish, 'crouch') - (air ? 0 : 0.02) });
-  const out = [[0, lerpP(base, wind, 0.3)], [JN_A0 - 1, wind, 'cubic'], [JN_A0, strike, 'expo']];
+  // the coil gathers weight: a little deeper crouch and a counter-lean away from the swing at the end of Beat 1
+  const coil = Object.assign({}, wind, { crouch: pv(wind, 'crouch') + (air ? 0 : 0.05), lean: pv(wind, 'lean') - 3 });
+  const out = [[0, lerpP(base, wind, 0.3)], [JN_A0 - 1, coil, 'quad'], [JN_A0, strike, 'expo']];
   act.slice(1, -1).forEach(([, p], i, a) => out.push([JN_A0 + (i + 1) / (a.length + 1), p, 'expo']));   // mid beats compressed into the snap
-  out.push([JN_A0 + 1, thru, 'expo'], [JN_A0 + 2, finish, 'quad'], [JS_HOLD, hold, 'io'], [JN_T, end, 'spring']);
+  out.push([JN_A0 + 1, thru, 'expo'], [JN_A1, finish, 'expo'], [JS_HOLD, hold, 'io'], [JN_T, end, 'spring']);
   // pelvis leads the chest: hips coil with the wind-up and snap ahead of the shoulders; kicks keep the hips square
   const kick = pv(strike, 'fl1') > 75 || pv(strike, 'bl1') < -75 || Math.abs(pv(strike, 'rot')) > 20;
   if (!kick) for (const [fr, p] of out) if (p.hip === undefined || p.hip === 0) { const tw = pv(p, 'twist'); p.hip = fr === JN_A0 ? tw * 0.95 : fr < JN_A0 ? tw * 0.55 : tw * 0.7; }
@@ -1095,7 +1114,7 @@ class Fighter {
   spawnAt(x, y) {
     Object.assign(this, { x, y, px: x, py: y, vx: 0, vy: 0, kvx: 0, kvy: 0, facing: x < 0 ? 1 : -1, grounded: false, plat: null, state: 'AIR', stateT: 0, move: null, moveF: 0,
       hasHit: false, hitF: 0, jumps: AIR_JUMPS, airDodgeCD: 0, upB: true, sideB: true, gravityDisabledTimer: 0, shieldStun: 0, combo: 0, ledgeGrabs: 0, dashDir: 0, jsKeep: false, lastHitBy: null,
-      canSparkCancel: false, sparkWindow: 0, sparkT: 0, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0,
+      canSparkCancel: false, sparkWindow: 0, sparkT: 0, sparkAntic: 0, sparkVX: 0, sparkVY: 0, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0,
       squash: 0, landLag: 0, jabStep: 0, jabT: 0, charge: 0, chargeHeld: false, vanish: 0, flightFuel: 0, counter: 0, launchSpd: 0, techBuf: 0,
       hsF: 0, inkPulse: 0, beamTrap: 0, jSlide: 0, lightHS: 0, canCancelAttack: false, canJumpCancel: false, beamCD: 0, swiftCD: 0, wallCD: 0, windWall: null, vaultUsed: false,
       hitFlash: 0, flipT: 0, turnT: 0, runPh: 0, rollDir: 1, techDir: 0, tumble: false, climb: null, J: null, beam: null });
@@ -1150,7 +1169,7 @@ function groundReset(f) { f.airDodgeCD = 0; f.ledgeGrabs = 0; }
 function releaseLedge(f) { if (f.ledge) { if (f.ledge.occ === f) f.ledge.occ = null; f.ledge = null; } }
 function startMove(f, keyOrMove) {
   const m = typeof keyOrMove === 'string' ? getMove(f, keyOrMove) : keyOrMove;
-  if (m.jStrike && m.air && !f.grounded) f.vx *= 0.92;   // aerial swings keep 92% of the air drift
+  // aerial swings keep 100% of the player's own jump arc, air drift (A/D) and fast-fall (S): no velocity is overwritten
   f.move = m; f.jSlide = 0; f.moveUse = (f.moveUse || 0) + 1; f.staleF = undefined; f.moveF = 0; f.hitList.clear(); f.hasHit = false; f.canCancelAttack = f.canJumpCancel = false; f.hitF = 0; f.charge = 0; f.chargeHeld = !!m.charge; f.tumble = false;
   f.state = m.isUpB ? 'UP_SPECIAL' : 'ATTACK'; f.stateT = 0; f.counter = 0;
   if (m.key === 'jab1') { f.jabStep = 1; f.jabT = 30; } else if (m.key === 'jab2') { f.jabStep = 2; f.jabT = 30; } else if (m.key === 'jab3') f.jabStep = 0;
@@ -1216,8 +1235,15 @@ function wallJump(f) {
 function startDash(f, dx) {
   const back = dx !== f.facing && f.state !== 'DASH' && f.state !== 'RUN';
   if (!back) f.facing = dx;
-  f.dashDir = dx; f.vx = dx * DASH_V; setState(f, 'DASH');
-  dustFX(f.x - dx * 12, f.y, 6, 1.1, undefined, dx); pushGhost(f, f.col.glow, 10, 0.4); SFX.dash();
+  // contrast: calm footwork, then a sudden flash — 2-frame crouch anticipation (brakes, coils low) → explosive burst (dashBurst)
+  f.dashDir = dx; f.vx *= 0.35; setState(f, 'DASH');
+  dustFX(f.x - dx * 6, f.y, 2, 0.5, undefined, -dx);
+}
+function dashBurst(f) {
+  const dx = f.dashDir || f.facing, s = f.ch.scale;
+  f.vx = dx * DASH_V * DASH_BURST; f.squash = 0;
+  dustFX(f.x - dx * 12, f.y, 7, 1.2, undefined, dx); pushGhost(f, '#ffffff', 12, 0.6); pushGhost(f, f.col.glow, 10, 0.4); SFX.dash();
+  for (let i = 0; i < 3; i++) P({ type: 'line', x: f.x - dx * (6 + i * 10) * s, y: f.y - f.h * (0.25 + i * 0.22), rel: [-dx * (70 + i * 26) * s, 0], col: i === 1 ? f.col.glow : '#ffffff', w: 4 - i * 0.8, life: 9, add: true });
   if (f.key === 'NINJA') { smokeFX(f.x - dx * 10, f.y - f.h * 0.4, 5, 'rgba(70,40,110,1)', 90, 10); petalFX(f.x, f.y - f.h * 0.5, 3); }
 }
 function startAirDodge(f) {
@@ -1275,11 +1301,20 @@ function jNoOvershoot(f) {
 }
 function jStrikeFrame(f, m) {
   const F = f.moveF, s = f.ch.scale;
-  if (m.hop && F === m.jS && f.grounded) { f.grounded = false; f.plat = null; f.y -= 1; f.vy = -m.hop; }
-  if (m.dive && F === m.jS) { f.vx = f.facing * m.dive[0]; f.vy = m.dive[1]; f.fastFall = false; }
-  if (m.push && F === m.jS && !f.grounded) { f.vx += f.facing * m.push[0]; f.vy = m.push[1] < 0 ? Math.min(f.vy, m.push[1]) : Math.max(f.vy, m.push[1]); f.fastFall = false; }
-  if ((m.key === 'fair' || m.key === 'bair') && F === m.jA0 && !f.grounded) { f.vy = Math.min(f.vy, 0) * 0.15; f.gravityDisabledTimer = Math.max(f.gravityDisabledTimer, 4 * dt); f.fastFall = false; }   // 4-frame apex hang
-  if (m.bounce && f.hasHit && f.jBounce !== f.moveUse) { f.jBounce = f.moveUse; f.vy = -m.bounce; f.vx *= m.dive ? -0.25 : 0.5; f.fastFall = false; }
+  // Unlocked additive momentum: every attack impulse is added on top of the player's own velocity (jump arc, A/D drift, S fast-fall)
+  if (m.hop && F === m.jS && f.grounded) { f.grounded = false; f.plat = null; f.y -= 1; f.vy = Math.min(f.vy, 0) - m.hop; }
+  if (m.dive && F === m.jS) {                                  // dive-kick: blend toward the dive line, keeping a share of the drift / fall
+    f.vx += (f.facing * m.dive[0] - f.vx) * 0.75;
+    f.vy = Math.max(f.vy + m.dive[1] * 0.7, m.dive[1] * 0.6);
+  }
+  if (m.push && F === m.jS && !f.grounded) {
+    f.vx += f.facing * m.push[0];
+    if (m.push[1] < 0) f.vy = Math.min(f.vy + m.push[1] * 0.5, m.push[1]);
+    else { f.vy = Math.max(f.vy, m.push[1]); }                 // a downward push never cancels a fast-fall already in progress
+    if (m.push[1] < 0) f.fastFall = false;
+  }
+  if ((m.key === 'fair' || m.key === 'bair') && F === m.jA0 && !f.grounded && !f.fastFall && Math.abs(f.vy) < 260) { f.vy *= 0.35; f.gravityDisabledTimer = Math.max(f.gravityDisabledTimer, 2 * dt); }   // brief apex float, only near the top of the jump arc
+  if (m.bounce && f.hasHit && f.jBounce !== f.moveUse) { f.jBounce = f.moveUse; f.vy = Math.min(f.vy * 0.2, 0) - m.bounce; f.vx *= m.dive ? -0.25 : 0.5; f.fastFall = false; }
   if (!f.J) return;
   if (m.wind && F === m.jA0) {                             // razor wind streaks peeling off the blade
     const t = weaponTip(f, f.J);
@@ -1336,16 +1371,22 @@ function doSpark(f, dx, dy) {           // Chase-Dodge: Z right after landing a 
   let ux = dx, uy = dy;
   if (!dx && !dy) { const t = nearestFoe(f); if (t) { const n = nrm(t.x - f.x, (t.y - t.h * .5) - (f.y - f.h * .5)); ux = n[0]; uy = Math.abs(n[1]) > 0.35 ? n[1] : 0; } else ux = f.facing; }
   const m = (ux && uy) ? 0.78 : 1, along = Math.max(0, f.vx * ux + f.vy * uy);
-  f.vx = ux * SPARK_VX * m + ux * along * 0.8; f.vy = uy * SPARK_VY * m + uy * along * 0.8; killKB(f);   // 80% momentum conserved toward the target
+  f.sparkVX = ux * SPARK_VX * m + ux * along * 0.8; f.sparkVY = uy * SPARK_VY * m + uy * along * 0.8; killKB(f);   // 80% momentum conserved toward the target
   dx = sign(ux); dy = sign(uy);
   if (dx) f.facing = dx;
-  if (f.grounded && f.vy < 0) { f.grounded = false; f.plat = null; }
-  if (f.grounded) f.vy = 0;
   f.flightFuel = 0; f.gravityDisabledTimer = 0; f.fastFall = false; f.tumble = false;
   setState(f, 'SPARK'); f.sparkT = SPARK_FRAMES; f.canSparkCancel = false; f.sparkWindow = 0;
-  const cy = f.y - f.h * 0.5;
+  // 2-frame crouch anticipation: the fighter tucks and nearly stops (gravity held), then sparkBurst fires the dash
+  f.sparkAntic = DASH_ANTIC; f.vx *= 0.25; f.vy = f.grounded ? 0 : f.vy * 0.15;
+  ringFX(f.x, f.y - f.h * 0.5, 40, 10, f.col.glow, 2, 6);            // inward pinch: the coil before the flash
+}
+function sparkBurst(f) {
+  f.sparkAntic = 0; f.vx = f.sparkVX; f.vy = f.sparkVY;
+  if (f.grounded && f.vy < 0) { f.grounded = false; f.plat = null; }
+  if (f.grounded) f.vy = 0;
+  const dx = sign(f.vx), dy = sign(f.vy), cy = f.y - f.h * 0.5;
   ringFX(f.x, cy, 8, 70, '#ffffff', 4, 14); ringFX(f.x, cy, 4, 40, f.col.glow, 3, 12);
-  sparkFX(f.x, cy, 10, '#ffffff', 520, 16, -dx, -dy, 1.2);
+  sparkFX(f.x, cy, 10, '#ffffff', 520, 16, -dx, -dy, 1.2); pushGhost(f, '#ffffff', 12, 0.65);
   SFX.spark();
 }
 
@@ -2116,13 +2157,16 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   if (att && att.key === 'REND' && (strong || (!isProj && att.move && (att.move.key === 'dair' || att.move.key === 'fair')))) shatterFX(px, v.grounded ? v.y : py + 20, 8);
   if (lethal) { crimsonMoon(isProj ? null : att, v, px, py, ang); return; }
   if (strong) {
-    inkImpact(isProj ? null : att, v, px, py, ang); freeze([v, isProj ? null : att], T1_STOP);
+    inkImpact(isProj ? null : att, v, px, py, ang); freeze([v, isProj ? null : att], HEAVY_HITSTOP);   // Heavy L: a meaty 75 ms freeze
     game.shake = Math.max(game.shake, 9 + dmg * 0.4); game.punch = 0.14; game.pX = px; game.pY = py; SFX.clang();
     return;
   }
   if (kb > 1000) P({ type: 'crescent', x: px, y: py, ang, len: 90 + dmg * 3, bulge: 26, thick: 18, c1: '#ffffff', c2: att ? att.col.accent + '00' : 'rgba(255,255,255,0)', life: 12 });
   const heavyBlade = att && !isProj && att.key === 'REND' && !att.swordOut ? 1.6 : 1;      // Rend's greatsword lands with extra weight
-  if (att && !isProj && att.move && att.move.jStrike) { freeze([v, att], 0.03 + Math.min(0.01, dmg * 0.001)); game.shake = Math.max(game.shake, 3); v.lightHS = 1; }   // light J: 30-40 ms, 3 px
+  if (att && !isProj && att.move && att.move.jStrike) {     // light J connects: meaty 45 ms freeze on both fighters, impact sparks, micro-shake
+    freeze([v, att], J_HITSTOP); game.shake = Math.max(game.shake, 3.5); v.lightHS = 1;
+    sparkFX(px, py, 5, '#ffffff', 520, 14, lx, ly, 0.9); P({ type: 'twinkle', x: px, y: py, size: 16 + dmg, col: '#ffffff', life: 6, ang: R() * TAU });
+  }
   else { freeze([v, isProj ? null : att], clamp(0.018 + dmg * 0.0028, 0.02, 0.055) * heavyBlade); game.shake = Math.max(game.shake, 2 + dmg * 0.35 * heavyBlade); v.lightHS = 0; }
 }
 function parrySuccess(v, a) {
@@ -2348,6 +2392,7 @@ function updateFighter(f) {
   if (f.invuln > 0) f.invuln--; if (f.beamTrap > 0) f.beamTrap--; if (f.ledgeCD > 0) f.ledgeCD--; if (f.dropT > 0) f.dropT--; if (f.vanish > 0) f.vanish--;
   if (f.hitFlash > 0) f.hitFlash--; if (f.techBuf > 0) f.techBuf--; if (f.flipT > 0) f.flipT--; if (f.turnT > 0) f.turnT--;
   if (f.sparkWindow > 0) { f.sparkWindow--; if (f.sparkWindow === 0) f.canSparkCancel = false; }
+  cancelBuffer(f);
   if (f.jabT > 0) f.jabT--; else f.jabStep = 0;
   if (f.squash > 0) { f.squash *= 0.8; if (f.squash < 0.02) f.squash = 0; }
   const dx = dirX(inp), dy = dirY(inp);
@@ -2380,10 +2425,11 @@ function updateFighter(f) {
     }
     case 'LAND': if (f.stateT >= f.landLag) { setState(f, 'IDLE'); groundActionable(f); } break;
     case 'DASH': {
-      if (f.stateT % 2 === 0) pushGhost(f, f.col.glow, 8, 0.3);
-      if (inp.p.dodge > 0 && dx) { take(inp, 'dodge'); startDash(f, dx); break; }     // zero-cooldown dash-dance
+      if (f.stateT === DASH_ANTIC) dashBurst(f);                                    // explosive burst after the 2-frame crouch
+      if (f.stateT > DASH_ANTIC && f.stateT % 2 === 0) pushGhost(f, f.stateT < DASH_ANTIC + 5 ? '#ffffff' : f.col.glow, 8, 0.35);
+      if (inp.p.dodge > 0 && dx && f.stateT >= DASH_ANTIC) { take(inp, 'dodge'); startDash(f, dx); break; }     // dash-dance
       if (groundActionable(f)) break;
-      if (f.stateT >= DASH_FRAMES) { if (dx) { setState(f, 'RUN'); if (dx !== f.facing) f.facing = dx; } else setState(f, 'IDLE'); }
+      if (f.stateT >= DASH_ANTIC + DASH_FRAMES) { if (dx) { setState(f, 'RUN'); if (dx !== f.facing) f.facing = dx; } else setState(f, 'IDLE'); }
       break;
     }
     case 'SHIELD': {
@@ -2416,7 +2462,8 @@ function updateFighter(f) {
       else f.tumble = false;
       break;
     case 'SPARK':
-      f.vx *= SPARK_DECAY; f.vy *= SPARK_DECAY; f.sparkT--;
+      if (f.sparkAntic > 0) { if (--f.sparkAntic > 0) { f.vx *= 0.5; f.vy *= 0.5; break; } sparkBurst(f); }   // crouch → flash
+      else { f.vx *= SPARK_DECAY; f.vy *= SPARK_DECAY; f.sparkT--; }                                              // smooth deceleration
       if (game.frame % 2 === 0) pushGhost(f, '#ffffff', 10, 0.5);
       if (f.grounded ? groundActionable(f) : airActionable(f)) break;
       if (f.sparkT <= 0) setState(f, f.grounded ? 'IDLE' : 'AIR');
@@ -2475,13 +2522,18 @@ function updateMove(f) {
   }
   f.moveF++;
   if (m.bRev && f.moveF <= 4) { const dx = dirX(inp); if (dx === -f.facing) { f.facing = dx; f.vx = -f.vx; m.bRev = false; } }
-  if (f.grounded && f.moveF === (m.jStrike ? m.jA0 : 1)) {          // J: step / lunge / slide / hop timed to the strike frame
-    if (m.slide) f.vx = f.facing * Math.max(m.slide, f.vx * f.facing);
+  if (f.grounded && f.moveF === (m.jStrike ? m.jA0 : 1)) {          // J: step / lunge / slide / hop timed to the strike frame (Beat 2)
+    // additive impulses only (player.vx += facing * impulse): the step-in rides on top of whatever momentum the player already has
+    if (m.slide) { const fw = f.vx * f.facing; f.vx += f.facing * Math.max(m.slide * 0.3, m.slide - Math.max(0, fw)); }
     else if (m.lunge) f.vx += f.facing * m.lunge;
-    if (m.lift) { f.grounded = false; f.plat = null; f.y -= 1; f.vy = -m.lift; }
+    if (m.lift) { f.grounded = false; f.plat = null; f.y -= 1; f.vy = Math.min(f.vy, 0) - m.lift; }
+    if (m.jStrike) {                                                  // Beat 2 step burst: a puff at the planted foot + a white push-off streak
+      const s = f.ch.scale; dustFX(f.x - f.facing * 8 * s, f.y, 3, 0.55, undefined, f.facing);
+      P({ type: 'line', x: f.x - f.facing * 14 * s, y: f.y - f.h * 0.35, rel: [-f.facing * (34 + Math.min(60, Math.abs(f.vx) * 0.06)) * s, 0], col: '#ffffff', w: 3, life: 7, add: true });
+    }
   }
   if (m.jStrike && (m.lunge >= 400 || m.slide) && f.grounded && f.moveF > m.jA0 && f.moveF < m.jA0 + 14 && f.moveF % 2 === 0 && Math.abs(f.vx) > 140) dustFX(f.x - f.facing * 10 * f.ch.scale, f.y, 1, 0.35, undefined, f.facing);   // trailing dust wisps
-  if (f.jSlide && m.jStrike) { if (f.grounded && f.moveF <= m.jA1) { if (Math.abs(f.vx) < Math.abs(f.jSlide) || sign(f.vx) !== sign(f.jSlide)) f.vx = f.jSlide; } else f.jSlide = 0; }
+  if (f.jSlide && m.jStrike && !(f.grounded && f.moveF <= m.jA1)) f.jSlide = 0;   // slide-in: friction is suspended (physicsSub) — the run speed carries itself, never re-imposed
   if (f.vx * f.facing > 0 && (m.jStrike ? f.grounded && f.moveF <= m.jA1 + 2 : m.sig && m.hb.length && f.moveF <= m.sig + 4)) jNoOvershoot(f);   // lunges stop at the target instead of sailing through it
   if (m.sfxF === f.moveF) charSwing(f, m);
   if (m.onFrame) m.onFrame(f, f.moveF);
@@ -2605,13 +2657,13 @@ function physicsSub(f, h) {
       if (sign(f.vx) === dx && Math.abs(f.vx) > MAX_RUN) f.vx *= Math.pow(0.94, fr);   // bleed dash speed back down to the run cap
       else f.vx = clamp(f.vx + dx * RUN_ACCEL * h, -MAX_RUN, MAX_RUN);
     } else if (st === 'ROLL' || st === 'TECH' || st === 'SPARK' || noFric) { /* driven elsewhere */ }
-    else if (st === 'DASH') f.vx *= Math.pow(0.985, fr);
+    else if (st === 'DASH') f.vx *= Math.pow(f.stateT < DASH_ANTIC ? 0.8 : 0.968, fr);   // crouch brake, then a smooth glide back down toward run speed
     else if (st === 'JUMPSQUAT') f.vx *= f.jsKeep ? 1 : Math.pow(0.97, fr);
     else if (st === 'ATTACK' || st === 'UP_SPECIAL') f.vx *= Math.pow(0.88, fr);               // attacks glide to rest (exponential friction)
     else f.vx *= Math.pow(TRACTION, fr);                              // ground traction 0.82 / frame
     if (Math.abs(f.vx) < 2 && st !== 'SPARK') f.vx = 0;
   } else {
-    const noGrav = f.gravityDisabledTimer > 0 || (st === 'AIRDODGE' && f.stateT < 14) || (st === 'SPARK' && f.sparkT > 0);
+    const noGrav = f.gravityDisabledTimer > 0 || (st === 'AIRDODGE' && f.stateT < 14) || (st === 'SPARK' && (f.sparkT > 0 || f.sparkAntic > 0));
     const grav = noGrav ? 0 : ch.grav * (st === 'HITSTUN' ? HITSTUN_GRAV : 1);
     f.vy += grav * h;
     const maxFall = f.fastFall ? FAST_FALL_V : ch.fall;
@@ -2792,7 +2844,8 @@ function targetPose(f, out) {
     }
     case 'SHIELD': out.fa1 = 100; out.fa2 = 70; out.ba1 = 90; out.ba2 = 80; out.lean = 8; out.crouch = 0.28; out.twist = 0.3; return 0.6;
     case 'DIZZY': out.lean = -6 + Math.sin(T * 5) * 12; out.fa1 = 10; out.fa2 = 10; out.ba1 = -10; out.ba2 = 10; out.crouch = 0.3; out.rot = Math.sin(T * 5) * 6; return 0.3;
-    case 'DASH': out.lean = 32; out.crouch = 0.22; out.fl1 = 55; out.fl2 = -30; out.bl1 = -55; out.bl2 = -40; out.fa1 = -40; out.fa2 = 30; out.ba1 = -60; out.ba2 = 20; out.twist = -0.5; return 0.5;
+    case 'DASH': if (f.stateT < DASH_ANTIC) { out.lean = 10; out.crouch = 0.58; out.fl1 = 40; out.bl1 = -20; out.fa1 = -10; out.fa2 = 60; out.ba1 = -30; out.ba2 = 50; out.twist = -0.3; return 0.6; }   // coiled crouch
+      out.lean = 32; out.crouch = 0.22; out.fl1 = 55; out.fl2 = -30; out.bl1 = -55; out.bl2 = -40; out.fa1 = -40; out.fa2 = 30; out.ba1 = -60; out.ba2 = 20; out.twist = -0.5; return 0.5;
     case 'HITSTUN': case 'PARRIED': {
       out.lean = -28; out.fa1 = 150 + Math.sin(T * 25) * 20; out.fa2 = 20; out.ba1 = -150 + Math.cos(T * 22) * 20; out.ba2 = 20;
       out.fl1 = 30; out.fl2 = -40; out.bl1 = -30; out.bl2 = -20; out.crouch = 0;
@@ -2802,7 +2855,8 @@ function targetPose(f, out) {
     case 'LEDGE': out.fa1 = 172; out.fa2 = 0; out.ba1 = 165; out.ba2 = 0; out.fl1 = 10 + Math.sin(T * 2) * 4; out.fl2 = -12; out.bl1 = -8; out.bl2 = -8; out.lean = -4; out.crouch = 0; return 0.5;
     case 'LEDGE_CLIMB': out.crouch = 0.6; out.lean = 30; out.fa1 = 120; out.ba1 = 100; return 0.5;
     case 'AIRDODGE': out.crouch = 0; out.fl1 = 80; out.fl2 = -130; out.bl1 = 60; out.bl2 = -120; out.fa1 = 40; out.fa2 = 120; out.ba1 = 30; out.ba2 = 120; out.lean = 24; out.rot = f.stateT * 10; return 0.5;
-    case 'SPARK': out.lean = 40; out.fa1 = -70; out.fa2 = 10; out.ba1 = -85; out.ba2 = 10; out.fl1 = -15; out.fl2 = -30; out.bl1 = -40; out.bl2 = -15; out.crouch = 0; return 0.6;
+    case 'SPARK': if (f.sparkAntic > 0) { out.lean = 16; out.crouch = f.grounded ? 0.55 : 0; out.fl1 = 70; out.fl2 = -110; out.bl1 = 40; out.bl2 = -100; out.fa1 = 40; out.fa2 = 90; out.ba1 = 20; out.ba2 = 90; return 0.65; }   // tucked coil
+      out.lean = 40; out.fa1 = -70; out.fa2 = 10; out.ba1 = -85; out.ba2 = 10; out.fl1 = -15; out.fl2 = -30; out.bl1 = -40; out.bl2 = -15; out.crouch = 0; return 0.6;
     case 'DEAD': return 0.3;
   }
   // AIR
@@ -2924,6 +2978,60 @@ function updateChains(f, J, wx, wy) {
     case 'SARISSAE': { const p = headPt(J, -1.05 * r, -0.85 * r); ch[0].update(p[0], p[1], wx, wy); break; }
   }
 }
+// ---------- tipHistory: the weapon's real trailing positions, sampled continuously through every swing ----------
+// Each simulation frame of a live hit window, the blade tip (and an inner point down the blade / limb) is sampled at TIP_SUB
+// sub-steps between the previous and the current pose: joint angles are interpolated, so the samples ride the true curved
+// arc rather than a straight chord. The strokes are drawn as a white-hot + signature-colour crescent (drawTipRibbon) that
+// flashes on Beat 2 and dissolves tail-first over TIP_FADE frames during Beat 3.
+const TIP_SUB = 4, TIP_FADE = 10, TIP_MAX = 96;
+function tipSrcOf(f, m) { const armed = (f.key === 'REND' && !f.swordOut) || f.key === 'NINJA' || (f.key === 'SARISSAE' && f.spearHeld); return m.trailSrc || (armed ? 'w' : 'fh'); }
+function tipLive(f, m, F) {
+  if (m.grapple || m.flight) return false;
+  if (m.jStrike) return F >= m.jA0 - 1 && F <= m.jA1;
+  for (const w of sprMoveInfo(m).W) if (F >= w.f0 - 1 && F <= w.f1) return true;
+  return false;
+}
+const _tpPose = {};
+function recordTips(f) {
+  const T = f.tipFX || (f.tipFX = { strokes: [], clock: 0, prev: null });
+  T.clock++;
+  const m = f.move, atk = m && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL') && f.vanish <= 0;
+  const live = atk && tipLive(f, m, f.moveF);
+  let cur = T.strokes[T.strokes.length - 1]; const open = cur && !cur.end;
+  if (open && (!live || cur.use !== f.moveUse)) { cur.end = T.clock; }
+  if (live) {
+    if (!cur || cur.end) { cur = { use: f.moveUse, pts: [], end: 0, src: tipSrcOf(f, m), col: f.key === 'REND' && !f.swordOut ? f.col.accent : (m.ribbon && m.ribbon.col) || f.trailCol || f.col.glow, w: m.ribbon && m.ribbon.w ? clamp(0.55 + m.ribbon.w * 0.1, 0.55, 0.75) : 0.62 }; T.strokes.push(cur); if (T.strokes.length > 4) T.strokes.shift(); }
+    const P0 = T.prev, sub = P0 && P0.clock === T.clock - 1 && P0.use === f.moveUse ? TIP_SUB : 1;
+    for (let k = 1; k <= sub; k++) {
+      const t = k / sub; let pose = f.pose, x = f.x, y = f.y;
+      if (sub > 1) {
+        for (const key of PK) { let a = pv(P0.pose, key); const b = pv(f.pose, key); if (ANGLE_KEYS.has(key)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } _tpPose[key] = lerp(a, b, t); }
+        pose = _tpPose; x = lerp(P0.x, f.x, t); y = lerp(P0.y, f.y, t);
+      }
+      const J = sub > 1 ? computeJoints(f, x, y, pose, P0.face === f.facing ? f.facing : (t < 0.5 ? P0.face : f.facing)) : f.J, tp = trailPts(f, J, cur.src);
+      cur.pts.push({ o: [tp[0][0], tp[0][1]], i: [tp[1][0], tp[1][1]] });
+    }
+    if (cur.pts.length > TIP_MAX) cur.pts.splice(0, cur.pts.length - TIP_MAX);
+  }
+  T.strokes = T.strokes.filter(st => !st.end || T.clock - st.end < TIP_FADE + 1);
+  const pr = T.prev || (T.prev = { pose: {} }); Object.assign(pr.pose, f.pose); pr.x = f.x; pr.y = f.y; pr.face = f.facing; pr.clock = T.clock; pr.use = f.moveUse;
+}
+// draw the live / dissolving crescents: signature-colour body + a narrower white-hot core along the leading (tip) edge
+function drawTipRibbon(f, a) {
+  const T = f.tipFX; if (!T || !T.strokes.length) return;
+  const sm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+  for (const st of T.strokes) {
+    const n = st.pts.length; if (n < 2) continue;
+    const fade = st.end ? clamp((T.clock - st.end + (f.frozen ? 0 : a)) / TIP_FADE, 0, 1) : 0; if (fade >= 1) continue;
+    const i0 = st.end ? 0 : Math.max(0, n - TIP_SUB * 7);                    // live: the newest ~7 frames of arc
+    const prog = st.end ? (1 - (1 - fade) * (1 - fade)) * 1.2 - 0.1 : -1;     // easeOutQuad: the tail dissolves first
+    const op = st.end ? 1 - fade * fade * 0.55 : 1;
+    const flash = st.end ? 0.75 + 0.25 * (1 - fade) : 1;
+    const mask = k => (st.end ? sm((k - prog) / 0.3) : 1) * op;
+    PL.ribbon.add(st.pts, i0, st.col, st.w, k => 0.8 * Math.pow(k, 0.55) * mask(k), 0.18);
+    PL.ribbon.add(st.pts, i0, '#ffffff', st.w * 0.42, k => flash * Math.pow(k, 0.9) * mask(k), 0.35, 0.338);
+  }
+}
 function pushGhost(f, col, life, a = 0.45) { if (!f.J) return; f.ghosts.push({ J: f.J, col, life, max: life, a, face: f.facing }); if (f.ghosts.length > 6) f.ghosts.shift(); }
 
 function postUpdate(f) {
@@ -2932,6 +3040,12 @@ function postUpdate(f) {
   smoothPose(f.pose, f.tgt, rate);
   if (f.state === 'RUN') f.runPh += Math.abs(f.vx) * dt * 0.045;
   f.J = computeJoints(f, f.x, f.y, f.pose);
+  recordTips(f);                                                       // continuous swing crescents (tipHistory)
+  // white afterimage streak behind a Z dash / chase-dodge burst
+  if ((f.state === 'SPARK' && !f.sparkAntic && f.sparkT > SPARK_FRAMES - 7) || (f.state === 'DASH' && f.stateT >= DASH_ANTIC && f.stateT < DASH_ANTIC + 5)) {
+    const cy = f.h * 0.5, d = Math.hypot(f.x - f.px, f.y - f.py);
+    if (d > 4 && f.vanish <= 0) { P({ type: 'line', x: f.px, y: f.py - cy, x2: f.x, y2: f.y - cy, col: '#ffffff', w: 9, life: 10, add: true }); P({ type: 'line', x: f.px, y: f.py - cy * 1.25, x2: f.x, y2: f.y - cy * 1.25, col: f.col.glow, w: 4, life: 8, add: true }); }
+  }
   // multi-segment Verlet cloth / hair that whips with velocity
   const J = f.J, s = J.s, F = J.face;
   updateChains(f, J, -F * 0.15 + Math.sin(game.time * 4 + f.slot) * 0.12 - (f.vx + f.kvx) * 0.0032, -(f.vy + f.kvy) * 0.0012);
@@ -3208,6 +3322,45 @@ class SweepPool {
     for (const k of ['position', 'aC', 'aA']) this.geo.attributes[k].needsUpdate = true;
   }
 }
+// Motion-blur crescents built straight from a weapon's trailing positions (tipHistory): each strip is an arbitrary polyline
+// pair (outer edge = blade tip, inner edge = a point down the blade) with a per-vertex alpha, so it follows the exact curved
+// path the weapon really swept. All strips share one pooled, additively blended geometry (one draw call).
+class RibbonPool {
+  constructor(max = 32, seg = 64) {
+    this.max = max; this.seg = seg; this.n = 0;
+    const nv = max * seg * 2; this.pos = new Float32Array(nv * 3); this.col = new Float32Array(nv * 3); this.al = new Float32Array(nv);
+    const g = this.geo = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('aC', new THREE.BufferAttribute(this.col, 3)); g.setAttribute('aA', new THREE.BufferAttribute(this.al, 1));
+    const idx = []; for (let k = 0; k < max; k++) for (let i = 0; i < seg - 1; i++) { const a = (k * seg + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+      vertexShader: 'attribute vec3 aC; attribute float aA; varying vec3 vC; varying float vA; void main(){ vC = aC; vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec3 vC; varying float vA; void main(){ gl_FragColor = vec4(vC * vA, vA); }' });
+    this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 12.5; scene.add(this.mesh);
+  }
+  begin() { this.n = 0; for (let i = 0; i < this.al.length; i++) this.al[i] = 0; }
+  // pts: [{ o: [x, y], i: [x, y] }] tail → head (sim px) · wk: how far the strip reaches from the tip toward the inner edge
+  // alpha(k): opacity along the strip (k = 0 tail … 1 head) · ink: inner-edge opacity multiplier
+  add(pts, i0, col, wk, alpha, ink = 0.25, z = 0.335) {
+    const n = pts.length - i0; if (this.n >= this.max || n < 2) return;
+    const S = this.seg, c = rgbOf(col), step = Math.max(1, (n - 1) / (S - 1));
+    let o = this.n * S * 2, used = 0;
+    for (let q = 0; q < S; q++) {
+      const fi = Math.min(n - 1, q * step), lo = Math.floor(fi), hi = Math.min(n - 1, lo + 1), t = fi - lo, A = pts[i0 + lo], B = pts[i0 + hi];
+      const ox = lerp(A.o[0], B.o[0], t), oy = lerp(A.o[1], B.o[1], t), ix = lerp(A.i[0], B.i[0], t), iy = lerp(A.i[1], B.i[1], t);
+      const k = fi / (n - 1), a = alpha(k), wx = lerp(ox, ix, wk), wy = lerp(oy, iy, wk), j = o * 3;
+      this.pos[j] = ox * U; this.pos[j + 1] = -oy * U; this.pos[j + 2] = z; this.pos[j + 3] = wx * U; this.pos[j + 4] = -wy * U; this.pos[j + 5] = z - 0.002;
+      for (let r = 0; r < 2; r++) { this.col[j + r * 3] = c[0]; this.col[j + r * 3 + 1] = c[1]; this.col[j + r * 3 + 2] = c[2]; }
+      this.al[o] = a; this.al[o + 1] = a * ink; o += 2; used++;
+      if (fi >= n - 1) break;
+    }
+    for (; used < S; used++, o += 2) { this.al[o] = 0; this.al[o + 1] = 0; const j = o * 3; for (let r = 0; r < 6; r++) this.pos[j + r] = this.pos[j - 6 + (r % 3)]; }
+    this.n++;
+  }
+  end() {
+    this.geo.setDrawRange(0, this.n * (this.seg - 1) * 6);
+    for (const k of ['position', 'aC', 'aA']) this.geo.attributes[k].needsUpdate = true;
+  }
+}
 // REND's crescent smears (painted into his strike keyframes): [start°, end°] in pose angles (0 down, 90 forward, 180 up),
 // 165°–220° for swings, full turns for spins. Thrusts (Forward J, Dair) get thrust cones instead.
 const REND_ARCS = { jab: [-60, 110], jab2: [185, 15], uj: [-20, 190], dj: [-20, 100], nair: [90, 420], fair: [215, 15], bair: [100, 290], uair: [255, 85],
@@ -3217,7 +3370,7 @@ const PL = {
   softN: new IPool(new THREE.PlaneGeometry(1, 1), TEX.soft, false), softA: new IPool(new THREE.PlaneGeometry(1, 1), TEX.soft, true),
   ringN: new IPool(new THREE.PlaneGeometry(1, 1), TEX.ring, false, 200), ringA: new IPool(new THREE.PlaneGeometry(1, 1), TEX.ring, true, 300),
   strA: new IPool(new THREE.PlaneGeometry(1, 1), TEX.streak, true, 900), strN: new IPool(new THREE.PlaneGeometry(1, 1), TEX.streak, false, 200),
-  sweep: new SweepPool(),
+  sweep: new SweepPool(), ribbon: new RibbonPool(),
   cone: new IPool(coneGeo(), TEX.white, true, 30), sq: new IPool(new THREE.PlaneGeometry(1, 1), TEX.white, false, 200), star: new IPool(new THREE.PlaneGeometry(1, 1), TEX.star, true, 260)
 };
 const X = x => x * U, Y = y => -y * U;
@@ -3756,6 +3909,34 @@ function sprFor(f) {
   const name = sprMoveName(f);
   return sprGet(base + '|M' + name, g => { const mp = sprMovePose(f, name); return sprPaint(g, f, mp.pose, { ink, grounded: f.grounded, state: mp.state, wind: mp.wind, speed: mp.speed, wing, ph: (name.charCodeAt(name.length - 1) % 7) * 0.9 }); });
 }
+// ---------- continuous 60 FPS swing art: no held keyframes while attacking, dashing or chase-dodging ----------
+// The fighter is repainted once per simulation frame from its own live pose (weapon angle, torso lean, twist, legs — all
+// interpolated every frame along the 3-beat curve) and its live, velocity-driven Verlet cloth / scarf / hair, into a small
+// ring of per-fighter canvases (so the motion-blur history and afterimages keep their own older frames).
+const LIVE_RING = 6;
+function sprLiveOn(f) { const st = f.state; return ((st === 'ATTACK' || st === 'UP_SPECIAL') && !!f.move) || st === 'DASH' || st === 'SPARK'; }
+function sprWing(f) { return f.key === 'KNOCKT' ? (f.state === 'UP_SPECIAL' && f.move && f.move.flight ? (Math.sin(game.time * 16) > 0 ? 2 : 3) : (f.wingFlare || 0) > 0.1 ? 1 : 0) : 0; }
+const _anc = [0, 1].map(() => ({ update(ax, ay) { this.ax = ax; this.ay = ay; } }));
+function sprPaintLive(g, f, ink) {
+  const m = f.move, atk = !!m && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL'), F = atk ? f.moveF : 0;
+  const pose = Object.assign({}, f.pose), rot = pv(pose, 'rot') * D2R; pose.rot = 0;     // spins stay on the quad, as before
+  const fk = Object.create(f); fk.facing = 1; fk.squash = 0; fk.grounded = f.grounded; fk.state = f.state; fk.move = atk ? m : null;
+  const J = computeJoints(fk, 0, 0, pose, 1);
+  // live cloth: the fighter's own chains (world space) carried into the canvas frame — anchored on this pose, un-spun, un-mirrored
+  const Jw = f.J, fa = Object.create(f); fa.chains = _anc; updateChains(fa, J, 0, 0);
+  const cr = Math.cos(rot), sr = Math.sin(rot);
+  const chains = Jw ? f.chains.map((c, i) => {
+    const p0 = c.p[0], an = _anc[i] || _anc[0];
+    return { p: c.p.map(q => { const dx = (q.x - p0.x) * Jw.face, dy = q.y - p0.y; return { x: an.ax + dx * cr + dy * sr, y: an.ay - dx * sr + dy * cr }; }) };
+  }) : sprChains(f, fk, J, SPR_WIND.idle);
+  const pull = atk && f.key === 'KNOCKT' && sprBowPull(m, F), weapons = sprWeapons(f, J, pull);
+  const a0 = atk ? sprMoveInfo(m).a0 : 0, coil = atk && a0 && F < a0;
+  const tension = coil ? (Jl => { const w = f.ch.wlen && !(f.key === 'REND' && f.swordOut) && !(f.key === 'SARISSAE' && !f.spearHeld); return [w ? { p: weaponTip(f, Jl), d: nrm(Jl.wdir[0], Jl.wdir[1]) } : { p: Jl.fHand, d: nrm(Jl.fHand[0] - Jl.fElbow[0], Jl.fHand[1] - Jl.fElbow[1]) }]; })(J) : null;
+  const speed = (f.state === 'DASH' && f.stateT >= DASH_ANTIC) || (f.state === 'SPARK' && !f.sparkAntic);
+  paintFighter(g, f, J, { ink, smears: [], chains, weapons, wing: sprWing(f), tension, speed, trail: f.trailCol, ph: (f.tipFX ? f.tipFX.clock : game.frame) * 0.22 });
+  const t = weapons.f && weapons.f.kind !== 'bow' ? weaponTip(fk, J) : J.fHand;
+  return { hipY: J.hip[1], tip: [SPR_CX + t[0] * SPR_K, SPR_CY + t[1] * SPR_K] };
+}
 function sprForClone(f, c) {
   const i = lastKey(c.kf, c.t), ink = f.rig ? f.rig.ink : SPR_INK;
   let sig = SPR_MOVE.get(c.kf); if (!sig) { const str = JSON.stringify(c.kf); let h = 0; for (let k = 0; k < str.length; k++) h = (h * 31 + str.charCodeAt(k)) | 0; sig = (h >>> 0).toString(36); SPR_MOVE.set(c.kf, sig); }
@@ -3814,10 +3995,19 @@ function sprSquash(f) {
   const m = f.move, A = f.key === 'REND' ? 1 : 0.65;
   if (m && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL')) {
     const a0 = sprMoveInfo(m).a0, F = f.moveF;
+    if (m.jStrike) {                       // 3-beat: easeOutQuad squat into the coil → expo stretch on the strike → weighty settle
+      if (F < a0) { const k = EASE.quad(clamp(F / Math.max(1, a0 - 1), 0, 1)); return [1 + 0.17 * A * k, 1 - 0.15 * A * k]; }
+      const d = F - a0;
+      if (d < 3) { const k = Math.pow(0.42, d); return [1 - 0.18 * A * k, 1 + 0.3 * A * k]; }
+      if (d < 12) { const q = Math.sin(Math.PI * (d - 3) / 9) * 0.05 * A; return [1 + q, 1 - q]; }
+      return [1, 1];
+    }
     if (a0) { if (F < a0) { const k = ease(clamp(F / Math.max(1, a0 - 1), 0, 1)); return [1 + 0.22 * A * k, 1 - 0.2 * A * k]; } const k = clamp(1 - (F - a0) / 4, 0, 1); return [1 - 0.18 * A * k, 1 + 0.28 * A * k]; }
     return [1, 1];
   }
   if (f.squash > 0 && f.grounded) { const q = f.squash; return [1 + 0.22 * q, 1 - 0.2 * q]; }
+  if (f.state === 'DASH') { if (f.stateT < DASH_ANTIC) return [1.14, 0.86]; const k = Math.pow(0.55, f.stateT - DASH_ANTIC); return [1 + 0.12 * k, 1 - 0.08 * k]; }   // crouch → burst lean-stretch
+  if (f.state === 'SPARK') { if (f.sparkAntic > 0) return [1.16, 0.84]; const k = Math.pow(0.6, Math.max(0, SPARK_FRAMES - f.sparkT)); return [1 - 0.1 * k, 1 + 0.16 * k]; }
   if (f.state === 'JUMPSQUAT') return [1.14, 0.86];
   if (!f.grounded && f.vy < -350 && f.state !== 'HITSTUN') { const k = clamp((-f.vy - 350) / 500, 0, 1); return [1 - 0.1 * k, 1 + 0.14 * k]; }
   if (f.state === 'IDLE') return [1, 1 + 0.012 * Math.sin((game.time + f.slot * 1.7) * 3)];
@@ -3914,8 +4104,20 @@ class SpriteRig {
     if (this.tag) { this.tag.material.map.dispose(); this.tag.material.map = t; this.tag.material.needsUpdate = true; return; }
     this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, fog: false })); this.tag.scale.set(0.42, 0.21, 1); this.tag.renderOrder = 20; this.parent.add(this.tag);
   }
+  // one fresh painting per simulation frame (none while frozen in hitstop), rotated through LIVE_RING canvases
+  liveFor(f) {
+    const key = f.tipFX ? f.tipFX.clock : game.frame;
+    if (this.le && (key === this.lk || f.frozen)) return this.le;
+    this.lk = key; this.live = this.live || []; this.li = ((this.li || 0) + 1) % LIVE_RING;
+    let e = this.live[this.li];
+    if (!e) { const c = document.createElement('canvas'); c.width = c.height = SPR_N; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; e = this.live[this.li] = { c, g: c.getContext('2d'), tex }; }
+    e.g.setTransform(1, 0, 0, 1, 0, 0); e.g.clearRect(0, 0, SPR_N, SPR_N); e.g.globalAlpha = 1;
+    Object.assign(e, sprPaintLive(e.g, f, this.ink)); e.tex.needsUpdate = true;
+    return (this.le = e);
+  }
   update(f, J, ox = 0, oy = 0) {
-    const e = sprFor(f); this.mat.uniforms.map.value = e.tex; this.cur.tex = e.tex;
+    const e = sprLiveOn(f) ? this.liveFor(f) : sprFor(f); if (!sprLiveOn(f)) this.le = null;
+    this.mat.uniforms.map.value = e.tex; this.cur.tex = e.tex;
     const [sx, sy] = sprSquash(f), rot = f.pose.rot || 0, k = clamp(Math.abs(rot) / 12, 0, 1);
     const jx = f.chargeHeld && f.move && f.moveF === f.move.charge ? (Math.random() - 0.5) * 3 : 0;       // charge tremble (render only)
     this.qa = { x: J.ox + jx, y: J.oy, z: 0.004 * f.slot, face: J.face, sx, sy, rot, lx: lerp(0, J.hip[0] - J.ox, k), hy: J.hip[1] - J.oy, k };
@@ -3929,7 +4131,7 @@ class SpriteRig {
   }
   snap(gJ, J) { return { tex: this.cur.tex, m: new THREE.Matrix4().makeTranslation((gJ.hip[0] - J.hip[0]) * U, -(gJ.hip[1] - J.hip[1]) * U, -0.01).multiply(this.cur.m) }; }
   hide() { this.mesh.visible = false; this.shadow.visible = false; this.shield.visible = false; if (this.tag) this.tag.visible = false; for (const s of this.sm) { s.on = false; s.mesh.visible = false; } this.tips.length = 0; }
-  dispose() { for (const o of [this.mesh, this.shadow, this.shield, this.tag]) if (o) this.parent.remove(o); for (const s of this.sm) { this.parent.remove(s.mesh); s.mat.dispose(); } this.mat.dispose(); this.shield.material.dispose(); this.shadow.material.dispose(); if (this.tag) { this.tag.material.map.dispose(); this.tag.material.dispose(); } }
+  dispose() { if (this.live) for (const e of this.live) if (e) e.tex.dispose(); for (const o of [this.mesh, this.shadow, this.shield, this.tag]) if (o) this.parent.remove(o); for (const s of this.sm) { this.parent.remove(s.mesh); s.mat.dispose(); } this.mat.dispose(); this.shield.material.dispose(); this.shadow.material.dispose(); if (this.tag) { this.tag.material.map.dispose(); this.tag.material.dispose(); } }
 }
 // afterimages, spot-dodge fade, shadow clones: the same keyframe art as a tinted silhouette
 class SprGhost {
@@ -4037,7 +4239,8 @@ function drawFighter3D(f, a) {
   const rx = lerp(f.px, f.x, a) + (f.nEx || 0), ry = lerp(f.py, f.y, a) + (f.nEy || 0), ox = rx - f.x, oy = ry - f.y;   // nEx/nEy: online correction smoothing
   let shk = 0; if ((game.hitstop > 0 || f.hsF > 0) && f.state === 'HITSTUN') shk = (R() - .5) * (f.lightHS ? 6 : 7);
   const J = computeJoints(f, rx + shk, ry, f.pose);
-  rig.update(f, J, ox, oy);                    // current keyframe art on the camera-facing quad
+  rig.update(f, J, ox, oy);                    // current art on the camera-facing quad (continuous live paint during swings)
+  drawTipRibbon(f, a);                         // tipHistory crescents: white-hot flash on Beat 2, tail-first dissolve on Beat 3
   // afterimages + motion-blur trail of the last keyframes
   for (const g of f.ghosts) { if (!g.spr) g.spr = rig.snap(g.J, J); const gr = ghost(); if (gr) gr.show(g.spr, g.col, g.a * g.life / g.max * 0.7, true); }
   const mv = Math.hypot(f.vx + f.kvx, f.vy + f.kvy);
