@@ -715,6 +715,10 @@ const SG = { fl1: 36, fl2: -40, bl1: -30, bl2: -6 };            // short stride
 const LO = { fl1: 74, fl2: -52, bl1: -64, bl2: -22 };           // low crouch legs
 const WS = { fl1: 48, fl2: -44, bl1: -46, bl2: -8 };            // REND: wide planted warrior stance, held through the whole swing
 const LUNGE = { fl1: 56, fl2: -50, bl1: -50, bl2: 0 };          // REND: deep lunge — front knee bent 50°, back leg straight
+// FULL-BODY KINETIC DRIVE — low sprinter base: centre of gravity dropped (crouch 0.32), front knee bent ~50°, back leg
+// extended straight behind and pushing off (authored values compensate computeJoints' crouch bend: effective front thigh
+// 70° / knee −50°, back leg −50° and dead straight, so both feet stay planted on the ground line)
+const SPRINT = { fl1: 57, fl2: -22, bl1: -60, bl2: 26 }, SPRINT_C = 0.32;
 const TK = { fl1: 60, fl2: -95, bl1: 30, bl2: -85 };            // air tuck
 const o_ = (...a) => Object.assign({}, ...a);
 // keyframes: wind-up held to frame 4 → snap to the strike on frame 5 → optional mid beats → follow-through by frame 10 → back to idle by 17
@@ -724,14 +728,14 @@ const jkf = (wind, strike, thru, mids = [], end = null) => [[0, wind], [J_START,
 const JSETS = {
   // ---------------- REND · heavy chunky greatsword ----------------
   REND: {
-    // Neutral J: low hip-level draw → diagonal rising cut up-forward → wide two-handed horizontal follow-through.
-    // Legs stay in one wide planted warrior stance (WS) the whole swing — only the knees sink and rise, no leg waddle.
-    jab: { name: 'Broadsword Cleave', lunge: 220, trail: 'w', ribbon: { w: 1.2 },
-      kf: jkf(o_({ fa1: -38, fa2: 12, wpn: -34, lean: -12, crouch: .4, twist: -1.05, hip: -0.8, bend: -8 }, WS),     // coil: hips + shoulders wound back, blade trailing low behind the hip
-        o_({ fa1: 44, fa2: 0, wpn: 16, lean: 14, crouch: .34, twist: 0.15, hip: 0.75 }, WS),                          // shoulders whip first: hands fire out at hip height
-        o_({ fa1: 100, fa2: -10, wpn: 0, lean: 32, crouch: .38, twist: 1.05, hip: 0.65, bend: 6 }, WS),               // wide two-handed horizontal finish, arms extended
-        [[7, o_({ fa1: 92, fa2: 0, wpn: 26, lean: 26, crouch: .34, twist: 0.75, hip: 0.75 }, WS)]]),                  // the diagonal rising cut up-forward
-      hb: [[58, -46, 36, 6, 38, 300, 1.7, 5, 8], [44, -88, 32, 6, 38, 300, 1.7, 8, 10]] },
+    // Neutral J: drops into a low coiled sprinter stance, greatsword held low behind the rear hip; drives off the back foot and
+    // turns the whole torso up through a massive heavy rising swipe (low-back → upward-forward → tall overhead follow-through)
+    jab: { name: 'Broadsword Cleave', lunge: 240, trail: 'w', ribbon: { w: 1.2 },
+      kf: jkf(o_({ fa1: -46, fa2: 16, wpn: -38, lean: 18, crouch: .32 }, SPRINT),          // coiled low, blade trailing behind the rear hip
+        o_({ fa1: 40, fa2: 0, wpn: 20, lean: 36, crouch: .32 }, SPRINT),                    // hips whip, blade comes up through the front at knee height
+        o_({ fa1: 150, fa2: 0, wpn: 20, lean: 26, crouch: .32 }, SPRINT),                   // tall overhead follow-through, whole body turned with it
+        [[7, o_({ fa1: 102, fa2: 0, wpn: 20, lean: 32, crouch: .32 }, SPRINT)]]),           // sweeping upward-forward
+      hb: [[60, -40, 36, 6, 38, 300, 1.7, 5, 7], [46, -92, 34, 6, 38, 300, 1.7, 7, 9], [14, -130, 34, 6, 38, 300, 1.7, 9, 10]] },
     jab2: { name: 'Reverse Cleave', lunge: 160, trail: 'w', ribbon: { w: 1.1 },          // back-hand return cleave: shoulders unwind ~70° the other way
       kf: jkf(o_({ fa1: 150, fa2: 0, wpn: 20, lean: -4, crouch: .3, twist: 0.9, hip: 0.5 }, SG),
         o_({ fa1: 100, fa2: 0, wpn: 10, lean: 14, crouch: .32, twist: 0, hip: -0.5 }, SG),
@@ -751,7 +755,7 @@ const JSETS = {
       hb: [[104, -42, 22, 9, 30, 340, 3.4], [66, -42, 20, 8, 32, 330, 3.2]] },
     // Up J: low crouch coil springing up into a tall 190° overhead crescent scoop
     uj: { name: 'Crescent Heaven Slash', trail: 'w',
-      kf: jkf({ fa1: -16, fa2: 0, wpn: -6, crouch: .66, lean: 24, fl1: 40, fl2: -40, bl1: -30, bl2: -20, twist: 0.7, hip: 0.5, bend: -6 },   // deep crouch, blade low behind the heel
+      kf: jkf({ fa1: -30, fa2: 0, wpn: -16, crouch: .5, lean: 26, fl1: 52, fl2: -40, bl1: -62, bl2: 18, bend: -6 },          // low coiled sprinter stance, blade low behind the rear hip
         { fa1: 80, fa2: 0, wpn: 0, crouch: .06, lean: 6, fl1: 14, fl2: -6, bl1: -16, bl2: -4, twist: -0.15, hip: -0.3 },                     // legs spring the body up, blade scoops forward
         { fa1: 176, fa2: 0, wpn: 0, lean: -16, crouch: 0, fl1: 10, fl2: -4, bl1: -22, bl2: -6, twist: -0.65, hip: -0.35 },                   // tall overhead finish (~190° of arc)
         [[7, { fa1: 136, fa2: 0, wpn: 0, crouch: 0, lean: -6, fl1: 12, fl2: -4, bl1: -20, bl2: -5, twist: -0.45, hip: -0.35 }]], { fa1: 380 }),
@@ -1035,6 +1039,15 @@ const JS_HOLD = 20;
 // Grounded swings (not Up J / kicks) also get: a wide angular planted stance, a frozen body height (no bobbing), a 30–40°
 // shoulder coil on the wind-up and a committed 25–45° forward lean from the strike through the held finish.
 const GUARD = [-38, 112];                                     // fist pulled tight to the hip: upper arm back, forearm folded
+// hips-first spine rotation: bodyTwist coils back to −0.8, crosses 0 on the strike frame, ends in a full +0.9 follow-through,
+// while the hips lead the shoulders (hip already +0.55 when the shoulders are square) so the whole body turns into the swing
+function kineticTwist(out, o) {
+  const coil = out[1][1], strike = out[2][1], A0 = o.A0;
+  if ([coil, strike].some(p => Math.abs(pv(p, 'rot')) > 20 || Math.abs(pv(p, 'yaw')) > 20)) return;   // spins / body wheels keep their own rotation
+  coil.twist = -0.8; coil.hip = -0.6; strike.twist = 0; strike.hip = 0.55;
+  for (const [fr, p] of out) if (fr > A0 && fr < o.T) { const k = clamp((fr - A0) / 1, 0, 1); p.twist = lerp(0, 0.9, k); p.hip = lerp(0.6, 0.75, k); }
+  for (const [fr, p] of out) if (fr > A0 && fr < A0 + 1) { p.twist = (fr - A0) * 0.9; p.hip = 0.6; }
+}
 function lockForm(out, o) {
   const coil = out[1][1], strike = out[2][1], act = out.filter(([fr]) => fr >= o.A0 && fr <= o.HOLD).map(e => e[1]);
   const guard = (p, sd) => { p[sd + 'a1'] = GUARD[0]; p[sd + 'a2'] = GUARD[1]; }, tr = o.trail;
@@ -1053,10 +1066,11 @@ function lockForm(out, o) {
     coil[sd + 'l2'] = Math.min(pv(coil, sd + 'l2'), -105);
     if (o.set === 'M') for (const p of [coil, ...act]) { guard(p, 'f'); guard(p, 'b'); }
   }
+  kineticTwist(out, o);                                      // every swing — grounded and aerial — turns the whole spine
   if (o.air || o.kick || o.key === 'uj') return;
-  if (o.key !== 'dj') { strike.fl1 = Math.max(pv(strike, 'fl1'), 44); strike.fl2 = Math.min(pv(strike, 'fl2'), -40); strike.bl1 = Math.min(pv(strike, 'bl1'), -40); strike.bl2 = Math.max(pv(strike, 'bl2'), -10); }
-  const c = pv(strike, 'crouch'); for (let i = 1; i < out.length - 1; i++) out[i][1].crouch = c;
-  const tw = pv(coil, 'twist'); coil.twist = (Math.abs(tw) > 0.2 ? Math.sign(tw) : -1) * clamp(Math.abs(tw), 0.58, 0.77);
+  if (o.key !== 'dj') Object.assign(strike, SPRINT);         // low sprinter base (Down J keeps its floor-skimming kneel)
+  const c = o.key === 'dj' ? pv(strike, 'crouch') : SPRINT_C; for (let i = 1; i < out.length - 1; i++) out[i][1].crouch = c;
+  coil.lean = clamp(pv(coil, 'lean'), 8, 30);                 // already leaning into the push-off while coiled
   for (const p of act) p.lean = clamp(pv(p, 'lean'), 25, 45);
 }
 function afqmStages(kf, base, air, tp = J_TIME.def, info = {}) {
@@ -1079,7 +1093,7 @@ function afqmStages(kf, base, air, tp = J_TIME.def, info = {}) {
   out.push([JN_A0 + 1, thru, 'expo'], [JN_A1, finish, 'expo'], [JS_HOLD, hold, 'io'], [JN_T, end, 'spring']);
   // pelvis leads the chest: hips coil with the wind-up and snap ahead of the shoulders; kicks keep the hips square
   const kick = pv(strike, 'fl1') > 75 || pv(strike, 'bl1') < -75 || Math.abs(pv(strike, 'rot')) > 20 || info.trail === 'ff' || info.trail === 'bf';
-  if (info.trail) lockForm(out, Object.assign({ A0: JN_A0, HOLD: JS_HOLD, air, kick }, info));
+  if (info.trail) lockForm(out, Object.assign({ A0: JN_A0, HOLD: JS_HOLD, T: JN_T, air, kick }, info));
   // zero leg waddling (every fighter): grounded swings plant ONE stance — the strike's legs — from the coil through the hold;
   // only the knee depth (crouch) changes, so the feet never shuffle between keys. Kicks keep their authored leg motion.
   if (!kick && !air) { const lg = {}; for (const k of ['fl1', 'fl2', 'bl1', 'bl2']) lg[k] = pv(strike, k); for (let i = 1; i < out.length - 1; i++) Object.assign(out[i][1], lg); }
@@ -1128,7 +1142,24 @@ const otherOf = nearestFoe;
 //  PARTICLES
 // =====================================================================
 const partPool = [], P_DEF = { life: 20, x: 0, y: 0, vx: 0, vy: 0, g: 0, drag: 1, size: 6, col: '#fff', ang: 0, spin: 0, w: 3, add: false };
-function P(o) { let p = partPool.pop(); if (p) { for (const k in p) p[k] = undefined; } else p = {}; Object.assign(p, P_DEF, o);   // particles are recycled from a pool, not re-allocated
+// NO CIRCLES: expanding rings and flat ellipse rings are never drawn. A ring becomes a sharp 4-point star + radial needle
+// streaks; a ground ellipse (shockwave) becomes razor-thin speedlines shooting out along its long axis.
+function noCircle(o) {
+  const add = o.add !== false, col = o.col || '#ffffff', life = Math.max(4, Math.min(9, (o.life || 10) * 0.6)), r0 = o.r0 || 4, r1 = Math.max(r0 + 8, o.r1 || 30);
+  if (o.type === 'ring') {
+    if (r1 > 18) P({ type: 'star4', x: o.x, y: o.y, size: Math.min(60, r1 * 0.45), col, life: 2, ang: R() * Math.PI / 2 });
+    const n = r1 > 60 ? 6 : 4, a0 = R() * TAU;
+    for (let i = 0; i < n; i++) { const a = a0 + i / n * TAU + (R() - .5) * 0.4, ra = r0 + (r1 - r0) * 0.35, rb = r1 * (0.85 + R() * 0.3);
+      P({ type: 'line', x: o.x + Math.cos(a) * ra, y: o.y + Math.sin(a) * ra, x2: o.x + Math.cos(a) * rb, y2: o.y + Math.sin(a) * rb, col, w: Math.max(1.5, (o.w || 3) * 0.7), life, add }); }
+  } else {                                                    // 'ellipse'
+    const ax = (o.sq || 1) > 1 ? (o.ang || 0) + Math.PI / 2 : (o.ang || 0), c = Math.cos(ax), sn = Math.sin(ax), vx = o.vx || 0;
+    for (const d of [-1, 1]) for (let k = 0; k < 2; k++) { const off = (k ? -4 : 4) * ((o.sq || 1) > 1 ? 1 : 0.5), a = r0 + (r1 - r0) * (0.3 + k * 0.25), b = r1 * (1.05 + k * 0.2);
+      P({ type: 'line', x: o.x + d * c * a - sn * off, y: o.y + d * sn * a + c * off, x2: o.x + d * c * b - sn * off, y2: o.y + d * sn * b + c * off, col: k ? '#05040a' : col, w: k ? 1.6 : Math.max(2, (o.w || 4) * 0.7), life, add: k ? false : add, vx }); }
+  }
+  return null;
+}
+function P(o) { if (o.type === 'ring' || o.type === 'ellipse') return noCircle(o);
+  let p = partPool.pop(); if (p) { for (const k in p) p[k] = undefined; } else p = {}; Object.assign(p, P_DEF, o);   // particles are recycled from a pool, not re-allocated
   if (p.max === undefined) p.max = p.life; parts.push(p); if (parts.length > 1200) parts.splice(0, parts.length - 1200); return p; }
 function ringFX(x, y, r0, r1, col, w, life, add = true) { P({ type: 'ring', x, y, r0, r1, col, w, life, add }); }
 function sparkFX(x, y, n, col, spd, len, dx = 0, dy = 0, spread = TAU) {
@@ -1930,8 +1961,8 @@ const SIGS = {
   NINJA: {
     fwd(f) { // Iaido Flash-Step — faster draw, longer dash-through, then a 4-hit delayed violet-white slash eruption (16%)
       return sig(f, { key: 'iaido', t: 44, charge: 6, sig: 9, landLag: 10,
-        kf: [K(0, { crouch: .4, lean: 20 }), K(6, { crouch: .72, lean: 34, fa1: -20, fa2: 40, ba1: -40, ba2: 90, wpn: 120, twist: -0.7, fl1: 62, fl2: -82, bl1: -62, bl2: -20 }), K(9, { crouch: .75, lean: 36, fa1: -22, fa2: 40, ba1: -40, ba2: 90, wpn: 120, twist: -0.8, fl1: 62, fl2: -82, bl1: -62, bl2: -20 }),
-          K(10, { crouch: .5, lean: 40, fa1: 95, fa2: 0, wpn: 0, twist: 1, fl1: 72, fl2: -40, bl1: -82, bl2: -10 }), K(22, { crouch: .5, lean: 38, fa1: 95, fa2: 0, wpn: 0, twist: 0.9, fl1: 72, fl2: -40, bl1: -82, bl2: -10 }),
+        kf: [K(0, { crouch: .4, lean: 20 }), K(6, { crouch: .72, lean: 34, fa1: -20, fa2: 40, ba1: -40, ba2: 90, wpn: 120, twist: -0.7, fl1: 62, fl2: -82, bl1: -62, bl2: -20 }), K(9, { crouch: .75, lean: 36, fa1: -22, fa2: 40, ba1: -40, ba2: 90, wpn: 120, twist: -0.8, hip: -0.6, fl1: 62, fl2: -82, bl1: -62, bl2: -20 }),
+          K(10, { crouch: .5, lean: 40, fa1: 95, fa2: 0, wpn: 0, twist: 0.9, hip: 0.75, ba1: -38, ba2: 112, fl1: 72, fl2: -40, bl1: -82, bl2: 14 }), K(22, { crouch: .5, lean: 38, fa1: 95, fa2: 0, wpn: 0, twist: 0.9, hip: 0.75, ba1: -38, ba2: 112, fl1: 72, fl2: -40, bl1: -82, bl2: 14 }),
           K(28, { crouch: .45, lean: 12, fa1: 20, fa2: 110, ba1: 0, ba2: 110, wpn: 150, twist: 0 }), K(44, {})],
         onFrame(f, fr) {
           const s = f.ch.scale;
@@ -2058,8 +2089,9 @@ const SIGS = {
   EUREKA: {
     fwd(f) { // One-Inch Astral Palm — focused stance, massive cyan shockwave cone off the palm
       return sig(f, { key: 'astralPalm', t: 52, charge: 11, sig: 14, noFric: 16, trail: 'fh',
-        kf: [K(0, {}), K(9, { crouch: .48, lean: -4, fa1: -40, fa2: 120, ba1: 100, ba2: 10, twist: -1, fl1: 58, fl2: -46, bl1: -52, bl2: -10 }), K(11, { crouch: .52, lean: -6, fa1: -42, fa2: 122, ba1: 100, ba2: 10, twist: -1.1, fl1: 60, fl2: -46, bl1: -54, bl2: -10 }),
-          K(14, { crouch: .52, lean: 22, fa1: 92, fa2: 0, ba1: -50, ba2: 40, twist: 1.1, fl1: 72, fl2: -56, bl1: -66, bl2: -4 }), K(26, { crouch: .5, lean: 20, fa1: 92, fa2: 0, ba1: -50, ba2: 40, twist: 1, fl1: 72, fl2: -56, bl1: -66, bl2: -4 }), K(52, {})],
+        kf: [K(0, {}), K(9, { crouch: .48, lean: 8, fa1: -40, fa2: 120, ba1: 100, ba2: 10, twist: -0.8, hip: -0.6, fl1: 58, fl2: -46, bl1: -52, bl2: -10 }), K(11, { crouch: .52, lean: 10, fa1: -42, fa2: 122, ba1: 100, ba2: 10, twist: -0.8, hip: -0.6, fl1: 60, fl2: -46, bl1: -54, bl2: -10 }),
+          K(13, { crouch: .52, lean: 22, fa1: 40, fa2: 40, ba1: 40, ba2: 60, twist: 0, hip: 0.55, fl1: 70, fl2: -54, bl1: -64, bl2: 0 }),
+          K(14, { crouch: .52, lean: 30, fa1: 92, fa2: 0, ba1: -38, ba2: 112, twist: 0.9, hip: 0.75, fl1: 72, fl2: -56, bl1: -66, bl2: 10 }), K(26, { crouch: .5, lean: 28, fa1: 92, fa2: 0, ba1: -38, ba2: 112, twist: 0.9, hip: 0.75, fl1: 72, fl2: -56, bl1: -66, bl2: 10 }), K(52, {})],
         hb: [HB(f, 14, 17, 40, -50, 24, 17, 30, 440, 9.4, 0, SM), HB(f, 14, 17, 82, -50, 34, 17, 30, 440, 9.4, 0, SM), HB(f, 14, 17, 126, -50, 44, 17, 30, 440, 9.4, 0, SM)],
         onFrame(f, fr) {
           if (fr === 12) { f.vx = f.facing * 260; dustFX(f.x, f.y, 6, 1.2, undefined, f.facing); }
@@ -2100,8 +2132,8 @@ const SIGS = {
     fwd(f) { // Gungnir Dragon Thrust — spiralling drill thrust (flying spear-kick when Unarmed)
       const armed = f.spearHeld, reach = armed ? 96 : 44;
       return sig(f, { key: 'gungnir', t: 52, charge: 12, sig: 14, noFric: 26, noDrift: true, trail: armed ? 'w' : 'ff', set: armed ? 'W' : 'M',
-        kf: armed ? [K(0, {}), K(10, { crouch: .42, lean: -10, fa1: -30, fa2: 90, wpn: 30, twist: -1 }), K(12, { crouch: .46, lean: -12, fa1: -34, fa2: 92, wpn: 32, twist: -1.1 }),
-          K(14, { crouch: .3, lean: 32, fa1: 92, fa2: 0, wpn: -2, twist: 1, fl1: 62, fl2: -50, bl1: -72, bl2: -8 }), K(26, { crouch: .3, lean: 30, fa1: 92, fa2: 0, wpn: -2, twist: 1, fl1: 62, fl2: -50, bl1: -72, bl2: -8 }), K(52, {})]
+        kf: armed ? [K(0, {}), K(10, { crouch: .42, lean: 10, fa1: -30, fa2: 90, wpn: 30, twist: -0.8, hip: -0.6, fl1: 40, fl2: -50, bl1: -50, bl2: 10 }), K(12, { crouch: .46, lean: 12, fa1: -34, fa2: 92, wpn: 32, twist: -0.8, hip: -0.6, fl1: 40, fl2: -50, bl1: -50, bl2: 10 }),
+          K(14, { crouch: .3, lean: 36, fa1: 92, fa2: 0, wpn: -2, twist: 0.9, hip: 0.75, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }), K(26, { crouch: .3, lean: 34, fa1: 92, fa2: 0, wpn: -2, twist: 0.9, hip: 0.75, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }), K(52, {})]
           : [K(0, {}), K(10, { crouch: .5, fl1: 60, fl2: -110, lean: 10 }), K(12, { crouch: .55, fl1: 62, fl2: -112, lean: 12 }), K(14, { fl1: 95, fl2: 0, lean: -14, bl1: -20, bl2: -60, fa1: -40, ba1: -60 }), K(26, { fl1: 95, fl2: 0, lean: -14, bl1: -20, bl2: -60, fa1: -40, ba1: -60 }), K(52, {})],
         hb: [0, 1, 2].flatMap(g => [HB(f, 14 + g * 3, 16 + g * 3, reach, -44, 34, 2, 12, 700, 0, g, { hs: 0.7 }), HB(f, 14 + g * 3, 16 + g * 3, reach * 0.45, -44, 30, 2, 12, 700, 0, g, { hs: 0.7 })]).concat([HB(f, 23, 26, reach + 6, -44, 40, 10, 34, 440, 9.4, 3, SM), HB(f, 23, 26, reach * 0.45, -44, 32, 10, 34, 440, 9.4, 3, SM)]),
         onFrame(f, fr) {
@@ -2140,7 +2172,7 @@ const SIGS = {
     down(f) { // Twin-Sweep Crescent — low sweep in front, then snaps the spear behind her
       const armed = f.spearHeld, rx = armed ? 84 : 56;
       return sig(f, { key: 'twinSweep', t: 52, charge: 8, sig: 11, trail: armed ? 'w' : 'ff', set: armed ? 'W' : 'M',
-        kf: armed ? [K(0, {}), K(8, { crouch: .55, lean: 22, fa1: 30, fa2: 0, wpn: 50, wsc: 1, twist: -0.5 }), K(11, { crouch: .6, lean: 24, fa1: 28, fa2: 0, wpn: 52, wsc: 1, twist: -0.6 }), K(13, { crouch: .65, lean: 30, fa1: 85, fa2: 0, wpn: 15, wsc: 1.1, twist: 0.9 }),
+        kf: armed ? [K(0, {}), K(8, { crouch: .55, lean: 22, fa1: 30, fa2: 0, wpn: 50, wsc: 1, twist: -0.8, hip: -0.6 }), K(11, { crouch: .6, lean: 24, fa1: 28, fa2: 0, wpn: 52, wsc: 1, twist: -0.8, hip: -0.6 }), K(13, { crouch: .65, lean: 30, fa1: 85, fa2: 0, wpn: 15, wsc: 1.1, twist: 0.9 }),
           K(16, { crouch: .65, lean: 30, fa1: 88, fa2: 0, wpn: 12, wsc: 1.1, twist: 0.9 }), K(19, { crouch: .65, lean: 20, fa1: -20, fa2: 0, wpn: 120, wsc: -1.1, twist: -1.1 }), K(28, { crouch: .6, lean: 18, fa1: -22, fa2: 0, wpn: 122, wsc: -1.05, twist: -1 }), K(52, {})]
           : [K(0, {}), K(8, { crouch: .6, lean: 20 }), K(11, { crouch: .65, lean: 22 }), K(13, { crouch: .8, lean: 24, fl1: 88, fl2: -4, bl1: -50, bl2: -60, twist: 1 }), K(16, { crouch: .8, lean: 24, fl1: 86, fl2: -6, bl1: -50, bl2: -60, twist: 1 }),
             K(19, { crouch: .8, lean: 30, fl1: 40, fl2: -80, bl1: -95, bl2: 0, twist: -1 }), K(28, { crouch: .75, lean: 28, fl1: 40, fl2: -80, bl1: -95, bl2: 0, twist: -1 }), K(52, {})],
@@ -2277,10 +2309,11 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   const strong = !!hb.smash, ang = Math.atan2(ly, lx);
   const lethal = game.mode === 'fight' && !v.preview && !game.moon && (willKill(v, 1) || willKill(v, 1.1));   // lethal, or within 10% of it
   const col = att ? att.col.glow : '#fff';
-  ringFX(px, py, 4, strong ? 70 : 30 + dmg * 2.2, '#ffffff', strong ? 5 : 3, strong ? 14 : 12);   // crisp white Spark Ring
-  { const sc = (att && SLASH_COL[att.key]) || '#ffffff', sz = (strong ? 46 : 26) + dmg * 1.6, a0 = Math.atan2(ly, lx);   // 2-frame hard impact star + ink speedlines
+  // hit: NO circle marker — a 2-frame sharp 4-point star, star shards flung along the knockback, ink speedlines fanned along it
+  { const sc = (att && SLASH_COL[att.key]) || '#ffffff', sz = (strong ? 46 : 26) + dmg * 1.6, a0 = Math.atan2(ly, lx);
     P({ type: 'star4', x: px, y: py, size: sz, col: sc, life: 2, ang: a0 + Math.PI / 4 }); P({ type: 'star4', x: px, y: py, size: sz * 0.62, col: '#ffffff', life: 2, ang: a0 });
-    for (let i = 0; i < 8; i++) { const a = a0 + (i - 3.5) * 0.32 + (R() - .5) * 0.12, r0 = 18 + R() * 10, r1 = r0 + 46 + R() * 50; P({ type: 'line', x: px + Math.cos(a) * r0, y: py + Math.sin(a) * r0, x2: px + Math.cos(a) * r1, y2: py + Math.sin(a) * r1, col: '#05040a', w: 2.2, life: 5, add: false }); } }
+    for (let i = 0; i < (strong ? 5 : 3); i++) { const a = a0 + (R() - .5) * 0.5, sp = 520 + R() * 420; P({ type: 'star4', x: px, y: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 0.86, size: 7 + R() * 7, col: i % 2 ? '#ffffff' : sc, life: 6, ang: a }); }
+    for (let i = 0; i < 8; i++) { const a = a0 + (i - 3.5) * 0.16 + (R() - .5) * 0.08, r0 = 18 + R() * 10, r1 = r0 + 46 + R() * 60; P({ type: 'line', x: px + Math.cos(a) * r0, y: py + Math.sin(a) * r0, x2: px + Math.cos(a) * r1, y2: py + Math.sin(a) * r1, col: '#05040a', w: 2.2, life: 5, add: false }); } }
   sparkFX(px, py, 6 + (dmg | 0), col, 380 + dmg * 30, 10 + dmg, lx, ly, 1.6);
   sparkFX(px, py, 4, '#ffffff', 300, 12, lx, ly, 1.0);
   charHit(att, dmg, px, py, lx, ly, !lethal && !strong);                // signature impact sound + particles per fighter
@@ -2658,6 +2691,7 @@ function updateMove(f) {
     // additive impulses only (player.vx += facing * impulse): the step-in rides on top of whatever momentum the player already has
     if (m.slide) { const fw = f.vx * f.facing; f.vx += f.facing * Math.max(m.slide * 0.3, m.slide - Math.max(0, fw)); }
     else if (m.lunge) f.vx += f.facing * m.lunge;
+    else if (m.jStrike && !m.lift) f.vx += f.facing * 150 * f.ch.scale;   // weight-transfer step: the body surges in as the hips whip (ground friction grips it)
     if (m.lift) { f.grounded = false; f.plat = null; f.y -= 1; f.vy = Math.min(f.vy, 0) - m.lift; }
     if (m.jStrike) {                                                  // Beat 2 step burst: a puff at the planted foot + a white push-off streak
       const s = f.ch.scale; dustFX(f.x - f.facing * 8 * s, f.y, 3, 0.55, undefined, f.facing);
@@ -4449,7 +4483,7 @@ function mkShuriken() {
 }
 function mkBird(col, acc) { const g = new THREE.Group(); const b = withInk(new THREE.Mesh(SPH, toon('#fff6d8', col, 0.8))); b.scale.set(0.09, 0.045, 0.05); const wg = []; for (const k of [-1, 1]) { const w = new THREE.Mesh(gcache('feather', featherGeo), toon(acc, col, 0.8)); w.material.side = THREE.DoubleSide; w.scale.set(0.2, 0.5, 1); w.rotation.z = k * 1.3; g.add(w); wg.push(w); } g.add(b); g.userData.w = wg; return g; }
 function mkBomb(col) { const g = new THREE.Group(); const b = withInk(new THREE.Mesh(SPH, toon('#3a2d1c', col, 0.4))); b.scale.setScalar(0.09); const f = new THREE.Mesh(SPH_LO, basic('#ff5a3a')); f.scale.setScalar(0.03); f.position.y = 0.1; g.add(b, f); g.userData.fuse = f; return g; }
-function mkOrb(col, acc) { const g = new THREE.Group(); const b = withInk(new THREE.Mesh(SPH, toon('#f4fdff', col, 1.0))); b.scale.setScalar(0.09); const ir = new THREE.Mesh(gcache('orbIris', () => new THREE.CircleGeometry(0.05, 20)), basic(acc)); const pu = new THREE.Mesh(gcache('orbPup', () => new THREE.CircleGeometry(0.022, 16)), basic('#05141a')); ir.position.z = 0.092; pu.position.z = 0.094; const ring = new THREE.Mesh(gcache('orbRing', () => new THREE.TorusGeometry(0.16, 0.006, 6, 40)), basic(col)); g.add(b, ir, pu, ring); g.userData = { ir, pu, ring }; return g; }
+function mkOrb(col, acc) { const g = new THREE.Group(); const b = withInk(new THREE.Mesh(SPH, toon('#f4fdff', col, 1.0))); b.scale.setScalar(0.09); const ir = new THREE.Mesh(gcache('orbIris', () => new THREE.CircleGeometry(0.05, 20)), basic(acc)); const pu = new THREE.Mesh(gcache('orbPup', () => new THREE.CircleGeometry(0.022, 16)), basic('#05141a')); ir.position.z = 0.092; pu.position.z = 0.094; const ring = new THREE.Mesh(gcache('orbRing', () => new THREE.TorusGeometry(0.16, 0.006, 6, 40)), basic(col)); ring.visible = false; /* orbit ring hidden: no circles around fighters */ g.add(b, ir, pu, ring); g.userData = { ir, pu, ring }; return g; }
 const weaponProtoCache = {};
 function weaponProto(f) {   // a stand-alone painted copy of the fighter's weapon for the thrown sword / spear (grip at the origin, blade along +Y)
   const ck = f.slot + f.key; if (weaponProtoCache[ck]) return weaponProtoCache[ck];
@@ -4501,7 +4535,7 @@ function drawFighter3D(f, a) {
   if (fade < 1 || blink) { rig.mesh.visible = false; if (gi < f.gpool.length) ghost().show(rig.cur, f.vanish > 0 ? '#2a1240' : '#dff4ff', fade < 1 ? fade : 0.55, f.vanish <= 0); }
   rig.setSil(f.inkPulse > 0 ? (f.inkPulse === 2 ? '#000000' : '#ffffff') : null);
   rig.mat.uniforms.uFlash.value = f.hitFlash > 3 && !f.inkPulse ? (f.hitFlash - 3) / 5 * 0.9 : 0;
-  if (f.canSparkCancel && (game.frame >> 1) % 2) dRing(J.chest[0], (J.chest[1] + J.hip[1]) / 2, 34 * J.s, SLASH_COL[f.key] || f.col.glow, 1, false, 1, 0, 0.02);   // chase-dodge window: a crisp blinking ring
+  // (chase-dodge window marker ring removed: no circles on characters)
   // eye-glint streaks: during dashes, chase-dodges and attack wind-ups the eye leaves a razor-sharp trailing glint
   { const m = f.move, wind = m && f.state === 'ATTACK' && f.moveF < sprMoveInfo(m).a0, dash = f.state === 'DASH' || f.state === 'SPARK';
     if ((wind || dash) && f.vanish <= 0) { const r = 7.6 * J.s, e = headPt(J, 0.72 * r, -0.08 * r), C = inkPal(f.col), L = (dash ? 34 : 20) * J.s, dy = dash ? 0 : -3 * J.s;
@@ -4511,19 +4545,19 @@ function drawFighter3D(f, a) {
   const sy = surfaceBelow(rx, ry);
   if (sy !== null) { const hgt = Math.max(0, sy - ry), k = clamp(1 - hgt / 420, 0.25, 1); rig.shadow.visible = true; rig.shadow.position.set(rx * U, -sy * U + 0.006, 0.1); rig.shadow.scale.set(26 * f.ch.scale * U * k, 26 * f.ch.scale * U * k, 1); rig.shadow.material.opacity = 0.45 * k; }
   else rig.shadow.visible = false;
-  if (f.state === 'RESPAWN') { dRing(rx, ry + 4, 44, f.col.glow, 1, false, 0.22); dRing(rx, ry + 4, 36, '#ffffff', 1, false, 0.22); }
+  if (f.state === 'RESPAWN' && (game.frame & 3) === 0) dStreak(rx - 44, ry + 4, rx + 44, ry + 4, 3, f.col.glow, 1, false, 0.22);   // respawn: a flat ink streak, no ring
   if (f.state === 'DIZZY') for (let i = 0; i < 3; i++) { const t = game.time * 4 + i * 2.1; PL.star.add(X(rx + Math.cos(t) * 22), Y(J.head[1] - 16 + Math.sin(t) * 4), 0.36, 0.09, 0.09, t, '#ffe27a', 0.95); }
   // Eureka's Eye Orb
-  if (f.orbMesh) { const o = f.orb; f.orbMesh.visible = o.state !== 'cooldown'; if (f.orbMesh.visible) { f.orbMesh.position.set(o.x * U, -o.y * U, 0.18); const u = f.orbMesh.userData; u.ir.position.set(o.look[0] * 0.03, -o.look[1] * 0.03, 0.092); u.pu.position.set(o.look[0] * 0.04, -o.look[1] * 0.04, 0.094); u.ring.rotation.set(1.2, game.time, 0.4); dRing(o.x, o.y, 26, f.col.glow, 1, false, 1, 0, 0.17); } }
+  if (f.orbMesh) { const o = f.orb; f.orbMesh.visible = o.state !== 'cooldown'; if (f.orbMesh.visible) { f.orbMesh.position.set(o.x * U, -o.y * U, 0.18); const u = f.orbMesh.userData; u.ir.position.set(o.look[0] * 0.03, -o.look[1] * 0.03, 0.092); u.pu.position.set(o.look[0] * 0.04, -o.look[1] * 0.04, 0.094); u.ring.rotation.set(1.2, game.time, 0.4); } }
   // Knockt's starburst arrow charge glow
-  if (f.key === 'KNOCKT' && f.move && f.move.key === 'starburst' && f.moveF < 18) { const e = Math.min(1, f.moveF / 16) + f.charge / 45; dSoft(J.fHand[0] + f.facing * 10, J.fHand[1], (8 + e * 26) * J.s, f.col.glow, 0.9, true, 0.25); }
+  if (f.key === 'KNOCKT' && f.move && f.move.key === 'starburst' && f.moveF < 18) { const e = Math.min(1, f.moveF / 16) + f.charge / 45; const sz = (16 + e * 50) * J.s * U; PL.star4.add(X(J.fHand[0] + f.facing * 10), Y(J.fHand[1]), 0.25, sz, sz, game.time * 6, rgbHex('#ffbe0b'), 1); PL.star4.add(X(J.fHand[0] + f.facing * 10), Y(J.fHand[1]), 0.251, sz * 0.55, sz * 0.55, -game.time * 6, rgbHex('#ffffff'), 1); }   // charging: spinning hard star, no glow disc
   const sp = f.swordProj;
   if (f.key === 'REND' && sp && sp.alive && (sp.mode === 'chain' || sp.mode === 'anchor' || sp.mode === 'recoil')) drawChain(J.fHand[0], J.fHand[1], sp.mode === 'recoil' ? sp.x : sp.x - (sp.spinDir || 1) * f.ch.wlen * f.ch.scale * 0.52, sp.y, f.col);   // chain runs to the hilt
   else if (f.move && f.move.grapple && f.move.grapple.target) { const t = f.move.grapple.target; dStreak(J.fHand[0], J.fHand[1], t.x, t.y, 3, '#dfe9ff', 0.8, true); }
   // Eureka: laser recharge ring around the Eye Orb
-  if (f.key === 'EUREKA' && f.beamCD > 0 && f.orb.state !== 'cooldown') { const o = f.orb, n = 18, lit = Math.floor((1 - f.beamCD / BEAM_CD) * n); for (let i = 0; i < n; i++) { const an = -Math.PI / 2 + i / n * TAU, on = i < lit; dSoft(o.x + Math.cos(an) * 24, o.y + Math.sin(an) * 24, on ? 3 : 2.4, on ? f.col.glow : '#55636e', on ? 0.95 : 0.7, on, 0.2); } }
+  if (f.key === 'EUREKA' && f.beamCD > 0 && f.orb.state !== 'cooldown') { const o = f.orb, n = 18, lit = Math.floor((1 - f.beamCD / BEAM_CD) * n); const w = 44, x0 = o.x - w / 2, y0 = o.y + 26; for (let i = 0; i < n; i++) { const on = i < lit, xa = x0 + i / n * w, xb = xa + w / n * 0.7; dStreak(xa, y0, xb, y0, on ? 3.2 : 2, on ? f.col.glow : '#55636e', 1, false, 0.2); } }   // laser cooldown: a straight segmented bar, not a ring
   // Ninja: translucent violet Wind-Wall
-  if (f.windWall && f.windWall.round) { const w = f.windWall; dRing(w.x, w.y, w.r, '#b84dff', 1, false, 0.42, 0, 0.29); dRing(w.x, w.y, w.r * 0.8, '#05040a', 1, false, 0.42, 0, 0.291); }   // Razor-Gale field
+  if (f.windWall && f.windWall.round) { }   // Razor-Gale field: drawn by its crescent slashes only (no ring)
   else if (f.windWall) {
     const w = f.windWall, k = Math.min(1, w.t / 4) * clamp((w.life - w.t) / 10, 0, 1);
     PL.sq.add(X(w.x), Y(w.y - w.h / 2), 0.29, w.w * 2 * U, w.h * U, 0, '#8a3cff', 0.24 * k);
