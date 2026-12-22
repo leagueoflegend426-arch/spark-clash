@@ -951,52 +951,53 @@ const JSETS = {
   },
   // ---------------- NINJA · dual katana / wakizashi ----------------
   NINJA: {
-    jab: { name: 'Iaido Draw', lunge: 240, trail: 'w', ribbon: { w: 0.28, col: '#eef2ff' },   // hip draw into a razor-thin horizontal arc
-      kf: jkf({ fa1: -10, fa2: 80, wpn: -115, fy: -50, twist: -0.8, crouch: .45, lean: 22 }, o_({ fa1: 82, fa2: 0, wpn: 0, fy: -25, twist: 0, crouch: .42, lean: 28 }, LG),
-        o_({ fa1: 104, fa2: 0, wpn: 0, fy: 80, twist: 0.9, crouch: .42, lean: 24 }, LG), [[7, o_({ fa1: 92, fa2: 0, wpn: 0, fy: 35, twist: 0.5, crouch: .42, lean: 26 }, LG)]]),
-      hb: [[46, -44, 28, 4, 40, 220, 1.2]] },
-    jab2: { name: 'Wakizashi Reverse Slash', lunge: 200, trail: 'w2', ribbon: { w: 0.3, col: '#eef2ff' },   // reverse-grip short blade whipped back across
-      kf: jkf({ ba1: 60, ba2: 40, by: 80, twist: 0.95, fa1: 30, fa2: 60, wpn: -100, crouch: .4, lean: 18 },
-        o_({ ba1: 90, ba2: 0, by: 0, twist: 0, fa1: 30, fa2: 60, wpn: -100, lean: 26, crouch: .4 }, LG),
-        o_({ ba1: 96, ba2: 0, by: -92, twist: -1.15, fa1: 30, fa2: 60, wpn: -100, lean: 24, crouch: .4 }, LG)),
-      hb: [[42, -46, 26, 4, 46, 190, 0.4]] },
-    jab3: { name: 'Spinning Cross-Cut', lunge: 220, trail: 'w', trail2: 'w2', ribbon: { w: 0.36, col: '#eef2ff' },   // both blades out, 360° spin
+    // Ninja's lights are sweeping katana CUTS, never pokes: every swing travels 180°+ (big crescents), and the short
+    // wakizashi chases the katana a beat behind, so each light leaves two overlapping slashes
+    jab: { name: 'Rising Iaido Draw', lunge: 240, trail: 'w', trail2: 'w2', ribbon: { w: 0.9, col: '#eef2ff' },   // drawn from the hip, cut rising up through them
+      kf: jkf({ fa1: -40, fa2: 30, wpn: 10, ba1: -30, ba2: 50, crouch: .45, lean: 14, twist: -0.8 }, { fa1: 100, fa2: 0, wpn: 0, ba1: -10, ba2: 40, crouch: .36, lean: 24, twist: 0.2 },
+        { fa1: 168, fa2: 0, wpn: 0, ba1: 30, ba2: 30, crouch: .3, lean: 16, twist: 0.8 }, [[7, { fa1: 40, fa2: 10, wpn: 0, ba1: -24, ba2: 46, crouch: .4, lean: 20, twist: -0.3 }]]),
+      hb: [[48, -52, 34, 4, 40, 220, 1.2], [26, -88, 28, 4, 40, 220, 1.2, 7, 10]] },
+    jab2: { name: 'Falling Twin Cut', lunge: 200, trail: 'w', trail2: 'w2', ribbon: { w: 0.9, col: '#eef2ff' },   // katana chops down through them, wakizashi chasing it
+      kf: jkf({ fa1: 200, fa2: 0, wpn: 0, ba1: 160, ba2: 20, crouch: .3, lean: 6, twist: 0.7 }, { fa1: 85, fa2: 0, wpn: 0, ba1: 135, ba2: 10, crouch: .38, lean: 26, twist: -0.3 },
+        { fa1: -20, fa2: 0, wpn: 0, ba1: 40, ba2: 0, crouch: .42, lean: 28, twist: -0.9 }, [[7, { fa1: 140, fa2: 0, wpn: 0, ba1: 150, ba2: 14, crouch: .34, lean: 18, twist: 0.2 }]]),
+      hb: [[46, -60, 34, 4, 46, 190, 0.4], [52, -30, 30, 4, 46, 190, 0.4, 7, 10]] },
+    jab3: { name: 'Twin Crescent Spin', lunge: 220, trail: 'w', trail2: 'w2', ribbon: { w: 1.0, col: '#eef2ff' },   // full spin, both blades flung out wide
       kf: jkf({ fa1: 40, fa2: 60, wpn: -30, ba1: 40, ba2: 60, crouch: .35, twist: -0.6 },
-        { yaw: 170, fa1: 92, fa2: 0, wpn: 0, fy: 30, ba1: 92, ba2: 0, by: -30, bw: 0, lean: 18, crouch: .3 },
-        { yaw: 330, fa1: 92, fa2: 0, wpn: 0, fy: 30, ba1: 92, ba2: 0, by: -30, bw: 0, lean: 16, crouch: .3 }, [], { yaw: 360 }),
-      hb: [[24, -44, 46, 6, 36, 380, 3.0]] },
-    fj: { name: 'Twin-Blade Dash Thrust', lunge: 460, noFric: 6, speed: '#a78bfa', trail: 'w', trail2: 'w2', ribbon: { w: 0.4, col: '#eef2ff' },   // low dash, both blades straight out
-      kf: jkf({ fa1: -20, fa2: 105, wpn: 0, ba1: -30, ba2: 110, bw: 0, crouch: .55, lean: 22 }, o_({ fa1: 88, fa2: 0, wpn: 0, ba1: 84, ba2: 0, bw: 0, by: 10, crouch: .5, lean: 36 }, LG),
-        o_({ fa1: 88, fa2: 2, wpn: 0, ba1: 84, ba2: 2, bw: 0, by: 10, crouch: .5, lean: 34 }, LG)),
-      hb: [[72, -42, 18, 6, 35, 300, 2.8], [42, -42, 18, 6, 35, 300, 2.8]] },
-    // Forward J string · stage 1: advancing reverse wakizashi spin-cut — a back-turned spin led by the short rear blade
-    fjm: { name: 'Reverse Wakizashi Spin-Cut', lunge: 220, trail: 'w2', trail2: 'w', ribbon: { w: 0.34, col: '#eef2ff' },
+        { yaw: 170, fa1: 104, fa2: 0, wpn: 0, fy: 30, ba1: 104, ba2: 0, by: -30, bw: 0, lean: 18, crouch: .3 },
+        { yaw: 330, fa1: 110, fa2: 0, wpn: 0, fy: 30, ba1: 110, ba2: 0, by: -30, bw: 0, lean: 14, crouch: .28 }, [], { yaw: 360 }),
+      hb: [[24, -44, 48, 6, 36, 380, 3.0]] },
+    // Forward J string · stage 0: crouched dash into a rising twin cross-cut — both blades sweep up from the low rear
+    fj: { name: 'Dash Cross-Cut', lunge: 460, noFric: 6, speed: '#a78bfa', trail: 'w', trail2: 'w2', ribbon: { w: 0.9, col: '#eef2ff' },
+      kf: jkf({ fa1: -60, fa2: 20, wpn: 10, ba1: -80, ba2: 30, crouch: .55, lean: 26, twist: -0.7 }, { fa1: 60, fa2: 0, wpn: 0, ba1: -10, ba2: 10, crouch: .45, lean: 36, twist: 0.3 },
+        { fa1: 140, fa2: 0, wpn: 0, ba1: 90, ba2: 0, crouch: .4, lean: 30, twist: 0.8 }),
+      hb: [[60, -40, 32, 6, 35, 300, 2.8], [40, -70, 26, 6, 35, 300, 2.8]] },
+    fjm: { name: 'Reverse Wakizashi Spin-Cut', lunge: 220, trail: 'w2', trail2: 'w', ribbon: { w: 0.9, col: '#eef2ff' },
       kf: jkf({ yaw: 0, ba1: 150, ba2: 20, fa1: 30, fa2: 70, crouch: .45, lean: 20, twist: 0.6 }, { yaw: -190, ba1: 84, ba2: 0, fa1: -30, fa2: 40, crouch: .42, lean: 24 },
         { yaw: -320, ba1: 40, ba2: 0, fa1: -40, fa2: 40, crouch: .4, lean: 22 }, [], { yaw: -360 }),
       hb: [[44, -48, 32, 6, 44, 200, 0.3], [-24, -48, 26, 6, 44, 200, 0.3, 6, 9]] },
     // Forward J string · stage 2: twin-blade scissor X-slash — both blades wheel round and cross, popping them ~68°
-    fj2: { name: 'Scissor X-Slash', lunge: 180, trail: 'w', trail2: 'w2', ribbon: { w: 0.36, col: '#eef2ff' },
+    fj2: { name: 'Scissor X-Slash', lunge: 180, trail: 'w', trail2: 'w2', ribbon: { w: 0.95, col: '#eef2ff' },
       kf: jkf({ yaw: 0, fa1: 40, fa2: 40, ba1: -30, ba2: 60, crouch: .45, lean: 24, twist: -0.6 }, { yaw: 200, fa1: 110, fa2: 0, ba1: -60, ba2: 0, crouch: .3, lean: 10 },
         { yaw: 330, fa1: 150, fa2: 0, ba1: -40, ba2: 0, crouch: .2, lean: 4 }, [], { yaw: 360 }),
       hb: [[34, -58, 40, 6, 75, 420, 2.0], [-30, -58, 34, 6, 75, 420, 2.0, 6, 9]] },
-    uj: { name: 'Corkscrew Uppercut', trail: 'w', hop: 340, vortex: true, ribbon: { w: 0.35, col: '#eef2ff' },   // rising corkscrew spin, mini violet wind-vortex
+    uj: { name: 'Corkscrew Uppercut', trail: 'w', hop: 340, vortex: true, ribbon: { w: 0.9, col: '#eef2ff' },   // rising corkscrew spin, mini violet wind-vortex
       kf: jkf({ fa1: 30, fa2: 20, wpn: 30, crouch: .55, lean: 24 }, { fa1: 172, fa2: 0, wpn: 0, crouch: 0, lean: -4, yaw: 120, fl1: 30, fl2: -60, bl1: -20, bl2: -30 },
         { fa1: 182, fa2: 0, wpn: 0, lean: -10, yaw: 600, fl1: 30, fl2: -60, bl1: -20, bl2: -30 }, [], { yaw: 720 }),
       hb: [[10, -72, 34, 6, 88, 380, 2.4]] },
-    dj: { name: 'Shin Dash-Sweep', lunge: 380, noFric: 8, trail: 'w', ribbon: { w: 0.4, col: '#eef2ff' },
-      kf: jkf({ fa1: 40, fa2: 30, wpn: -30, crouch: .6, lean: 30 }, o_({ fa1: 62, fa2: 0, wpn: 30, fy: -40, twist: -0.3, crouch: .6, lean: 40 }, LO), o_({ fa1: 74, fa2: 0, wpn: 30, fy: 60, twist: 0.6, crouch: .6, lean: 38 }, LO)),
-      hb: [[54, -12, 22, 5, 70, 300, 2.0]] },
-    nair: { name: 'Twin Cross-Cut', trail: 'w', trail2: 'w2',                          // katana forward, wakizashi back
-      kf: jkf(o_({ fa1: 60, fa2: 40, wpn: -20, ba1: 40, ba2: 40, bw: 0, lean: 6 }, TK), o_({ fa1: 96, fa2: 0, wpn: 0, ba1: -100, ba2: 0, bw: 0, lean: 2, twist: 0.3 }, TK), o_({ fa1: 92, fa2: 4, wpn: 0, ba1: -96, ba2: 4, bw: 0, lean: 0 }, TK)),
+    dj: { name: 'Low Crescent Sweep', lunge: 380, noFric: 8, trail: 'w', ribbon: { w: 0.9, col: '#eef2ff' },   // the katana skims the floor in a low arc
+      kf: jkf({ fa1: -70, fa2: 10, wpn: 0, crouch: .62, lean: 34, twist: -0.6 }, o_({ fa1: 22, fa2: 0, wpn: 0, twist: 0.1, crouch: .62, lean: 40 }, LO), o_({ fa1: 84, fa2: 0, wpn: 0, twist: 0.7, crouch: .6, lean: 38 }, LO)),
+      hb: [[56, -12, 26, 5, 70, 300, 2.0]] },
+    nair: { name: 'Spinning Twin Cut', trail: 'w', trail2: 'w2', ribbon: { w: 0.9, col: '#eef2ff' },   // tucked spin, both blades flung out
+      kf: jkf(o_({ fa1: 60, fa2: 40, wpn: -20, ba1: 40, ba2: 40, bw: 0, lean: 6 }, TK), o_({ yaw: 180, fa1: 100, fa2: 0, wpn: 0, ba1: 100, ba2: 0, bw: 0, lean: 2 }, TK), o_({ yaw: 330, fa1: 104, fa2: 0, wpn: 0, ba1: 104, ba2: 0, bw: 0, lean: 0 }, TK), [], { yaw: 360 }),
       hb: [[46, -44, 26, 6, 48, 280, 2.4, 5, 10, 0, { away: true }], [-46, -44, 26, 6, 48, 280, 2.4, 5, 10, 0, { away: true }]] },
-    fair: { name: 'X-Slash', trail: 'w', trail2: 'w2', ribbon: { w: 0.4, col: '#eef2ff' },   // both katanas cross in an X
+    fair: { name: 'X-Slash', trail: 'w', trail2: 'w2', ribbon: { w: 0.9, col: '#eef2ff' },   // both katanas cross in an X
       kf: jkf({ fa1: 205, fa2: 0, wpn: 0, fy: 20, ba1: 20, ba2: 0, bw: 0, by: 10, lean: -8 }, { fa1: 125, fa2: 0, wpn: 0, fy: 20, ba1: 110, ba2: 0, bw: 0, by: 10, lean: 4 },
         { fa1: 25, fa2: 0, wpn: 0, fy: 20, ba1: 210, ba2: 0, bw: 0, by: 10, lean: 12 }, [[7, { fa1: 80, fa2: 0, wpn: 0, fy: 20, ba1: 150, ba2: 0, bw: 0, by: 10, lean: 8 }]]),
       hb: [[46, -46, 30, 7, 45, 320, 3.0]] },
-    bair: { name: 'Backhand Flick', trail: 'w', ribbon: { w: 0.35, col: '#eef2ff' },   // flicked behind his back without turning
+    bair: { name: 'Backhand Flick', trail: 'w', ribbon: { w: 0.9, col: '#eef2ff' },   // flicked behind his back without turning
       kf: jkf({ fa1: 70, fa2: 20, wpn: 0, lean: 10 }, { fa1: -60, fa2: -10, wpn: -20, fy: -25, lean: 18 }, { fa1: -125, fa2: 0, wpn: 0, fy: -30, lean: 14 }),
       hb: [[-48, -44, 24, 7, 140, 330, 3.4]] },
-    uair: { name: 'Crescent Moon Arc', trail: 'w', ribbon: { w: 0.35, col: '#eef2ff' },
+    uair: { name: 'Crescent Moon Arc', trail: 'w', ribbon: { w: 0.9, col: '#eef2ff' },
       kf: jkf({ fa1: 64, fa2: 0, wpn: 0 }, { fa1: 146, fa2: 0, wpn: 0, lean: -6 }, { fa1: 250, fa2: 0, wpn: 0, lean: -14 }, [], { fa1: 380 }),
       hb: [[12, -100, 30, 6, 86, 330, 2.6]] },
     dair: { name: '45° Dive-Kick', trail: 'ff', dive: [640, 880], bounce: 560, landLag: 6,   // body angled 45° down, bounces up on hit
@@ -1187,7 +1188,7 @@ function lockForm(out, o) {
       const set = (e, arc) => { if (!e) return; const p = e[1], now = aw(p); if (Math.abs(now - c0) < arc) p.fa1 = pv(p, 'fa1') + (c0 + dir * arc - now); };
       set(byFr(o.A0 + 1), 175); set(byFr(o.A1), ARC); { const h = byFr(o.HOLD), fin = byFr(o.A1); if (h && fin) { const k = aw(fin[1]) - aw(h[1]); h[1].fa1 = pv(h[1], 'fa1') + k - dir * (o.settle || 0) * 0.6; } }
     }
-    if (o.fk === 'NINJA') for (const [fr, p] of out) if (fr >= o.A1 && fr <= o.HOLD) { p.ba1 = -52; p.ba2 = 0; }   // twin blades finish crossed wide in an X-stance
+    // (Ninja: the wakizashi follows the swing a beat behind the katana — authored per move, no parked fencing arm)
   }
   kineticTwist(out, o);                                      // every swing — grounded and aerial — turns the whole spine
   if (o.air || o.kick || o.key === 'uj') return;
@@ -3393,7 +3394,7 @@ function springPose(f, rate) {   // (rate kept for the dead / respawn snap)
   for (const k of PK) {
     const g = SPRING_G[k] || [55, 0.75], w = strike ? Math.max(g[0] * 2.3, 110) : g[0], z = strike ? 0.85 : g[1];
     let x = cur[k], v = vel[k] || 0; const tx = goal[k];
-    for (let i = 0; i < 2; i++) { v += (w * w * (tx - x) - 2 * z * w * v) * h; x += v * h; }    // semi-implicit, 2 sub-steps
+    for (let i = 0; i < 2; i++) { v = (v + w * w * (tx - x) * h) / (1 + 2 * z * w * h); x += v * h; }    // implicit damping: stable at any stiffness
     if (!isFinite(x)) { x = tx; v = 0; }
     if (k === 'crouch' && (x < 0 || x > 0.95)) { x = clamp(x, 0, 0.95); v = 0; }
     cur[k] = x; vel[k] = v;
@@ -3530,7 +3531,7 @@ function recordTips(f) {
   let cur = T.strokes[T.strokes.length - 1]; const open = cur && !cur.end;
   if (open && (!live || cur.use !== f.moveUse)) { cur.end = T.clock; }
   if (live) {
-    if (!cur || cur.end) { cur = { use: f.moveUse, pts: [], end: 0, spline: true, fadeN: SPLINE_LINGER, s: f.ch.scale, src: tipSrcOf(f, m), col: SLASH_COL[f.key] || f.col.glow, w: m.ribbon && m.ribbon.w ? clamp(0.55 + m.ribbon.w * 0.1, 0.55, 0.75) : 0.62 }; T.strokes.push(cur); if (T.strokes.length > 4) T.strokes.shift(); }
+    if (!cur || cur.end) { cur = { use: f.moveUse, pts: [], end: 0, spline: true, light: !!m.jStrike, fadeN: SPLINE_LINGER, s: f.ch.scale, src: tipSrcOf(f, m), col: SLASH_COL[f.key] || f.col.glow, w: m.ribbon && m.ribbon.w ? clamp(0.55 + m.ribbon.w * 0.1, 0.55, 0.75) : 0.62 }; T.strokes.push(cur); if (T.strokes.length > 4) T.strokes.shift(); }
     const P0 = T.prev, sub = P0 && P0.clock === T.clock - 1 && P0.use === f.moveUse ? TIP_SUB : 1;
     for (let k = 1; k <= sub; k++) {
       const t = k / sub; let pose = f.pose, x = f.x, y = f.y;
@@ -3595,7 +3596,7 @@ function drawSplineSlash(st, age) {
     if (nx * hx + ny * hy < 0) { nx = -nx; ny = -ny; }                  // the normal points in toward the hilt / body
     const radial = Math.abs(tg[0] * hy - tg[1] * hx) / hl;           // 1 = sweeping swing, 0 = tip-first thrust
     const kk = clamp((radial - 0.2) / 0.35, 0, 1);
-    const Wmax = lerp(22 * s, clamp(hl * 0.5, 16 * s, 46 * s), kk), w = Wmax * Math.pow(Math.sin(Math.PI * t), 0.7);
+    const Wmax = lerp(22 * s, clamp(hl * 0.5, 16 * s, 46 * s), kk) * (st.light ? 1.35 : 1), w = Wmax * Math.pow(Math.sin(Math.PI * t), 0.7);   // lights: bold Brawlhalla-size crescents
     const off = 0.5 * (1 - kk);                                          // thrusts: band centred on the tip path; swings: hangs inward
     const r = _rows[q], ox = P[0] - nx * w * off, oy = P[1] - ny * w * off, ink = Math.min(w * 0.12, 1.6 * s);
     r.o[0] = ox; r.o[1] = oy; r.m[0] = ox + nx * w * 0.24; r.m[1] = oy + ny * w * 0.24;
