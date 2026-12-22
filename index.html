@@ -1045,9 +1045,9 @@ const JSETS = {
     fair: { name: 'Sapphire Arc', trail: 'w',
       kf: jkf({ fa1: 190, fa2: 0, wpn: 0, lean: -8 }, { fa1: 116, fa2: 0, wpn: 0, lean: 12 }, { fa1: 34, fa2: 0, wpn: 0, lean: 14 }),
       hb: [[84, -60, 26, 7, 42, 320, 3.0, 5, 8], [96, -20, 24, 7, 36, 310, 2.8, 8, 10], [42, -76, 22, 5, 50, 290, 2.6, 5, 8]] },   // + shaft sour spot: the arc also sweeps close range
-    bair: { name: 'Reverse Butt-Strike', trail: 'w',
-      kf: jkf({ fa1: 70, fa2: 20, wpn: 0, lean: 6 }, { fa1: 94, fa2: 0, wpn: 180, lean: 18 }, { fa1: 90, fa2: 0, wpn: 184, lean: 16 }),
-      hb: [[-74, -44, 22, 8, 140, 330, 3.4]] },
+    bair: { name: 'Reverse Spear Sweep', trail: 'w', ribbon: { w: 0.9 },              // the spear swept round behind her in a falling arc
+      kf: jkf({ fa1: 150, fa2: 0, wpn: 0, lean: -6, twist: 0.6 }, { fa1: -60, fa2: 0, wpn: 0, lean: 14, twist: -0.3 }, { fa1: -130, fa2: 0, wpn: 0, lean: 18, twist: -0.8 }, [[7, { fa1: 40, fa2: 0, wpn: 0, lean: 6 }]]),
+      hb: [[-80, -44, 26, 8, 140, 330, 3.4], [-40, -70, 24, 7, 140, 320, 3.2, 5, 8]] },
     uair: { name: 'Skyward Spear Arc', trail: 'w',
       kf: jkf({ fa1: 64, fa2: 0, wpn: 0 }, { fa1: 150, fa2: 0, wpn: 0, lean: -6 }, { fa1: 256, fa2: 0, wpn: 0, lean: -12 }, [], { fa1: 380 }),
       hb: [[30, -124, 30, 6, 86, 330, 2.6]] },
@@ -1239,6 +1239,11 @@ function fluidJ(out, o) {
   coilE[0] = o.A0 - 2;                                  // anticipation peaks a frame earlier …
   out.splice(out.indexOf(coilE) + 1, 0, [o.A0 - 1, smear, 'quad']);   // … and the smear frame carries it into contact
   if (thruE && !o.air && !o.kick) { thruE[1].crouch = pv(thruE[1], 'crouch') + 0.08; thruE[1].lean = pv(thruE[1], 'lean') + 5; }   // weight drops into the hit
+  if (o.air && !o.kick) {                               // aerials: knees tuck up into the coil, legs extend and trail through the strike
+    coil.fl1 = pv(coil, 'fl1') + 26; coil.fl2 = pv(coil, 'fl2') - 40; coil.bl1 = pv(coil, 'bl1') + 22; coil.bl2 = pv(coil, 'bl2') - 36;
+    if (thruE) { thruE[1].fl1 = pv(thruE[1], 'fl1') - 8; thruE[1].fl2 = pv(thruE[1], 'fl2') + 18; thruE[1].bl1 = pv(thruE[1], 'bl1') - 10; thruE[1].bl2 = pv(thruE[1], 'bl2') + 16; }
+    coil.twist = clamp(pv(coil, 'twist') * 1.25 - 0.15, -1.3, 1.3);
+  }
   if (!o.air && !o.kick) {                              // footwork: the feet gather under the hips in the coil, then the lead foot steps out and plants on contact
     const G = { fl1: 18, fl2: -30, bl1: -22, bl2: -12 }, stance = strike;
     for (const k of ['fl1', 'fl2', 'bl1', 'bl2']) { coil[k] = lerp(pv(stance, k), G[k], 0.6); smear[k] = lerp(pv(stance, k), G[k], 0.25); }
@@ -1388,7 +1393,7 @@ class Fighter {
   spawnAt(x, y) {
     Object.assign(this, { x, y, px: x, py: y, vx: 0, vy: 0, kvx: 0, kvy: 0, facing: x < 0 ? 1 : -1, grounded: false, plat: null, state: 'AIR', stateT: 0, move: null, moveF: 0,
       hasHit: false, hitF: 0, jumps: AIR_JUMPS, airDodgeCD: 0, upB: true, sideB: true, gravityDisabledTimer: 0, shieldStun: 0, combo: 0, ledgeGrabs: 0, dashDir: 0, jsKeep: false, lastHitBy: null,
-      canSparkCancel: false, sparkWindow: 0, sparkT: 0, sparkAntic: 0, sparkVX: 0, sparkVY: 0, dashIn: 0, chainF0: 0, heavyCD: 0, heavyCDMax: 1, carryF: 0, comboStep: 0, maxSteps: 1, comboWindowTimer: 0, jLock: 0, finLock: 0, comboType: null, comboSeq: null, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0,
+      canSparkCancel: false, sparkWindow: 0, sparkT: 0, sparkAntic: 0, sparkVX: 0, sparkVY: 0, dashIn: 0, chainF0: 0, gcT: 0, adNeutral: false, heavyCD: 0, heavyCDMax: 1, carryF: 0, comboStep: 0, maxSteps: 1, comboWindowTimer: 0, jLock: 0, finLock: 0, comboType: null, comboSeq: null, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0,
       squash: 0, landLag: 0, jabStep: 0, jabT: 0, charge: 0, chargeHeld: false, vanish: 0, flightFuel: 0, counter: 0, launchSpd: 0, techBuf: 0,
       hsF: 0, inkPulse: 0, beamTrap: 0, jSlide: 0, lightHS: 0, canCancelAttack: false, canJumpCancel: false, beamCD: 0, swiftCD: 0, wallCD: 0, windWall: null, vaultUsed: false,
       hitFlash: 0, flipT: 0, turnT: 0, runPh: 0, rollDir: 1, techDir: 0, tumble: false, climb: null, J: null, beam: null });
@@ -1536,7 +1541,7 @@ function startAirDodge(f) {
   const dx = dirX(f.inp), dy = dirY(f.inp); f.airDodgeCD = AIRDODGE_CD; f.tumble = false;
   setState(f, 'AIRDODGE');
   if (dx || dy) { const n = nrm(dx, dy); f.vx = n[0] * 700; f.vy = n[1] * 700; } else { f.vx *= 0.25; f.vy = 0; }
-  f.fastFall = false; SFX.swing(.3);
+  f.adNeutral = !(dx || dy); f.fastFall = false; SFX.swing(.3);
 }
 // J: one snappy strike per press, chosen by direction. Neutral J only advances its 3-step string on hit
 // (jab → jab2 → jab3 finisher), so whiffed jabs never auto-chain and the finisher always knocks away.
@@ -1576,7 +1581,7 @@ function canAdvanceString(f) {
 // fresh J: which string does the held direction start?
 function jTypeFor(f) {
   const inp = f.inp, dx = dirX(inp);
-  if (!f.grounded) return 'air';
+  if (!f.grounded && !(f.gcT > 0)) return 'air';           // (a gravity cancel gives grounded lights in the air)
   if (inp.up) return 'ulight';
   if (inp.down) return 'dlight';
   if (dx) return 'slight';
@@ -1706,7 +1711,7 @@ function heavyTune(f, m, confirm) {
   const a0 = act.length ? Math.min(...act.map(h => h.f0)) : (m.sig || 10);
   const a1 = Math.max(act.length ? Math.max(...act.map(h => h.f1)) : a0 + 5, HEAVY_SCRIPTED_END[m.key] || 0);   // scripted blows (iaido) count as active
   const T0 = confirm ? HEAVY_CONFIRM_START : a0 < 13 ? HEAVY_START : a0 > 16 ? 16 : a0, d = T0 - a0;   // raw wind-up 13–16 · confirmed out of a light: 7
-  if (confirm) m.charge = 0;                            // a confirm is a true combo: no charge hold
+  if (confirm) { m.charge = 0; m.confirmed = true; m.maxG = Math.max(0, ...m.hb.map(h => h.g || 0)); }                            // a confirm is a true combo: no charge hold
   const rm = fr => fr <= a0 ? fr * T0 / a0 : fr + d, inv = F => F <= T0 ? F * a0 / T0 : F - d;
   if (d) {
     m.kf = m.kf.map(k => { const c = k.slice(); c[0] = rm(k[0]); return c; });
@@ -2513,7 +2518,7 @@ function inkImpact(att, v, px, py, ang) {
 // Tier 2 — Fire Force "Crimson Moon": freeze the screen, black silhouettes against an eclipsed crimson moon
 function crimsonMoon(att, v, px, py, ang) {
   game.moon = { t: 0, dur: MOON_FRAMES, x: px, y: py, ang, att, vic: v };
-  game.hitstop = MOON_FRAMES / 60; game.shake = 0; game.punch = 0.3; game.pX = px; game.pY = py;
+  game.hitstop = MOON_FRAMES / 60; game.shake = 0; game.punch = 0.3; game.pX = px; game.pY = py; game.slowT = 0.6;   // then 0.6 s of slow-mo as they fly
   v.moonMark = game.frame; v.hitFlash = 0;
   P({ type: 'slashcut', x: px, y: py, ang: ang - 0.55, len: 520, life: 14 });
   for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + (R() - .5) * 0.2; P({ type: 'inkline', x: px, y: py, ang: a, r0: 20 + R() * 14, r1: 90 + R() * 70, w: 4 + R() * 5, life: 12 }); }
@@ -2589,12 +2594,14 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   v.gravityDisabledTimer = 0; v.fastFall = false; v.vanish = 0; v.counter = 0; v.tumble = false;
   refresh(v);                              // getting hit refreshes jumps + up-special
   v.carry = null; v.jCarry = null;
+  if (!isProj && att && att.move && att.move.confirmed && (hb.g || 0) < att.move.maxG && !hb.carry) {   // confirm heavy: early hits drag the foe along to the final blow
+    killKB(v); v.vx = att.vx; v.vy = 0; v.carry = { by: att, ox: clamp(Math.abs(v.x - att.x), 46, 64), oy: 0, t: 14, face: att.facing }; v.hitstun = Math.max(v.hitstun, 14); }
   if (hb.carry && att) { killKB(v); v.vx = att.vx; v.vy = att.vy; v.grounded = false; v.plat = null; v.carry = { by: att, ox: hb.carry[0] * att.ch.scale, oy: hb.carry[1] * att.ch.scale, t: 12, face: att.facing }; v.hitstun = Math.max(v.hitstun, 14); }
   v.hitFlash = 8; v.lastHitBy = att;
   if (counter) { v.hitstun += 16; v.heavyCD = Math.max(v.heavyCD || 0, 40); textFX(v.x, v.y - v.h - 50, 'COUNTER!', '#ffe14d'); P({ type: 'star4', x: px, y: py, size: 54, col: '#ffe14d', life: 8, ang: 0 }); game.shake = Math.max(game.shake, 7); }
   v.flinch = { str: clamp(0.45 + kb / 700, 0.5, 1.2), alt: v.combo > 0 && v.flinch ? -v.flinch.alt : 1 };   // reaction strength + alternating side
   if (att) {
-    if (!isProj) { att.hasHit = true; att.hitF = att.moveF; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; if (att.heavyCD > 0) att.heavyCD = Math.max(0, att.heavyCD - LIGHT_CD_REFUND); } }   // unlocked on the exact hit frame
+    if (!isProj) { att.hasHit = true; att.hitF = att.moveF; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; if (att.heavyCD > 0) att.heavyCD = Math.max(0, att.heavyCD - LIGHT_CD_REFUND); if (att.airDodgeCD > 0) att.airDodgeCD = Math.max(0, att.airDodgeCD - 40); } }   // unlocked on the exact hit frame
     if (!isProj && att.move && att.move.jStrike && att.grounded) {        // lunge / slide momentum transfers into the hit: never carry past the target
       const vf = (v.vx + (v.kvx || 0)) * att.facing; if (att.vx * att.facing > vf + 90) att.vx = att.facing * Math.max(0, vf + 90); att.jSlide = 0; }
     // forward-carrying strings: every landed stage of a Neutral / Forward J string drives attacker AND victim across the
@@ -2868,7 +2875,7 @@ function updateFighter(f) {
   if (f.sparkWindow > 0) { f.sparkWindow--; if (f.sparkWindow === 0) f.canSparkCancel = false; }
   cancelBuffer(f);
   if (f.dashIn > 0) f.dashIn--;
-  if (f.carryF > 0) f.carryF--;
+  if (f.carryF > 0) f.carryF--; if (f.gcT > 0) f.gcT--;
   if (f.jLock > 0) f.jLock--; if (f.heavyCD > 0) f.heavyCD--; if (f.finLock > 0) f.finLock--;
   if (f.jabT > 0) f.jabT--; else f.jabStep = 0;
   if (f.squash > 0) { f.squash *= 0.8; if (f.squash < 0.02) f.squash = 0; }
@@ -2950,6 +2957,8 @@ function updateFighter(f) {
     case 'ATTACK': updateMove(f); break;
     case 'UP_SPECIAL': updateUpB(f); break;
     case 'AIRDODGE':
+      // GRAVITY CANCEL (Brawlhalla): J out of a neutral air dodge gives you a grounded light, hanging in the air
+      if (f.adNeutral && f.stateT >= 3 && f.inp.p.atk > 0) { f.gcT = 24; take(f.inp, 'atk'); f.vy = Math.min(f.vy, 0) * 0.2; f.gravityDisabledTimer = 0.24; if (doAttack(f)) { pushGhost(f, '#ffffff', 8, 0.5); break; } }
       f.vx *= 0.9; f.vy *= 0.9;
       if (f.stateT % 3 === 0) pushGhost(f, '#cfe8ff', 10, 0.4);
       if (f.stateT >= 26) setState(f, 'AIR'); break;
@@ -3705,6 +3714,18 @@ class AI {
       this.wait = 16; return;
     }
     const range = 60 * moveProfile(f).reach * f.ch.scale + 18;
+    const fm = foe.move, foeAtk = foe.state === 'ATTACK' && fm;
+    // heavy telegraph read: spot-dodge it, or stuff the wind-up with a fast light (COUNTER)
+    if (f.grounded && foeAtk && fm.smash && foe.moveF < (fm.heavyA0 || 0) - 3 && adx < 170 && R() < [0.25, 0.55, 0.8][lv - 1]) {
+      if (adx < range + 20 && R() < 0.5) { this.dir(0, 0, 2); this.tap('atk'); } else { this.dir(0, 0, 2); this.tap('dodge'); }
+      this.wait = 10; return;
+    }
+    // whiff punish: they're stuck in recovery — dash in and start a string (or confirm if close)
+    if (f.grounded && foeAtk && !foe.hasHit && fm.hb && fm.hb.length && foe.moveF > Math.max(...fm.hb.map(h => h.f1)) + 2 && adx < 260 && R() < [0.2, 0.5, 0.85][lv - 1]) {
+      if (adx > range) { this.f.inp.p[sx > 0 ? 'right' : 'left'] = BUF; this.dir(sx, 0, 3); this.q.push({ w: 4, fn: () => { this.dir(sx, 0, 2); this.tap('atk'); } }); }
+      else { this.dir(sx, 0, 2); this.tap('atk'); }
+      this.wait = 8; return;
+    }
     if (f.grounded) {
       const nearEdge = (f.x < S.left + 70 && sx < 0) || (f.x > S.right - 70 && sx > 0);
       if (foe.x < S.left - 30 || foe.x > S.right + 30) { // edgeguard
@@ -3732,6 +3753,7 @@ class AI {
         this.q.push({ w: 6, fn: () => { this.f.inp.p.down = BUF; } });
         this.wait = 24; return;
       }
+      if (adx < range + 60 && adx > range && R() < 0.18 * lv) { this.dir(-sx, 0, 3 + (R() * 4 | 0)); this.wait = 4; return; }   // footsies: hover just outside their reach
       if (!nearEdge || adx > 40) { this.dir(sx, 0, 5 + (R() * 6 | 0)); if (adx > 200 && R() < 0.12 * lv && f.state !== 'DASH') this.tap('dodge'); }
       if (R() < 0.08 * lv && adx > 120) this.dir(-sx, 0, 3);   // dash-dance feint
       this.wait = reactWait > 6 ? 5 : 3;
@@ -5230,7 +5252,7 @@ function startMatch() {
     f.tagCol = game.teams ? TEAM_COL[s.team] : SLOT_COL[s.i]; f.tagText = s.type === 'cpu' ? 'CPU' : 'P' + (s.i + 1) + (netIsMine(s) ? ' · YOU' : '');
     return f;
   });
-  game.mode = 'fight'; game.countdown = 180; game.goT = 0; game.paused = false; game.winner = null; game.winTeam = null; game.hitstop = 0; game.hintT = 420; game.punch = 0;
+  game.mode = 'fight'; game.countdown = 180; game.goT = 0; game.paused = false; game.winner = null; game.winTeam = null; game.hitstop = 0; game.slowT = 0; game.hintT = 420; game.punch = 0;
   showScreen(null); buildHUD(); SFX.beep(false); saveSlots();
 }
 function toSelect() { if (NET.role === 'host') netSendAll(['back'], true); for (const f of fighters) disposeRig(f); fighters = []; projs = []; parts = []; game.mode = 'select'; game.paused = false; document.getElementById('hud').classList.add('hidden'); showScreen('select'); renderSelect(); }
@@ -5864,7 +5886,8 @@ let acc = 0, last = performance.now();
 function frame(now) {
   requestAnimationFrame(frame);
   if (window.__scHold) { last = now; return; }          // test hook: freeze the live loop
-  let el = (now - last) / 1000; last = now; if (el > 0.25) el = 0.25; acc += el;
+  let el = (now - last) / 1000; last = now; if (el > 0.25) el = 0.25;
+  if (game.slowT > 0 && !(game.hitstop > 0)) { game.slowT -= el; acc += el * 0.3; } else acc += el;   // KO slow-motion (local play)
   let n = 0; while (acc >= dt && n < 8) { step(); acc -= dt; n++; } if (n === 8) acc = 0;
   if (game.mode === 'select') { camS.x = lerp(camS.x, 0, 0.08); camS.y = lerp(camS.y, -0.55, 0.08); camS.fov = lerp(camS.fov, 17, 0.08); }
   renderFrame(game.mode === 'select' ? previews.filter(Boolean) : fighters, game.hitstop > 0 ? 1 : acc / dt, game.mode === 'select' ? 0 : el);
