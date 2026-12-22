@@ -1108,7 +1108,7 @@ const JSETS = {
 // intentional combo trajectories for the grounded J kit (angle °, base KB, KB growth) — the same for every fighter
 // per-fighter string trajectories (override J_TRAJ): HOLD keeps the foe stunned right in front for the next stage (hs 1.6
 // guarantees the follow-up links), the last stage of each string pops them into Dash-In → Neutral J / Up J / aerials
-const J_HOLD = { ang: 44, bkb: 200, kbg: 0.3, hs: 1.6 };
+const J_HOLD = { ang: 44, bkb: 200, kbg: 0.3, hs: 1.6, hsMin: 20 };
 // string finisher: a short, floaty pop (long hitstun) — high enough to leave space, low enough that Dash-In → Neutral J
 // (or Up J / a jump-cancelled aerial) still catches them on the way down; kbg keeps it a real launcher at high damage
 const J_FIN = ang => ({ ang, bkb: 250, kbg: 1.1, hs: 1.5 });
@@ -1116,7 +1116,7 @@ const J_FIN = ang => ({ ang, bkb: 250, kbg: 1.1, hs: 1.5 });
 // follow-up into Jump → Nair / Fair / Uair or Neutral J (the combo-decay still shortens it inside a long combo)
 const J_DOWN = ang => ({ ang, bkb: 470, kbg: 0.5, pop: true, hsFix: 28 });
 const J_TRAJ_CH = {
-  KNOCKT: { fj: { ang: 52, bkb: 150, kbg: 0.2, hs: 1.7, toCenter: true }, fj2: J_HOLD, fj3: J_FIN(65),   // 3-stage advancing bow string
+  KNOCKT: { fj: { ang: 52, bkb: 150, kbg: 0.2, hs: 1.7, hsMin: 20, toCenter: true }, fj2: J_HOLD, fj3: J_FIN(65),   // 3-stage advancing bow string
     jab: J_HOLD, jab2: J_HOLD, jab3: J_FIN(82), dj: J_DOWN(85) },
   REND: { fj: J_HOLD, fj2: J_HOLD, fjm: J_HOLD, fj3: J_FIN(70), dj: J_DOWN(82) },
   NINJA: { fj: J_HOLD, fjm: J_HOLD, fj2: J_FIN(68), dj: J_DOWN(84) },
@@ -1125,8 +1125,8 @@ const J_TRAJ_CH = {
   SARISSAE_U: { fj: J_HOLD, fjm: J_HOLD, fj2: J_FIN(72), dj: J_DOWN(84) }
 };
 const J_TRAJ = {
-  jab: { ang: 40, bkb: 170, kbg: 0.3 },     // holds them in close melee range
-  jab2: { ang: 46, bkb: 190, kbg: 0.4 },
+  jab: { ang: 40, bkb: 170, kbg: 0.3, hsMin: 20 },     // holds them in close melee range
+  jab2: { ang: 46, bkb: 190, kbg: 0.4, hsMin: 20 },
   jab3: { ang: 36, bkb: 380, kbg: 3.0 },    // finisher: knocks away cleanly, ends the string
   fj: { ang: 28, bkb: 290, kbg: 2.0 },      // carries them forward with your micro-lunge
   uj: { ang: 88, bkb: 400, kbg: 1.8 },      // clean launcher into aerial strings
@@ -1356,7 +1356,7 @@ class Fighter {
   spawnAt(x, y) {
     Object.assign(this, { x, y, px: x, py: y, vx: 0, vy: 0, kvx: 0, kvy: 0, facing: x < 0 ? 1 : -1, grounded: false, plat: null, state: 'AIR', stateT: 0, move: null, moveF: 0,
       hasHit: false, hitF: 0, jumps: AIR_JUMPS, airDodgeCD: 0, upB: true, sideB: true, gravityDisabledTimer: 0, shieldStun: 0, combo: 0, ledgeGrabs: 0, dashDir: 0, jsKeep: false, lastHitBy: null,
-      canSparkCancel: false, sparkWindow: 0, sparkT: 0, sparkAntic: 0, sparkVX: 0, sparkVY: 0, dashIn: 0, chainF0: 0, carryF: 0, comboStep: 0, maxSteps: 1, comboWindowTimer: 0, jLock: 0, finLock: 0, comboType: null, comboSeq: null, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0,
+      canSparkCancel: false, sparkWindow: 0, sparkT: 0, sparkAntic: 0, sparkVX: 0, sparkVY: 0, dashIn: 0, chainF0: 0, heavyCD: 0, heavyCDMax: 1, carryF: 0, comboStep: 0, maxSteps: 1, comboWindowTimer: 0, jLock: 0, finLock: 0, comboType: null, comboSeq: null, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0,
       squash: 0, landLag: 0, jabStep: 0, jabT: 0, charge: 0, chargeHeld: false, vanish: 0, flightFuel: 0, counter: 0, launchSpd: 0, techBuf: 0,
       hsF: 0, inkPulse: 0, beamTrap: 0, jSlide: 0, lightHS: 0, canCancelAttack: false, canJumpCancel: false, beamCD: 0, swiftCD: 0, wallCD: 0, windWall: null, vaultUsed: false,
       hitFlash: 0, flipT: 0, turnT: 0, runPh: 0, rollDir: 1, techDir: 0, tumble: false, climb: null, J: null, beam: null });
@@ -1419,7 +1419,7 @@ function startMove(f, keyOrMove) {
   if (!m.jStrike) { f.comboType = null; f.comboStep = 0; f.comboWindowTimer = 0; }
   f.move = m; f.jSlide = 0; f.moveUse = (f.moveUse || 0) + 1; f.staleF = undefined; f.moveF = 0; f.hitList.clear(); f.hasHit = false; f.canCancelAttack = f.canJumpCancel = false; f.hitF = 0; f.charge = 0; f.chargeHeld = !!m.charge; f.tumble = false;
   f.state = m.isUpB ? 'UP_SPECIAL' : 'ATTACK'; f.stateT = 0; f.counter = 0;
-  if (chained) { f.moveF = 3; f.chainF0 = 3; }                        // string stages flow: skip the first 3 wind-up frames
+  if (chained) { f.moveF = 2; f.chainF0 = 2; }                        // string stages flow: skip the first 3 wind-up frames
   if (m.key === 'jab1') { f.jabStep = 1; f.jabT = 30; } else if (m.key === 'jab2') { f.jabStep = 2; f.jabT = 30; } else if (m.key === 'jab3') f.jabStep = 0;
 }
 function resolveInside(f) {
@@ -1527,7 +1527,7 @@ const COMBO_SEQ = {
   SARISSAE:   { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fjm', 'fj3'] },        // lance thrust → shaft-whip → dragon spear-flick (72°)
   SARISSAE_U: { nlight: ['jab', 'jab3'], slight: ['fj', 'fjm', 'fj2'] }                 // elbow → spinning hook → flying knee (72°)
 };
-const COMBO_WINDOW = 12, J_WHIFF_LAG = 18;
+const COMBO_WINDOW = 16, J_WHIFF_LAG = 18, STAGE_GAP = 4;   // STAGE_GAP: frames a landed stage holds its follow-through before the next stage may start
 function comboSeq(f, type) {
   const t = COMBO_SEQ[moveProfile(f).jid] || COMBO_SEQ.KNOCKT;
   if (type === 'slight' && t.slightRun && (f.state === 'RUN' || f.state === 'SPARK' || f.state === 'DASH') && Math.abs(f.vx) > 380) return t.slightRun;
@@ -1561,7 +1561,7 @@ function jKeyFor(f) {
 }
 function doAttack(f) {
   if (canAdvanceString(f)) {                           // comboStep += 1 along the same comboType — never back to step 0
-    f.comboStep++; _jAdvance = true; startMove(f, f.comboSeq[f.comboStep]); _jAdvance = false; f.jSlide = 0; return true;
+    f.comboStep++; f.carryF = Math.min(f.carryF, 4); /* the next stage's own lunge takes over from the carry */ _jAdvance = true; startMove(f, f.comboSeq[f.comboStep]); _jAdvance = false; f.jSlide = 0; return true;
   }
   if (jStringLocked(f) || f.jLock > 0 || f.finLock > 0) { f.inp.p.atk = 0; return false; }   // final stage / whiff end-lag: J ignored
   const type = jTypeFor(f), seq = type === 'air' ? [airKeyFor(f)] : comboSeq(f, type);
@@ -1582,7 +1582,8 @@ function doAttack(f) {
 function jHitCancel(f) {
   const inp = f.inp;
   if (inp.p.atk > 0) {
-    if (canAdvanceString(f)) { take(inp, 'atk'); doAttack(f); return true; }
+    if (canAdvanceString(f)) { if (f.moveF < f.hitF + STAGE_GAP) return false;   // J buffered: the strike reads, then the next stage fires
+      take(inp, 'atk'); doAttack(f); return true; }
     inp.p.atk = 0;                                       // final stage: J does nothing (Dash / Jump / L / K continue the combo)
   }
   if (f.grounded && (inp.p.left > 0 || inp.p.right > 0)) {             // Dash-In: a fresh A/D tap dashes instantly (no crouch)
@@ -1652,15 +1653,18 @@ function jStrikeFrame(f, m) {
   if (m.glow && F >= m.jA0 && F <= m.jA1) P({ type: 'flame', x: f.J.fFoot[0], y: f.J.fFoot[1], vx: (R() - .5) * 40, vy: -20, size: 9, col: f.col.glow, life: 12, add: true, drag: 0.9 });
 }
 function doSmash(f) {
+  if (f.heavyCD > 0) { f.inp.p.smash = 0; return; }      // heavy on cooldown: L ignored (bar under the fighter)
   f.finLock = 0;      // L: directional high-finesse signature finisher (Forward / Up / Down)
   const inp = f.inp, dx = dirX(inp); let d = 'fwd';
   if (inp.up) d = 'up'; else if (inp.down) d = 'down'; else if (dx) f.facing = dx;
-  startMove(f, heavyTune(f, SIGS[f.key][d](f)));
+  const hm = heavyTune(f, SIGS[f.key][d](f)); startMove(f, hm);
+  f.heavyCD = f.heavyCDMax = hm.iasa + HEAVY_CD;          // next heavy only ~0.6 s after this one fully recovers, hit or miss
 }
 // Heavy L = high-risk K.O. finisher: every heavy gets a readable 13–16 frame wind-up (fast ones are time-stretched,
 // keeping every keyframe, hitbox and scripted event in order), 26–32 frames of whiff end-lag, and on a hit it recovers
 // 14 frames after its last active frame (no instant hit-confirm cancel any more)
 const HEAVY_SCRIPTED_END = { iaido: 28, volley: 18 };
+const HEAVY_CD = 36;
 const HEAVY_START = 14, HEAVY_WHIFF_MIN = 26, HEAVY_WHIFF_MAX = 32, HEAVY_HITREC = 14;
 function heavyTune(f, m) {
   const act = m.hb.filter(h => h.dmg > 0);
@@ -2487,8 +2491,15 @@ function shieldBreak(v, att) {
 }
 function shieldBlock(att, v, hb, face, isProj) {
   if (v.stateT <= PARRY_WIN) { parrySuccess(v, (att && !isProj && Math.hypot(att.x - v.x, att.y - v.y) < 140) ? att : null); return; }   // close-range parry
-  const heavy = hb.smash || (att && !isProj && att.move && att.move.special && hb.dmg >= 10) || hb.dmg >= 16;
+  const charged = att && !isProj && (att.charge || 0) >= 15;
+  const heavy = hb.smash ? charged : ((att && !isProj && att.move && att.move.special && !att.move.smash && hb.dmg >= 10) || hb.dmg >= 16);
   if (heavy) { shieldBreak(v, isProj ? null : att); if (att && !isProj) { att.hasHit = true; att.hitF = att.moveF; } return; }
+  if (hb.smash) {                                        // tapped heavy into a shield: chunk of shield, attacker bounced off and left in full whiff lag
+    v.shieldHP -= hb.dmg * 3; v.shieldStun = 14; v.vx = face * 260;
+    if (v.shieldHP <= 0) { shieldBreak(v, isProj ? null : att); return; }
+    if (att && !isProj) att.vx = -face * 320;
+    ringFX(v.x, v.y - v.h * .5, 30, 60, '#bff6ff', 4, 10); freeze([v, isProj ? null : att], 0.06); SFX.block(); game.shake = Math.max(game.shake, 5); return;
+  }
   v.shieldHP -= hb.dmg * 1.6; v.shieldStun = Math.round(4 + hb.dmg * 0.7); v.vx = face * (60 + hb.dmg * 14);
   if (v.shieldHP <= 0) { shieldBreak(v, isProj ? null : att); return; }
   if (att && !isProj) { att.hasHit = true; att.hitF = att.moveF; att.vx -= face * hb.dmg * 8; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; } }
@@ -2536,6 +2547,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   if (v.key === 'EUREKA' || v.key === 'KNOCKT') v.flightFuel = 0;
   v.combo = (v.state === 'HITSTUN' || v.state === 'PARRIED') ? v.combo + 1 : 0;     // anti-juggle: -20% hitstun per consecutive hit
   setState(v, 'HITSTUN'); v.hitstun = Math.max(3, Math.round((6 + kb * 0.0155 * (hb.hs || 1)) * Math.pow(COMBO_DECAY, v.combo)));
+  if (hb.hsMin) v.hitstun = Math.max(v.hitstun, Math.round(hb.hsMin * Math.pow(COMBO_DECAY, v.combo)));
   if (hb.hsFix && v.damage <= 75) v.hitstun = Math.max(v.hitstun, Math.round(hb.hsFix * Math.pow(COMBO_DECAY, v.combo)));   // Down J starter: fixed hitstun
   v.gravityDisabledTimer = 0; v.fastFall = false; v.vanish = 0; v.counter = 0; v.tumble = false;
   refresh(v);                              // getting hit refreshes jumps + up-special
@@ -2549,10 +2561,10 @@ function applyHit(att, v, hb, px, py, face, isProj) {
     // forward-carrying strings: every landed stage of a Neutral / Forward J string drives attacker AND victim across the
     // stage together (attacker 260, victim 240) with a gentle spacing lock, so the next stage is always in reach
     if (!isProj && att.move && att.move.jStrike && att.grounded && (att.comboType === 'slight' || att.comboType === 'nlight')) {
-      att.vx = att.facing * 260; att.carryF = 12;                         // ground friction eased for 12 frames: the 260 actually carries
+      att.vx = att.facing * 260; att.carryF = 18;                         // ground friction eased for 12 frames: the 260 actually carries
       if (att.comboStep < att.maxSteps - 1 && v.state === 'HITSTUN') {
         const sc = att.ch.scale; v.kvx = 0; v.vx = att.facing * 240;
-        v.jCarry = { by: att, ox: clamp(Math.abs(v.x - att.x), 46 * sc, 66 * sc), t: 16, face: att.facing };
+        v.jCarry = { by: att, ox: clamp(Math.abs(v.x - att.x), 46 * sc, 66 * sc), t: 26, face: att.facing };
       }
     }
     if (att.state !== 'HITSTUN' && att.state !== 'DEAD') { att.canSparkCancel = true; att.sparkWindow = SPARK_WINDOW; }
@@ -2579,7 +2591,15 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   if (kb > 1000) P({ type: 'crescent', x: px, y: py, ang, len: 90 + dmg * 3, bulge: 26, thick: 18, c1: '#ffffff', c2: att ? att.col.accent + '00' : 'rgba(255,255,255,0)', life: 12 });
   const heavyBlade = att && !isProj && att.key === 'REND' && !att.swordOut ? 1.6 : 1;      // Rend's greatsword lands with extra weight
   if (att && !isProj && att.move && att.move.jStrike) {     // light J connects: meaty 45 ms freeze on both fighters, impact sparks, micro-shake
-    freeze([v, att], J_HITSTOP); game.shake = Math.max(game.shake, 3.5); v.lightHS = 1;
+    const st = att.comboType ? att.comboStep : 0, fin = att.comboType && att.maxSteps > 1 && st >= att.maxSteps - 1;
+    freeze([v, att], fin ? 0.115 : J_HITSTOP + st * 0.02); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1;
+    if (fin) { game.punch = 0.07; game.pX = px; game.pY = py; inkImpact(att, v, px, py, ang); }
+    if (att.comboType && att.maxSteps > 1) {          // sequence readout: 1 → 2 → 3 HIT!
+      const n = st + 1, old = v.hitTxt;
+      if (old && old.tag === v.hitTag) old.life = 0;      // one counter that ticks up, not a pile of labels
+      const tp = P({ type: 'text', x: v.x, y: v.y - v.h - 30, txt: n + (fin ? ' HIT!' : ' HIT'), col: fin ? att.col.glow : '#ffffff', life: fin ? 50 : 30 });
+      v.hitTag = (v.hitTag || 0) + 1; tp.tag = v.hitTag; v.hitTxt = tp; SFX.punch(0.25 + st * 0.2);
+    }
     sparkFX(px, py, 5, '#ffffff', 520, 14, lx, ly, 0.9); P({ type: 'twinkle', x: px, y: py, size: 16 + dmg, col: '#ffffff', life: 6, ang: R() * TAU });
   }
   else { freeze([v, isProj ? null : att], clamp(0.018 + dmg * 0.0028, 0.02, 0.055) * heavyBlade); game.shake = Math.max(game.shake, 2 + dmg * 0.35 * heavyBlade); v.lightHS = 0; }
@@ -2810,7 +2830,7 @@ function updateFighter(f) {
   cancelBuffer(f);
   if (f.dashIn > 0) f.dashIn--;
   if (f.carryF > 0) f.carryF--;
-  if (f.jLock > 0) f.jLock--; if (f.finLock > 0) f.finLock--;
+  if (f.jLock > 0) f.jLock--; if (f.heavyCD > 0) f.heavyCD--; if (f.finLock > 0) f.finLock--;
   if (f.jabT > 0) f.jabT--; else f.jabStep = 0;
   if (f.squash > 0) { f.squash *= 0.8; if (f.squash < 0.02) f.squash = 0; }
   const dx = dirX(inp), dy = dirY(inp);
@@ -3598,8 +3618,12 @@ class AI {
     }
     // hit-confirm jab strings
     if (f.state === 'ATTACK' && f.hasHit && f.grounded && f.move && f.move.jStrike && f.moveF > f.hitF) {      // manual hit-confirm links
-      const r = R(); if (f.move.key === 'jab' || f.move.key === 'dj') { if (r < 0.5) { this.dir(0, -1, 4); this.tap('atk'); } else { this.dir(sx, 0, 3); this.tap('atk'); } }
-      else if (f.move.key === 'uj' && r < 0.6 * lv / 3 + 0.2) { this.tap('jump', 10); this.q.push({ w: 6, fn: () => { this.dir(0, -1, 4); this.tap('atk'); } }); }
+      const r = R();
+      if (canAdvanceString(f)) { if (r < [0.55, 0.8, 0.95][lv - 1]) this.tap('atk'); }                     // keep the string going
+      else if (foe.state === 'HITSTUN' && (f.comboType === 'dlight' || f.comboType === 'ulight') && r < 0.3 + 0.2 * lv) { this.tap('jump', 10); this.q.push({ w: 6, fn: () => { this.dir(0, -1, 4); this.tap('atk'); } }); }
+      else if (foe.state === 'HITSTUN' && f.comboStep >= f.maxSteps - 1 && r < 0.2 + 0.2 * lv) {        // finisher → Dash-In → Neutral J
+        f.inp.p[sx > 0 ? 'right' : 'left'] = BUF; this.dir(sx, 0, 2); this.q.push({ w: 3, fn: () => { this.dir(0, 0, 3); this.tap('atk'); } });
+      }
       this.wait = 4; return;
     }
     // defense
@@ -3623,7 +3647,7 @@ class AI {
         else if (r < 0.45) { this.dir(0, 0, 2); this.tap('atk'); }
         else if (r < 0.68) { this.dir(0, -1, 4); this.tap('atk'); }
         else if (r < 0.84) { this.dir(sx, 0, 3); this.tap('atk'); }
-        else if (r < 0.92) { this.dir(0, 1, 3); this.tap('smash'); }
+        else if (r < 0.88) { this.dir(0, 1, 3); this.tap(f.heavyCD > 0 || foe.damage < 60 ? 'atk' : 'smash'); }
         else { this.dir(0, 0, 2); this.tap('dodge'); }
         this.wait = 6 + (3 - lv) * 7; return;
       }
@@ -4832,6 +4856,7 @@ function drawFighter3D(f, a) {
   else if (f.move && f.move.grapple && f.move.grapple.target) { const t = f.move.grapple.target; dStreak(J.fHand[0], J.fHand[1], t.x, t.y, 3, '#dfe9ff', 0.8, true); }
   // Eureka: laser recharge ring around the Eye Orb
   if (f.key === 'EUREKA' && f.beamCD > 0 && f.orb.state !== 'cooldown') { const o = f.orb, n = 18, lit = Math.floor((1 - f.beamCD / BEAM_CD) * n); const w = 44, x0 = o.x - w / 2, y0 = o.y + 26; for (let i = 0; i < n; i++) { const on = i < lit, xa = x0 + i / n * w, xb = xa + w / n * 0.7; dStreak(xa, y0, xb, y0, on ? 3.2 : 2, on ? f.col.glow : '#55636e', 1, false, 0.2); } }   // laser cooldown: a straight segmented bar, not a ring
+  if (f.heavyCD > 0 && f.state !== 'DEAD') { const n = 14, lit = Math.floor((1 - f.heavyCD / f.heavyCDMax) * n), w = 40, x0 = f.x - w / 2, y0 = f.y + 9; for (let i = 0; i < n; i++) { const on = i < lit, xa = x0 + i / n * w, xb = xa + w / n * 0.7; dStreak(xa, y0, xb, y0, on ? 3 : 2, on ? f.col.glow : '#55636e', 0.9, false, 0.2); } }   // Heavy L cooldown bar
   // Ninja: translucent violet Wind-Wall
   if (f.windWall && f.windWall.round) { }   // Razor-Gale field: drawn by its crescent slashes only (no ring)
   else if (f.windWall) {
