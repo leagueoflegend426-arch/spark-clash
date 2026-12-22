@@ -730,7 +730,7 @@ const J_HITSTOP = 0.045, HEAVY_HITSTOP = 0.075, CANCEL_BUF = 10;   // light-hit 
 //                                                 decelerating with a subtle downward settle, then blends back to neutral by 34
 const J_TIME = {
   def: { S: JN_S, A0: JN_A0, A1: JN_A1, HOLD: 20, T: JN_T, IASA: JN_IASA, coil: 'quad', kin: null },
-  REND: { S: 8, A0: 9, A1: 11, HOLD: 24, T: 34, IASA: 26, coil: 'cubic', kin: { torso: 0.75, blade: 1.5, max: 85 }, carry: 0.5, settle: 9 }
+  REND: { S: 7, A0: 8, A1: 10, HOLD: 24, T: 34, IASA: 26, coil: 'cubic', kin: { torso: 0.75, blade: 1.5, max: 85 }, carry: 0.5, settle: 9 }
 };
 const jRemap = (F, tp = J_TIME.def) => F <= 5 ? F * tp.A0 / 5 : F <= 10 ? tp.A0 + (F - 5) * (tp.A1 - tp.A0) / 5 : Math.min(tp.T, tp.A1 + (F - 10) * (tp.T - tp.A1) / 7);
 // overlapping action: the torso keys are sampled ahead of the arms and the blade's world angle behind them (wrist lag), so
@@ -793,8 +793,12 @@ const JSETS = {
     fj2: { name: 'Advancing Horizontal Cleave', lunge: 320, trail: 'w',
       kf: jkf(o_({ fa1: 112, fa2: 0, wpn: -14, fy: 36, by: 30, twist: -0.9, lean: 6, crouch: .32 }, SPRINT), o_({ fa1: 96, fa2: 0, wpn: -6, fy: 0, by: 4, lean: 30, crouch: .32 }, SPRINT), o_({ fa1: 88, fa2: 0, wpn: 0, fy: -38, by: -30, twist: 0.9, lean: 34, crouch: .32 }, SPRINT)),
       hb: [[62, -70, 36, 6, 44, 200, 0.3], [70, -34, 34, 6, 44, 200, 0.3, 7, 10]] },
-    // step 1: drives the shoulder up under them, blade rising — pops them ~75° into Dash-In → Neutral J or Up J
-    fj3: { name: 'Shoulder-Lift Riser', lunge: 220, trail: 'w',
+    // step 1: advancing reverse upward diagonal slash — the blade rips back up from the low rear hip through them
+    fjm: { name: 'Reverse Rising Diagonal', lunge: 260, trail: 'w',
+      kf: jkf(o_({ fa1: -34, fa2: 0, wpn: 20, twist: 0.8, lean: 28, crouch: .34 }, SPRINT), o_({ fa1: 64, fa2: 0, wpn: 18, twist: -0.2, lean: 30, crouch: .32 }, SPRINT), o_({ fa1: 142, fa2: 0, wpn: 14, twist: -0.8, lean: 22, crouch: .32 }, SPRINT)),
+      hb: [[60, -54, 36, 6, 44, 200, 0.3], [62, -90, 30, 6, 44, 200, 0.3, 7, 10]] },
+    // step 2: full-body overhead shoulder-lift slam — drives the shoulder up under them, blade rising: pops them ~70°
+    fj3: { name: 'Overhead Shoulder-Lift Slam', lunge: 220, trail: 'w',
       kf: jkf(o_({ fa1: -20, fa2: 0, wpn: 10, lean: 30, crouch: .32 }, SPRINT), o_({ fa1: 100, fa2: 0, wpn: 10, lean: 26, crouch: .32 }, SPRINT), o_({ fa1: 168, fa2: 0, wpn: 10, lean: 18, crouch: .32 }, SPRINT)),
       hb: [[50, -60, 36, 7, 75, 430, 2.0], [30, -104, 34, 7, 75, 430, 2.0, 7, 10]] },
     // Up J: low crouch coil springing up into a tall 190° overhead crescent scoop
@@ -912,8 +916,12 @@ const JSETS = {
     fj: { name: 'Side-Kick', lunge: 360, trail: 'ff', set: 'M',                        // leg straight out, torso leaned back, hips turned
       kf: jkf({ fl1: 80, fl2: -130, yaw: -10, twist: -0.5, lean: -6, fa1: 60, fa2: 90 }, { fl1: 96, fl2: 0, yaw: -20, twist: -1, lean: -32, bl1: -6, bl2: -4, fa1: 20, fa2: 60, ba1: -40, ba2: 40 }, { fl1: 94, fl2: -3, yaw: -20, twist: -1, lean: -30, bl1: -6, bl2: -4, fa1: 20, fa2: 60, ba1: -40, ba2: 40 }),
       hb: [[50, -40, 22, 7, 40, 330, 3.0]] },
-    // Forward J string · stage 2: spinning roundhouse — hips turn over, shin whips round and pops them ~75°
-    fj2: { name: 'Spinning Roundhouse', lunge: 200, trail: 'ff', set: 'M', glow: true,
+    // Forward J string · stage 1: stepping spinning back-fist — a full turn, the lead fist whipping out at head height
+    fjm: { name: 'Spinning Back-Fist', lunge: 220, trail: 'fh', set: 'M',
+      kf: jkf({ yaw: 0, fa1: 40, fa2: 110, twist: -0.6, lean: 6 }, { yaw: 200, fa1: 94, fa2: 0, lean: 18 }, { yaw: 330, fa1: 98, fa2: 0, lean: 16 }, [], { yaw: 360 }),
+      hb: [[44, -56, 26, 6, 44, 200, 0.3]] },
+    // Forward J string · stage 2: rising astral roundhouse — hips turn over, shin whips up and pops them ~70°
+    fj2: { name: 'Rising Astral Roundhouse', lunge: 200, trail: 'ff', set: 'M', glow: true,
       kf: jkf({ yaw: 0, fl1: 40, fl2: -110, crouch: .2, lean: 6, twist: 0.5 }, { yaw: 210, fl1: 108, fl2: -4, bl1: -10, bl2: -6, lean: -24 },
         { yaw: 330, fl1: 104, fl2: -6, bl1: -10, bl2: -6, lean: -20 }, [], { yaw: 360 }),
       hb: [[44, -64, 32, 6, 75, 420, 2.0]] },
@@ -961,8 +969,13 @@ const JSETS = {
       kf: jkf({ fa1: -20, fa2: 105, wpn: 0, ba1: -30, ba2: 110, bw: 0, crouch: .55, lean: 22 }, o_({ fa1: 88, fa2: 0, wpn: 0, ba1: 84, ba2: 0, bw: 0, by: 10, crouch: .5, lean: 36 }, LG),
         o_({ fa1: 88, fa2: 2, wpn: 0, ba1: 84, ba2: 2, bw: 0, by: 10, crouch: .5, lean: 34 }, LG)),
       hb: [[72, -42, 18, 6, 35, 300, 2.8], [42, -42, 18, 6, 35, 300, 2.8]] },
-    // Forward J string · stage 2: spinning cross-slash — both blades wheel round and lift them ~75°
-    fj2: { name: 'Spinning Cross-Slash', lunge: 180, trail: 'w', trail2: 'w2', ribbon: { w: 0.36, col: '#eef2ff' },
+    // Forward J string · stage 1: advancing reverse wakizashi spin-cut — a back-turned spin led by the short rear blade
+    fjm: { name: 'Reverse Wakizashi Spin-Cut', lunge: 220, trail: 'w2', trail2: 'w', ribbon: { w: 0.34, col: '#eef2ff' },
+      kf: jkf({ yaw: 0, ba1: 150, ba2: 20, fa1: 30, fa2: 70, crouch: .45, lean: 20, twist: 0.6 }, { yaw: -190, ba1: 84, ba2: 0, fa1: -30, fa2: 40, crouch: .42, lean: 24 },
+        { yaw: -320, ba1: 40, ba2: 0, fa1: -40, fa2: 40, crouch: .4, lean: 22 }, [], { yaw: -360 }),
+      hb: [[44, -48, 32, 6, 44, 200, 0.3], [-24, -48, 26, 6, 44, 200, 0.3, 6, 9]] },
+    // Forward J string · stage 2: twin-blade scissor X-slash — both blades wheel round and cross, popping them ~68°
+    fj2: { name: 'Scissor X-Slash', lunge: 180, trail: 'w', trail2: 'w2', ribbon: { w: 0.36, col: '#eef2ff' },
       kf: jkf({ yaw: 0, fa1: 40, fa2: 40, ba1: -30, ba2: 60, crouch: .45, lean: 24, twist: -0.6 }, { yaw: 200, fa1: 110, fa2: 0, ba1: -60, ba2: 0, crouch: .3, lean: 10 },
         { yaw: 330, fa1: 150, fa2: 0, ba1: -40, ba2: 0, crouch: .2, lean: 4 }, [], { yaw: 360 }),
       hb: [[34, -58, 40, 6, 75, 420, 2.0], [-30, -58, 34, 6, 75, 420, 2.0, 6, 9]] },
@@ -1000,7 +1013,12 @@ const JSETS = {
         o_({ fa1: 88, fa2: 0, wpn: 180, twist: -0.5, lean: 18, crouch: .2 }, SG),
         o_({ fa1: 86, fa2: 0, wpn: 182, twist: -0.55, lean: 16, crouch: .2 }, SG)),
       hb: [[56, -46, 24, 4, 46, 190, 0.4]] },
-    jab3: { name: 'Sweeping Shaft Slash', lunge: 240, trail: 'w', ribbon: { w: 0.9 },      // flat, wide sweep of the whole shaft
+    // Neutral J finisher: high kick off the planted spear
+    jab3: { name: 'Tipper-Flurry High Kick', lunge: 240, trail: 'ff', set: 'M',
+      kf: jkf({ fl1: 40, fl2: -110, crouch: .22, lean: 4, twist: 0.4 }, { fl1: 150, fl2: -4, bl1: -8, bl2: -6, lean: -30 }, { fl1: 146, fl2: -6, bl1: -8, bl2: -6, lean: -28 }),
+      hb: [[44, -74, 30, 7, 36, 380, 3.0]] },
+    // Forward J string · stage 1: sweeping polearm shaft-whip — flat, wide sweep of the whole shaft (holds them in front)
+    fjm: { name: 'Sweeping Shaft-Whip', lunge: 240, trail: 'w', ribbon: { w: 0.9 },      // flat, wide sweep of the whole shaft
       kf: jkf({ fa1: 86, fa2: 0, wpn: 6, fy: -100, twist: -1.2, lean: 4, crouch: .3 },
         o_({ fa1: 90, fa2: 0, wpn: 4, fy: -10, twist: 0, lean: 14, crouch: .34 }, SG),
         o_({ fa1: 92, fa2: 0, wpn: 2, fy: 76, twist: 1.25, lean: 12, crouch: .34 }, SG), [[7, o_({ fa1: 91, fa2: 0, wpn: 3, fy: 40, twist: 0.8, lean: 13, crouch: .34 }, SG)]]),
@@ -1009,8 +1027,8 @@ const JSETS = {
       kf: jkf({ fa1: -25, fa2: 115, wpn: 0, lean: -6, crouch: .32, twist: 0.5, fl1: 20, bl1: -20 }, { fa1: 90, fa2: 0, wpn: 0, lean: 32, crouch: .36, twist: -0.3, fl1: 62, fl2: -60, bl1: -55, bl2: -5 },
         { fa1: 90, fa2: 0, wpn: 0, lean: 30, crouch: .36, twist: -0.3, fl1: 62, fl2: -60, bl1: -55, bl2: -5 }),
       hb: [[132, -42, 20, 7, 35, 320, 3.0], [84, -42, 18, 6, 36, 300, 2.8]] },
-    // finisher: upward polearm flick — the shaft whips up under them, ~78°
-    fj3: { name: 'Polearm Flick', lunge: 160, trail: 'w', ribbon: { w: 0.8 },
+    // Forward J string · stage 2: rising dragon spear-flick — the shaft whips up under them, ~72°
+    fj3: { name: 'Rising Dragon Spear-Flick', lunge: 160, trail: 'w', ribbon: { w: 0.8 },
       kf: jkf({ fa1: 30, fa2: 0, wpn: 0, lean: 30, crouch: .32 }, { fa1: 110, fa2: 0, wpn: 0, lean: 24, crouch: .32 }, { fa1: 170, fa2: 0, wpn: 0, lean: 12, crouch: .32 }),
       hb: [[84, -70, 30, 6, 78, 430, 2.0], [40, -104, 30, 6, 78, 430, 2.0, 7, 10]] },
     uj: { name: 'Sky Pole-Lift', trail: 'w', ribbon: { w: 0.4 },                       // tip thrust straight to the sky
@@ -1056,7 +1074,11 @@ const JSETS = {
     fj: { name: 'Muay-Thai Elbow', lunge: 340, trail: 'fh', set: 'M',                  // elbow leads in a horizontal arc
       kf: jkf({ fa1: 120, fa2: -150, fy: -60, twist: 1, lean: -4, ba1: 60, ba2: 100 }, o_({ fa1: 100, fa2: -150, fy: 10, twist: -0.7, lean: 26, ba1: -40, ba2: 90 }, LG), o_({ fa1: 92, fa2: -148, fy: 50, twist: -1.1, lean: 24, ba1: -40, ba2: 90 }, LG)),
       hb: [[22, -48, 20, 6, 38, 320, 2.8]] },
-    // Forward J string · stage 2: flying knee — springs off the back foot, knee driven up through them (~78°)
+    // Forward J string · stage 1: spinning hook — a full turn, the rear fist hooking round into the ribs
+    fjm: { name: 'Spinning Hook', lunge: 220, trail: 'fh', set: 'M',
+      kf: jkf({ yaw: 0, fa1: 20, fa2: 120, twist: -0.8, lean: 6 }, { yaw: 200, fa1: 96, fa2: 60, lean: 20 }, { yaw: 330, fa1: 100, fa2: 70, lean: 18 }, [], { yaw: 360 }),
+      hb: [[34, -54, 24, 6, 44, 200, 0.3]] },
+    // Forward J string · stage 2: flying knee — springs off the back foot, knee driven up through them (~72°)
     fj2: { name: 'Flying Knee', lunge: 220, trail: 'ff', set: 'M', hop: 220,
       kf: jkf({ fl1: 30, fl2: -60, crouch: .45, lean: 18 }, { fl1: 150, fl2: -150, bl1: -40, bl2: -20, lean: -8, crouch: 0 }, { fl1: 158, fl2: -150, bl1: -44, bl2: -20, lean: -10, crouch: 0 }),
       hb: [[30, -62, 30, 6, 78, 430, 2.0]] },
@@ -1090,14 +1112,17 @@ const J_HOLD = { ang: 44, bkb: 200, kbg: 0.3, hs: 1.6 };
 // string finisher: a short, floaty pop (long hitstun) — high enough to leave space, low enough that Dash-In → Neutral J
 // (or Up J / a jump-cancelled aerial) still catches them on the way down; kbg keeps it a real launcher at high damage
 const J_FIN = ang => ({ ang, bkb: 250, kbg: 1.1, hs: 1.5 });
+// Down J = universal vertical combo starter: low knockback 82–86° pop with a fixed 28-frame hitstun (0–75%) — a true
+// follow-up into Jump → Nair / Fair / Uair or Neutral J (the combo-decay still shortens it inside a long combo)
+const J_DOWN = ang => ({ ang, bkb: 470, kbg: 0.5, pop: true, hsFix: 28 });
 const J_TRAJ_CH = {
   KNOCKT: { fj: { ang: 52, bkb: 150, kbg: 0.2, hs: 1.7, toCenter: true }, fj2: J_HOLD, fj3: J_FIN(65),   // 3-stage advancing bow string
-    jab: J_HOLD, jab2: J_HOLD, jab3: J_FIN(82), dj: { ang: 85, bkb: 580, kbg: 0.8, pop: true } },
-  REND: { fj: J_HOLD, fj2: J_HOLD, fj3: J_FIN(75), dj: { ang: 82, bkb: 580, kbg: 0.8, pop: true } },
-  NINJA: { fj: J_HOLD, fj2: J_FIN(75) },
-  EUREKA: { fj: J_HOLD, fj2: J_FIN(75), dj: { ang: 82, bkb: 580, kbg: 0.8, pop: true } },
-  SARISSAE: { fj: J_HOLD, fj2: J_HOLD, fj3: J_FIN(78) },
-  SARISSAE_U: { fj: J_HOLD, fj2: J_FIN(78) }
+    jab: J_HOLD, jab2: J_HOLD, jab3: J_FIN(82), dj: J_DOWN(85) },
+  REND: { fj: J_HOLD, fj2: J_HOLD, fjm: J_HOLD, fj3: J_FIN(70), dj: J_DOWN(82) },
+  NINJA: { fj: J_HOLD, fjm: J_HOLD, fj2: J_FIN(68), dj: J_DOWN(84) },
+  EUREKA: { fj: J_HOLD, fjm: J_HOLD, fj2: J_FIN(70), dj: J_DOWN(82) },
+  SARISSAE: { fj: J_HOLD, fjm: J_HOLD, fj3: J_FIN(72), dj: J_DOWN(84) },
+  SARISSAE_U: { fj: J_HOLD, fjm: J_HOLD, fj2: J_FIN(72), dj: J_DOWN(84) }
 };
 const J_TRAJ = {
   jab: { ang: 40, bkb: 170, kbg: 0.3 },     // holds them in close melee range
@@ -1105,7 +1130,7 @@ const J_TRAJ = {
   jab3: { ang: 36, bkb: 380, kbg: 3.0 },    // finisher: knocks away cleanly, ends the string
   fj: { ang: 28, bkb: 290, kbg: 2.0 },      // carries them forward with your micro-lunge
   uj: { ang: 88, bkb: 400, kbg: 1.8 },      // clean launcher into aerial strings
-  dj: { ang: 80, bkb: 580, kbg: 0.8, pop: true }       // pops grounded enemies up at ~78° to about jump height, right in front of you, for Nair / Fair / Uair
+  dj: { ang: 84, bkb: 470, kbg: 0.5, pop: true, hsFix: 28 }   // universal vertical starter (see J_DOWN)
 };
 // Every light attack (all five fighters) plays the same slow-fast-slow curve, sampled continuously every frame:
 //   Beat 1 poised wind-up (frames 0-7, easeOutQuad coil that gathers weight and points at the swing) · Beat 2 explosive
@@ -1331,12 +1356,12 @@ class Fighter {
   spawnAt(x, y) {
     Object.assign(this, { x, y, px: x, py: y, vx: 0, vy: 0, kvx: 0, kvy: 0, facing: x < 0 ? 1 : -1, grounded: false, plat: null, state: 'AIR', stateT: 0, move: null, moveF: 0,
       hasHit: false, hitF: 0, jumps: AIR_JUMPS, airDodgeCD: 0, upB: true, sideB: true, gravityDisabledTimer: 0, shieldStun: 0, combo: 0, ledgeGrabs: 0, dashDir: 0, jsKeep: false, lastHitBy: null,
-      canSparkCancel: false, sparkWindow: 0, sparkT: 0, sparkAntic: 0, sparkVX: 0, sparkVY: 0, dashIn: 0, chainF0: 0, comboStep: 0, maxSteps: 1, comboWindowTimer: 0, jLock: 0, finLock: 0, comboType: null, comboSeq: null, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0,
+      canSparkCancel: false, sparkWindow: 0, sparkT: 0, sparkAntic: 0, sparkVX: 0, sparkVY: 0, dashIn: 0, chainF0: 0, carryF: 0, comboStep: 0, maxSteps: 1, comboWindowTimer: 0, jLock: 0, finLock: 0, comboType: null, comboSeq: null, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0,
       squash: 0, landLag: 0, jabStep: 0, jabT: 0, charge: 0, chargeHeld: false, vanish: 0, flightFuel: 0, counter: 0, launchSpd: 0, techBuf: 0,
       hsF: 0, inkPulse: 0, beamTrap: 0, jSlide: 0, lightHS: 0, canCancelAttack: false, canJumpCancel: false, beamCD: 0, swiftCD: 0, wallCD: 0, windWall: null, vaultUsed: false,
       hitFlash: 0, flipT: 0, turnT: 0, runPh: 0, rollDir: 1, techDir: 0, tumble: false, climb: null, J: null, beam: null });
     this.hitList.clear(); this.ghosts.length = 0;
-    this.clones = []; this.carry = null; this.wingFlare = 0; this.iaido = null;
+    this.clones = []; this.carry = null; this.jCarry = null; this.wingFlare = 0; this.iaido = null;
     this.swordOut = false; this.swordProj = null; this.spearHeld = true; this.spearProj = null; this.bomb = null; this.bird = null;
     this.orb = { state: 'follow', x, y: y - 90, vx: 0, vy: 0, cd: 0, bob: R() * 6, hitSet: new Set(), look: [1, 0] };
     for (const c of this.chains) c.init = false;
@@ -1495,12 +1520,12 @@ function startAirDodge(f) {
 //  held. On the final stage, and on a whiff, J is ignored: continue with Dash-In (A/D / Z), Jump, Heavy (L) or Special (K).
 // =====================================================================
 const COMBO_SEQ = {
-  KNOCKT:     { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fj2', 'fj3'] },        // the 3-stage bow string
-  REND:       { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj2', 'fj3'], slightRun: ['fj', 'fj3'] },   // cleave → shoulder-lift (running: thrust → shoulder-lift)
-  NINJA:      { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fj2'] },               // dash-thrust → spinning X-slash
-  EUREKA:     { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fj2'] },               // side-kick → spinning roundhouse
-  SARISSAE:   { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fj3'] },               // lance lunge → polearm flick
-  SARISSAE_U: { nlight: ['jab', 'jab3'], slight: ['fj', 'fj2'] }                        // one-two → roundhouse; elbow → flying knee
+  KNOCKT:     { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fj2', 'fj3'] },        // upper-slash → bow-cleave → golden bow-shot (65°)
+  REND:       { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj2', 'fjm', 'fj3'], slightRun: ['fj', 'fjm', 'fj3'] },   // draw-cleave → reverse diagonal → shoulder-lift slam (70°); running opens with the thrust
+  NINJA:      { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fjm', 'fj2'] },        // dash-thrust → wakizashi spin-cut → scissor X-slash (68°)
+  EUREKA:     { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fjm', 'fj2'] },        // side-kick → spinning back-fist → astral roundhouse (70°)
+  SARISSAE:   { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fjm', 'fj3'] },        // lance thrust → shaft-whip → dragon spear-flick (72°)
+  SARISSAE_U: { nlight: ['jab', 'jab3'], slight: ['fj', 'fjm', 'fj2'] }                 // elbow → spinning hook → flying knee (72°)
 };
 const COMBO_WINDOW = 12, J_WHIFF_LAG = 18;
 function comboSeq(f, type) {
@@ -1630,7 +1655,56 @@ function doSmash(f) {
   f.finLock = 0;      // L: directional high-finesse signature finisher (Forward / Up / Down)
   const inp = f.inp, dx = dirX(inp); let d = 'fwd';
   if (inp.up) d = 'up'; else if (inp.down) d = 'down'; else if (dx) f.facing = dx;
-  startMove(f, SIGS[f.key][d](f));
+  startMove(f, heavyTune(f, SIGS[f.key][d](f)));
+}
+// Heavy L = high-risk K.O. finisher: every heavy gets a readable 13–16 frame wind-up (fast ones are time-stretched,
+// keeping every keyframe, hitbox and scripted event in order), 26–32 frames of whiff end-lag, and on a hit it recovers
+// 14 frames after its last active frame (no instant hit-confirm cancel any more)
+const HEAVY_SCRIPTED_END = { iaido: 28, volley: 18 };
+const HEAVY_START = 14, HEAVY_WHIFF_MIN = 26, HEAVY_WHIFF_MAX = 32, HEAVY_HITREC = 14;
+function heavyTune(f, m) {
+  const act = m.hb.filter(h => h.dmg > 0);
+  const a0 = act.length ? Math.min(...act.map(h => h.f0)) : (m.sig || 10);
+  const a1 = Math.max(act.length ? Math.max(...act.map(h => h.f1)) : a0 + 5, HEAVY_SCRIPTED_END[m.key] || 0);   // scripted blows (iaido) count as active
+  const T0 = a0 < 13 ? HEAVY_START : a0 > 16 ? 16 : a0, d = T0 - a0;   // wind-up lands in 13–16
+  const rm = fr => fr <= a0 ? fr * T0 / a0 : fr + d, inv = F => F <= T0 ? F * a0 / T0 : F - d;
+  if (d) {
+    m.kf = m.kf.map(k => { const c = k.slice(); c[0] = rm(k[0]); return c; });
+    for (const h of m.hb) { h.f0 = Math.round(rm(h.f0)); h.f1 = Math.round(rm(h.f1)); }
+    m.t = Math.round(rm(m.t)); m.iasa = Math.round(rm(m.iasa));
+    if (m.sig) m.sig = Math.round(rm(m.sig));
+    if (m.charge) m.charge = Math.max(1, Math.round(rm(m.charge)));
+    if (m.noFric && m.noFric < 900) m.noFric = Math.round(rm(m.noFric));
+    const user = m.onFrame;
+    if (user) m.onFrame = (f, F) => {                  // replay the authored frame events on the stretched clock
+      const n = m.hb.length;
+      for (let k = Math.floor(inv(F - 1) + 1e-6) + 1; k <= Math.floor(inv(F) + 1e-6); k++) user(f, k);
+      for (let i = n; i < m.hb.length; i++) { m.hb[i].f0 = Math.round(rm(m.hb[i].f0)); m.hb[i].f1 = Math.round(rm(m.hb[i].f1)); }   // hitboxes spawned by events
+    };
+    const ph = m.poseHook;
+    if (ph) m.poseHook = (f, out) => { const mf = f.moveF; f.moveF = inv(mf); ph(f, out); f.moveF = mf; };
+  }
+  m.inv = inv;
+  const A1 = Math.round(rm(a1));
+  m.iasa = A1 + clamp(m.iasa - A1, HEAVY_WHIFF_MIN, HEAVY_WHIFF_MAX); m.t = Math.max(m.t, m.iasa);
+  m.hitIasa = A1 + HEAVY_HITREC; m.heavyA0 = T0; m.heavyA1 = A1;
+  const inner = m.onFrame;
+  m.onFrame = (f, F) => { heavyTell(f, m, F); if (inner) inner(f, F); };
+  return m;
+}
+// the telegraph: a coil flash on the weapon hand as the wind-up begins, then a bright white warning glint 5 frames
+// before the blow — the window to spot-dodge (Z) or back off
+function heavyTell(f, m, F) {
+  const s = f.ch.scale, h = f.J ? f.J.fHand : [f.x, f.y - f.h * 0.6];
+  if (F === 2) {
+    P({ type: 'star4', x: h[0], y: h[1], size: 24, col: f.col.glow, life: 7, ang: 0.3 });
+    for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.4, r = 46 * s; P({ type: 'line', x: h[0] + Math.cos(a) * r, y: h[1] + Math.sin(a) * r, rel: [-Math.cos(a) * r * 0.7, -Math.sin(a) * r * 0.7], col: f.col.glow, w: 3, life: 8, add: true }); }
+  }
+  if (F === m.heavyA0 - 5) {
+    P({ type: 'star4', x: h[0], y: h[1] - 4 * s, size: 46, col: '#ffffff', life: 6, ang: 0 });
+    P({ type: 'star4', x: h[0], y: h[1] - 4 * s, size: 30, col: f.col.glow, life: 8, ang: 0.785 });
+    f.hitFlash = Math.max(f.hitFlash || 0, 3); SFX.windup();
+  }
 }
 function doSpecial(f) {
   f.finLock = 0;
@@ -2096,7 +2170,7 @@ const SIGS = {
           if (fr === 13) { f.vx = f.facing * 560; dustFX(f.x, f.y, 8, 1.6, undefined, f.facing); }
           if (fr === 16) {
             const s = f.ch.scale;
-            spawnProj({ type: 'cleave', owner: f, x: xF(f, 70), y: yU(f, 40), vx: f.facing * 1150, r: 34 * s, life: 16, dmg: 8, ang: 22, bkb: 380, kbg: 6.5, dir: f.facing });
+            spawnProj({ type: 'cleave', owner: f, x: xF(f, 70), y: yU(f, 40), vx: f.facing * 1150, r: 34 * s, life: 16, dmg: 4, ang: 22, bkb: 380, kbg: 6.5, dir: f.facing });   // blade 17 + wave 4 = 21%
             crescentFX(xF(f, 50), yU(f, 40), f.facing > 0 ? 0 : Math.PI, 150 * s, 56 * s, 34 * s, '#ff2a45', 'rgba(255,60,80,0)', 16);
             P({ type: 'ellipse', x: f.x, y: yU(f, 38), r0: 30, r1: 150 * s, sq: 0.22, col: f.col.glow, w: 6, life: 14, add: true });
             game.shake = Math.max(game.shake, 6);
@@ -2119,7 +2193,7 @@ const SIGS = {
           K(12, { crouch: .85, lean: 34, fa1: 95, fa2: 0, wpn: 5, wsc: 1.15, twist: 1, fl1: 72, fl2: -40, bl1: -72, bl2: -20 }), K(15, { crouch: .85, lean: 30, fa1: 20, fa2: 0, wpn: 80, wsc: 0.1, twist: 0 }),
           K(18, { crouch: .85, lean: 26, fa1: -90, fa2: 0, wpn: 190, wsc: -1.15, twist: -1, fl1: 72, fl2: -40, bl1: -72, bl2: -20 }), K(21, { crouch: .85, lean: 30, fa1: 20, fa2: 0, wpn: 80, wsc: 0.1, twist: 0 }),
           K(24, { crouch: .8, lean: 30, fa1: 95, fa2: 0, wpn: 5, wsc: 1.1, twist: 1 }), K(52, {})],
-        hb: [HB(f, 12, 14, 66, -12, 34, 15, 76, 430, 8.8, 0, SM), HB(f, 17, 19, -66, -12, 34, 15, 104, 430, 8.8, 1, SM), HB(f, 23, 25, 62, -12, 30, 5, 80, 300, 2, 2)],
+        hb: [HB(f, 12, 14, 66, -12, 34, 17, 76, 430, 8.8, 0, SM), HB(f, 17, 19, -66, -12, 34, 17, 104, 430, 8.8, 1, SM), HB(f, 23, 25, 62, -12, 30, 5, 80, 300, 2, 2)],
         onFrame(f, fr) {
           if (fr === 12 || fr === 18) { P({ type: 'ellipse', x: f.x, y: f.y - 10, r0: 20, r1: 120 * f.ch.scale, sq: 0.18, col: f.col.glow, w: 7, life: 14, add: true }); dustFX(f.x, f.y, 8, 2.2); }
         } });
@@ -2170,7 +2244,7 @@ const SIGS = {
       return sig(f, { key: 'somersault', t: 44, charge: 6, sig: 9, trail: 'ff', landLag: 10,
         kf: [K(0, { crouch: .3 }), K(6, { crouch: .78, lean: 22, fa1: -40, ba1: -60 }), K(9, { crouch: 0, lean: -10, fl1: 120, fl2: -20, bl1: -20, bl2: -60 }),
           K(13, { fl1: 175, fl2: 0, bl1: -30, bl2: -90, lean: -30, rot: -150, fa1: -80, ba1: -100 }), K(18, { fl1: 182, fl2: 0, bl1: -40, bl2: -80, rot: -330 }), K(24, { fl1: 60, fl2: -80, bl1: 20, bl2: -70, rot: -360 }), K(44, { rot: -360 })],
-        hb: [HB(f, 9, 13, 26, -60, 40, 3, 88, 300, 0, 0, { carry: [18, 74] }), HB(f, 14, 19, 8, -116, 52, 12, 90, 500, 10.5, 1, SM)],
+        hb: [HB(f, 9, 13, 26, -60, 40, 3, 88, 300, 0, 0, { carry: [18, 74] }), HB(f, 14, 19, 8, -116, 52, 14, 90, 500, 10.5, 1, SM)],
         onFrame(f, fr) {
           const s = f.ch.scale;
           if (fr >= 1 && fr <= 9) for (const v of fighters) if (isFoe(f, v) && canBeHit(v) && v.state !== 'LEDGE' && Math.abs(v.x - f.x) < 210 * s && v.y > f.y - 240 * s && v.y < f.y + 60) {   // inward vacuum
@@ -2246,7 +2320,7 @@ const SIGS = {
         onFrame(f, fr) {
           if (fr === 11) {
             const x = f.x + f.facing * 22 * f.ch.scale, y = f.y - 6;
-            explosion(x, y, 96, Object.assign({ dmg: 15, bkb: 440, kbg: 9 }, SM), f, f.col.glow);
+            explosion(x, y, 96, Object.assign({ dmg: 17, bkb: 440, kbg: 9 }, SM), f, f.col.glow);
             shardsFX(x, f.y, 10, '#ffd76a'); crackFX(x, f.y, '#ffd76a');
             f.vx = -f.facing * 480; f.vy = -760; f.grounded = false; f.plat = null; f.invuln = Math.max(f.invuln, 6);
           }
@@ -2288,7 +2362,7 @@ const SIGS = {
         kf: [K(0, { crouch: .4 }), K(8, { crouch: 1, lean: 46, ba1: 14, ba2: 0, fa1: 150, fa2: 20, fl1: 40, fl2: -120, bl1: -40, bl2: -110 }), K(11, { crouch: 1, lean: 48, ba1: 14, ba2: 0, fa1: 150, fa2: 20, fl1: 40, fl2: -120, bl1: -40, bl2: -110 }),
           K(13, { crouch: 1, lean: 42, ba1: 14, ba2: 0, fa1: 160, fl1: 92, fl2: 0, bl1: -30, bl2: -120, twist: 1, rot: -8 }), K(17, { crouch: 1, lean: 42, ba1: 14, ba2: 0, fa1: 160, fl1: 20, fl2: -120, bl1: -92, bl2: 0, twist: -1, rot: 8 }),
           K(21, { crouch: 1, lean: 42, ba1: 14, ba2: 0, fa1: 160, fl1: 94, fl2: 0, bl1: -30, bl2: -120, twist: 1, rot: -8 }), K(25, { crouch: 1, lean: 42, ba1: 14, ba2: 0, fa1: 160, fl1: 20, fl2: -120, bl1: -92, bl2: 0, twist: -1, rot: 8 }), K(50, {})],
-        hb: [HB(f, 13, 15, 62, -10, 32, 4, 90, 150, 0, 0, { hs: 1.5 }), HB(f, 17, 19, -62, -10, 32, 4, 90, 150, 0, 1, { hs: 1.5 }), HB(f, 21, 24, 66, -14, 40, 9, 86, 480, 4.2, 2, SM), HB(f, 21, 24, -66, -14, 40, 9, 94, 480, 4.2, 2, SM)],
+        hb: [HB(f, 13, 15, 62, -10, 32, 4, 90, 150, 0, 0, { hs: 1.5 }), HB(f, 17, 19, -62, -10, 32, 4, 90, 150, 0, 1, { hs: 1.5 }), HB(f, 21, 24, 66, -14, 40, 13, 86, 480, 6.2, 2, SM), HB(f, 21, 24, -66, -14, 40, 13, 94, 480, 6.2, 2, SM)],
         onFrame(f, fr) {
           if (fr === 13) { crackFX(f.x, f.y, '#9ffbff'); shardsFX(f.x, f.y, 12, '#c6f9ff'); P({ type: 'ellipse', x: f.x, y: f.y - 6, r0: 20, r1: 110, sq: 0.16, col: f.col.glow, w: 6, life: 16, add: true }); game.shake = Math.max(game.shake, 6); }
           if (fr === 13 || fr === 17 || fr === 21) dustFX(f.x, f.y, 6, 2);
@@ -2344,7 +2418,7 @@ const SIGS = {
           K(16, { crouch: .65, lean: 30, fa1: 88, fa2: 0, wpn: 12, wsc: 1.1, twist: 0.9 }), K(19, { crouch: .65, lean: 20, fa1: -20, fa2: 0, wpn: 120, wsc: -1.1, twist: -1.1 }), K(28, { crouch: .6, lean: 18, fa1: -22, fa2: 0, wpn: 122, wsc: -1.05, twist: -1 }), K(52, {})]
           : [K(0, {}), K(8, { crouch: .6, lean: 20 }), K(11, { crouch: .65, lean: 22 }), K(13, { crouch: .8, lean: 24, fl1: 88, fl2: -4, bl1: -50, bl2: -60, twist: 1 }), K(16, { crouch: .8, lean: 24, fl1: 86, fl2: -6, bl1: -50, bl2: -60, twist: 1 }),
             K(19, { crouch: .8, lean: 30, fl1: 40, fl2: -80, bl1: -95, bl2: 0, twist: -1 }), K(28, { crouch: .75, lean: 28, fl1: 40, fl2: -80, bl1: -95, bl2: 0, twist: -1 }), K(52, {})],
-        hb: [HB(f, 12, 15, rx, -10, 34, 13, 38, 420, 8.6, 0, SM), HB(f, 18, 22, -rx - 2, -12, 36, 13, 145, 430, 8.8, 1, SM)],
+        hb: [HB(f, 12, 15, rx, -10, 34, 17, 38, 420, 8.6, 0, SM), HB(f, 18, 22, -rx - 2, -12, 36, 17, 145, 430, 8.8, 1, SM)],
         onFrame(f, fr) {
           const s = f.ch.scale;
           if (fr === 13) { crescentFX(xF(f, rx * 0.7), f.y - 12, f.facing > 0 ? Math.PI / 2 : -Math.PI / 2, 130 * s, 30 * s, 18 * s, '#e8f4ff', 'rgba(79,163,255,0)', 12); dustFX(xF(f, 50), f.y, 6, 1.4, undefined, f.facing); }
@@ -2462,15 +2536,25 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   if (v.key === 'EUREKA' || v.key === 'KNOCKT') v.flightFuel = 0;
   v.combo = (v.state === 'HITSTUN' || v.state === 'PARRIED') ? v.combo + 1 : 0;     // anti-juggle: -20% hitstun per consecutive hit
   setState(v, 'HITSTUN'); v.hitstun = Math.max(3, Math.round((6 + kb * 0.0155 * (hb.hs || 1)) * Math.pow(COMBO_DECAY, v.combo)));
+  if (hb.hsFix && v.damage <= 75) v.hitstun = Math.max(v.hitstun, Math.round(hb.hsFix * Math.pow(COMBO_DECAY, v.combo)));   // Down J starter: fixed hitstun
   v.gravityDisabledTimer = 0; v.fastFall = false; v.vanish = 0; v.counter = 0; v.tumble = false;
   refresh(v);                              // getting hit refreshes jumps + up-special
-  v.carry = null;
+  v.carry = null; v.jCarry = null;
   if (hb.carry && att) { killKB(v); v.vx = att.vx; v.vy = att.vy; v.grounded = false; v.plat = null; v.carry = { by: att, ox: hb.carry[0] * att.ch.scale, oy: hb.carry[1] * att.ch.scale, t: 12, face: att.facing }; v.hitstun = Math.max(v.hitstun, 14); }
   v.hitFlash = 8; v.lastHitBy = att;
   if (att) {
     if (!isProj) { att.hasHit = true; att.hitF = att.moveF; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; } }   // unlocked on the exact hit frame
     if (!isProj && att.move && att.move.jStrike && att.grounded) {        // lunge / slide momentum transfers into the hit: never carry past the target
       const vf = (v.vx + (v.kvx || 0)) * att.facing; if (att.vx * att.facing > vf + 90) att.vx = att.facing * Math.max(0, vf + 90); att.jSlide = 0; }
+    // forward-carrying strings: every landed stage of a Neutral / Forward J string drives attacker AND victim across the
+    // stage together (attacker 260, victim 240) with a gentle spacing lock, so the next stage is always in reach
+    if (!isProj && att.move && att.move.jStrike && att.grounded && (att.comboType === 'slight' || att.comboType === 'nlight')) {
+      att.vx = att.facing * 260; att.carryF = 12;                         // ground friction eased for 12 frames: the 260 actually carries
+      if (att.comboStep < att.maxSteps - 1 && v.state === 'HITSTUN') {
+        const sc = att.ch.scale; v.kvx = 0; v.vx = att.facing * 240;
+        v.jCarry = { by: att, ox: clamp(Math.abs(v.x - att.x), 46 * sc, 66 * sc), t: 16, face: att.facing };
+      }
+    }
     if (att.state !== 'HITSTUN' && att.state !== 'DEAD') { att.canSparkCancel = true; att.sparkWindow = SPARK_WINDOW; }
   }
   // feedback — Tier 2 (lethal trajectory) › Tier 1 (heavy smash) › ordinary hit
@@ -2725,6 +2809,7 @@ function updateFighter(f) {
   if (f.sparkWindow > 0) { f.sparkWindow--; if (f.sparkWindow === 0) f.canSparkCancel = false; }
   cancelBuffer(f);
   if (f.dashIn > 0) f.dashIn--;
+  if (f.carryF > 0) f.carryF--;
   if (f.jLock > 0) f.jLock--; if (f.finLock > 0) f.finLock--;
   if (f.jabT > 0) f.jabT--; else f.jabStep = 0;
   if (f.squash > 0) { f.squash *= 0.8; if (f.squash < 0.02) f.squash = 0; }
@@ -2819,6 +2904,11 @@ function updateFighter(f) {
         if (--c.t <= 0 || a.state === 'HITSTUN' || a.state === 'DEAD' || !(a.state === 'ATTACK' || a.state === 'UP_SPECIAL')) f.carry = null;
         else { f.x = lerp(f.x, a.x + c.face * c.ox, 0.5); f.y = lerp(f.y, a.y - c.oy, 0.5); f.vx = a.vx; f.vy = a.vy; killKB(f); f.gravityDisabledTimer = dt * 2; }
       }
+      if (f.jCarry) {   // string carry: slides along with the attacker at 240, spring-locked to a fixed gap in front of them
+        const c = f.jCarry, a = c.by;
+        if (--c.t <= 0 || !(a.state === 'ATTACK' && a.move && a.move.jStrike) || f.carry) f.jCarry = null;
+        else { const tx = a.x + c.face * c.ox; f.vx = c.face * 240 + clamp((tx - f.x) * 8, -220, 220); }
+      }
       if (take(inp, 'dodge')) f.techBuf = 10;               // tech: Z within 10 frames of impact
       f.hitstun--;
       if (!f.grounded && f.launchSpd > 900 && game.frame % 2 === 0) P({ type: 'smoke', x: f.x, y: f.y - f.h * .5, vx: 0, vy: 0, size: 7, col: 'rgba(255,255,255,1)', life: 14 });
@@ -2890,7 +2980,7 @@ function updateMove(f) {
   // light attacks: cancel-on-hit window opens on frame 6 once the strike has connected
   if (m.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF < Math.max(m.iasa, f.hitF + COMBO_WINDOW)) { if (jHitCancel(f)) return; }   // (no walk-out here: holding A/D can't restart Stage 1)
   // zero-lag hit-confirm links / IASA
-  else if ((!m.jStrike && f.hasHit && f.moveF > f.hitF) || f.moveF >= m.iasa) {
+  else if ((!m.jStrike && f.hasHit && f.moveF > f.hitF && !(m.hitIasa && f.moveF < m.hitIasa)) || f.moveF >= m.iasa) {
     if (f.grounded ? groundActionable(f) : airActionable(f)) return;
     if (m.jStrike && f.grounded && dirX(inp)) { setState(f, 'IDLE'); return; }   // walk / run out of the return blend
   } else if (m.chain && f.moveF >= m.chainF && take(inp, 'atk')) { startMove(f, m.chain); return; }
@@ -2995,7 +3085,7 @@ function physicsSub(f, h) {
   if (f.kvx || f.kvy) { const sp = Math.hypot(f.kvx, f.kvy), ns = Math.max(0, sp - KB_DECAY * h); f.kvx *= ns / sp; f.kvy *= ns / sp; if (ns < 1) killKB(f); }
   if (f.grounded && (f.kvx || f.kvy)) { f.vx += f.kvx; killKB(f); }
   const m = f.move;
-  const noFric = (st === 'ATTACK' || st === 'UP_SPECIAL') && m && (m.noFric > f.moveF || (m.jStrike && f.jSlide && f.moveF <= m.jA1 && Math.abs(f.vx) <= Math.abs(f.jSlide) + 1));
+  const noFric = (st === 'ATTACK' || st === 'UP_SPECIAL') && m && (m.noFric > f.moveF || (m.jStrike && f.carryF > 0) || (m.jStrike && f.jSlide && f.moveF <= m.jA1 && Math.abs(f.vx) <= Math.abs(f.jSlide) + 1));
   if (f.grounded) {
     if (st === 'RUN' && dx) {
       if (sign(f.vx) === -dx) f.vx *= Math.pow(TRACTION, fr);      // snappy dash-dance reversal
@@ -4260,7 +4350,7 @@ function sprAttackPhase(m, F) {
   const i = lastKey(m.kf, F);
   return { ph: 'f' + i, F: clamp(Math.max(m.kf[i][0], w.f1 + 3), 0, m.t - 1) };
 }
-function sprBowPull(m, F) { const mk = m && m.key; return (mk === 'arrow' && F < 8) || (mk === 'starburst' && F < 18) || (mk === 'volley' && F >= 10 && F < 18); }
+function sprBowPull(m, F) { const mk = m && m.key; if (m && m.inv) F = m.inv(F); return (mk === 'arrow' && F < 8) || (mk === 'starburst' && F < 18) || (mk === 'volley' && F >= 10 && F < 18); }
 function sprWeapons(f, J, pull) {
   const L = J.L, w = { b: null, f: null }, d = nrm(J.wdir[0], J.wdir[1]);
   switch (f.key) {
