@@ -3438,7 +3438,9 @@ function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
   L.bKnee = ad(L.bHip, dv(bl1, hy), T); L.bFoot = ad(L.bKnee, dv(bl1 + bl2, hy), Sh);
   const bd = clamp(pv(pose, 'bend'), -40, 40) * D2R, td0 = dv(180 - pose.lean, yaw), td = [td0[0], td0[1] * Math.cos(bd) - td0[2] * Math.sin(bd), td0[1] * Math.sin(bd) + td0[2] * Math.cos(bd)];   // spine: lean (x) · yaw/twist (y) · side-bend (z)
   L.chest = ad(L.hip, td, TO); L.neck = ad(L.chest, td, 1.5);
-  L.head = ad(L.chest, dv(180 - pose.lean * 1.15, sy * 0.7 + yaw * 0.3), NK + HR * 1.05);
+  // the head trails the torso a touch (secondary motion): it lags behind fast leans and settles back, so whips and recoils read
+  const hl = pose === f.pose && f.poseV ? clamp((f.poseV.lean || 0) * 0.03, -12, 12) : 0;
+  L.head = ad(L.chest, dv(180 - pose.lean * 1.15 + hl, sy * 0.7 + yaw * 0.3), NK + HR * 1.05);
   const shc = ad(L.chest, td, -3.5);
   L.fShoulder = (() => { const o = Ry(sy, [2.2, 0, SW]); return [shc[0] + o[0], shc[1] + o[1], shc[2] + o[2]]; })();
   L.bShoulder = (() => { const o = Ry(sy, [-2.2, 0, -SW]); return [shc[0] + o[0], shc[1] + o[1], shc[2] + o[2]]; })();
