@@ -248,7 +248,11 @@ const SFX = {
     try {
       this.ac = new AC();
       this.master = this.ac.createGain(); this.master.gain.value = this.muted ? 0 : this.vol;
-      const comp = this.ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.knee.value = 10; comp.ratio.value = 5; comp.attack.value = 0.002; comp.release.value = 0.14; this.master.connect(comp); const makeup = this.ac.createGain(); makeup.gain.value = 1.7; comp.connect(makeup); makeup.connect(this.ac.destination);
+      // master → 5.5 kHz gentle low-pass warmth → DynamicsCompressor (glues combos, rich and weighty) → makeup → speakers
+      const warm = this.ac.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 5500; warm.Q.value = 0.5;
+      const comp = this.ac.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4.5; comp.attack.value = 0.003; comp.release.value = 0.16;
+      this.master.connect(warm); warm.connect(comp); const makeup = this.ac.createGain(); makeup.gain.value = 1.8; comp.connect(makeup); makeup.connect(this.ac.destination);
+      const n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 1.8) / Math.tanh(1.8); } this.warmCurve = c;   // subtle warm saturation
       const len = this.ac.sampleRate; const b = this.ac.createBuffer(1, len, this.ac.sampleRate); const d = b.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = R() * 2 - 1; this.noise = b;
     } catch (e) { this.ac = null; }
@@ -258,7 +262,9 @@ const SFX = {
   shatter() { this.nz(3000, 0.6, 0.6, 0.5); this.tone('triangle', 1400, 200, 0.25, 0.5); },
   dash() { this.nz(1800, 0.7, 0.07, 0.08); },
   env(g, t, a, peak, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); },
+  // CLEAN-AUDIO GUARD: raw static is banned — no high-passed clicks, no wide-band hiss; noise only as a narrow, low-mid air band
   nz(freq, q, peak, dec, type = 'bandpass', at = 0) {
+    if (type === 'highpass') return; freq = Math.min(freq, type === 'lowpass' ? 900 : 1200); if (type === 'bandpass') q = Math.max(q, 2.5);
     if (!this.ok()) return; const t = this.ac.currentTime + at;
     const s = this.ac.createBufferSource(); s.buffer = this.noise;
     const f = this.ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
@@ -266,6 +272,7 @@ const SFX = {
     s.connect(f); f.connect(g); g.connect(this.master); s.start(t, R() * 0.5); s.stop(t + dec + 0.06);
   },
   tone(type, f0, f1, peak, dur, a = 0.004, at = 0) {
+    if (f0 > 900) return; f1 = Math.min(f1, 900);                   // no thin 900 Hz+ pot-clang partials
     if (!this.ok()) return; const t = this.ac.currentTime + at;
     const o = this.ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
     const g = this.ac.createGain(); this.env(g, t, a, peak, dur); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + a + 0.06);
@@ -297,11 +304,8 @@ const SFX = {
   chain(bite) { if (bite) { this.tone('square', 1700, 900, 0.05, 0.08); this.nz(3000, 2, 0.12, 0.08); } else { for (let i = 0; i < 4; i++) this.tone('triangle', 2600 + i * 310, 2400, 0.03, 0.05, 0.002, i * 0.035); } },
   fizzle() { this.tone('sine', 480, 220, 0.04, 0.1); },
   wind() { this.nz(900, 0.5, 0.22, 0.45); this.nz(2400, 0.9, 0.08, 0.3); this.tone('sine', 300, 700, 0.04, 0.3); },
-  // Tier 1 — punchy metallic clang + thud (no sub-bass)
-  clang() {
-    for (const [fq, pk, d] of [[612, 0.14, 0.34], [1031, 0.1, 0.28], [1597, 0.075, 0.22], [2411, 0.05, 0.16], [3307, 0.03, 0.1]]) this.tone('triangle', fq, fq * 0.985, pk, d, 0.002);
-    this.tone('sine', 170, 56, 0.42, 0.16); this.punch(1); this.nzS(5200, 3000, 3, 0.1, 0.05);
-  },
+  // Tier 1 — heavy smash: dark-iron anvil-and-slab thud (sub drop + low-mid iron body), never a bright clang
+  clang() { this.subWarm(125, 32, 0.75, 0.32); this.ironBody([160, 240, 330], 0.22, 0.12); this.punch(1); },
   // Tier 2 — 80 ms dead silence, then a distorted 150→24 Hz WaveShaper sub-bass drop + metallic ring
   crimsonMoon() {
     if (!this.ac || this.ac.state !== 'running') return;
@@ -331,6 +335,7 @@ const SFX = {
 Object.assign(SFX, {
   // oscillator layer: pitch glide, optional filter, optional detune (cents) and vibrato
   osc(type, f0, f1, peak, dur, o = {}) {
+    if (f0 > 900) return; f1 = Math.min(f1, 900);                   // CLEAN-AUDIO GUARD: no thin 900 Hz+ pot-clang partials (FM slices exempt)
     if (!this.ok()) return; const ac = this.ac, t = ac.currentTime + (o.at || 0), a = o.a || 0.003;
     const os = ac.createOscillator(); os.type = type; if (o.detune) os.detune.value = o.detune;
     if (o.glint) { os.frequency.setValueAtTime(f0 * o.glint, t); os.frequency.exponentialRampToValueAtTime(f0, t + 0.018); os.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur); }
@@ -342,6 +347,7 @@ Object.assign(SFX, {
   },
   // filtered-noise layer whose filter frequency sweeps f0 → f1 (air slices, whooshes, transients)
   nzS(f0, f1, q, peak, dur, type = 'bandpass', at = 0) {
+    if (type === 'highpass') return; const cap = type === 'lowpass' ? 900 : 1200; f0 = Math.min(f0, cap); f1 = Math.min(f1, cap); if (type === 'bandpass') q = Math.max(q, 2.5);
     if (!this.ok()) return; const ac = this.ac, t = ac.currentTime + at;
     const s = ac.createBufferSource(); s.buffer = this.noise;
     const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -351,34 +357,51 @@ Object.assign(SFX, {
     s.connect(f); f.connect(g); g.connect(this.master); s.start(t, R() * 0.5); s.stop(t + dur + 0.06);
   },
   // the impact punch under every melee hit: sine body 130 → 42 Hz in 75 ms + an 18 ms high-passed 1.8 kHz crack
+  // the impact punch under every melee hit: warm sine body 130 → 42 Hz + a damped triangle knock 210 → 70 Hz (no click)
   punch(w = 0.5) {
-    this.osc('sine', 130, 42, 0.32 + 0.4 * w, 0.075, { a: 0.002 });
-    this.osc('sine', 260, 84, 0.06 + 0.06 * w, 0.05, { a: 0.002 });
-    this.nzS(1800, 2400, 0.9, 0.16 + 0.22 * w, 0.018, 'highpass');
+    this.osc('sine', 130, 42, 0.32 + 0.4 * w, 0.08, { a: 0.002 });
+    this.osc('triangle', 210, 70, 0.08 + 0.08 * w, 0.06, { a: 0.002, filter: ['lowpass', 1200, 0.7] });
   },
+  // sub-bass drop through a subtle warm WaveShaper saturation (chest-punch weight)
+  subWarm(f0, f1, peak, dur, at = 0) {
+    if (!this.ok()) return; const ac = this.ac, t = ac.currentTime + at, o = ac.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const pre = ac.createGain(); pre.gain.value = 1.6; const ws = ac.createWaveShaper(); ws.curve = this.warmCurve; ws.oversample = '2x';
+    const g = ac.createGain(); this.env(g, t, 0.003, peak, dur); o.connect(pre); pre.connect(ws); ws.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.08);
+  },
+  // short FM transient: a clean steel bite with no noise (carrier fc, modulator fc·ratio, index in Hz)
+  fm(fc, ratio, index, peak, dur, at = 0) {
+    if (!this.ok()) return; const ac = this.ac, t = ac.currentTime + at, c = ac.createOscillator(), m = ac.createOscillator(), mg = ac.createGain();
+    c.type = 'sine'; m.type = 'sine'; c.frequency.value = fc; m.frequency.value = fc * ratio;
+    mg.gain.setValueAtTime(index, t); mg.gain.exponentialRampToValueAtTime(Math.max(1, index * 0.05), t + dur);
+    m.connect(mg); mg.connect(c.frequency); const g = ac.createGain(); this.env(g, t, 0.0015, peak, dur);
+    c.connect(g); g.connect(this.master); c.start(t); m.start(t); c.stop(t + dur + 0.05); m.stop(t + dur + 0.05);
+  },
+  // heavy dark-iron body: damped triangle partials, low-passed at 1.2 kHz, rapid ~110 ms decay
+  ironBody(freqs, peak, dur = 0.11, at = 0) { freqs.forEach((fq, i) => this.osc('triangle', fq, fq * 0.9, peak / (1 + i * 0.45), dur, { a: 0.0015, at, filter: ['lowpass', 1200, 0.8], detune: i ? 6 : 0 })); },
   bell(freqs, peak, dur, at = 0, gap = 0) { freqs.forEach((fq, i) => { this.osc('sine', fq, fq * 0.998, peak / (1 + i * 0.35), dur * (1 - i * 0.12), { a: 0.004, at: at + i * gap, vib: [5.5, fq * 0.0025] }); this.osc('sine', fq * 2.756, fq * 2.75, peak * 0.12, dur * 0.4, { a: 0.002, at: at + i * gap }); }); },
   steel(freqs, peak, dur, at = 0) { freqs.forEach((fq, i) => this.osc('sine', fq, fq * 1.012, peak / (1 + i * 0.5), dur, { a: 0.0015, at, glint: 0.93, detune: i ? 7 : 0 })); },
   // ---- generic effects, rebuilt as layered sounds ----
   hit(p) { this.punch(p); },
   swing(p = 0.5) { this.nzS(700, 2400, 3.5, 0.05 + 0.07 * p, 0.12); this.nzS(2600, 1400, 6, 0.025 + 0.02 * p, 0.09, 'bandpass', 0.02); },
   land() { this.osc('sine', 95, 45, 0.16, 0.07); this.nzS(1500, 900, 2.5, 0.035, 0.035); },
-  dash() { this.nzS(1100, 3200, 5, 0.07, 0.09); this.osc('sine', 180, 120, 0.05, 0.05); },
+  dash() { this.nzS(260, 720, 3, 0.07, 0.1); this.osc('sine', 200, 110, 0.06, 0.07); },          // low air-burst, no hiss
   jump() { this.osc('sine', 330, 560, 0.035, 0.08); this.osc('triangle', 495, 840, 0.015, 0.07, { detune: 6 }); this.nzS(900, 2200, 4, 0.03, 0.08); },
   airJump() { this.osc('sine', 520, 980, 0.04, 0.09); this.osc('sine', 780, 1470, 0.02, 0.08, { detune: -6 }); this.nzS(1400, 3400, 5, 0.04, 0.1); },
-  block() { this.punch(0.25); this.steel([1210, 1830, 2660], 0.05, 0.12); },
-  ledge() { this.bell([880, 1320], 0.03, 0.12); },
-  tele() { this.osc('sine', 1200, 300, 0.06, 0.2, { detune: 8 }); this.osc('triangle', 1800, 450, 0.03, 0.18, { detune: -8 }); this.nzS(4000, 900, 6, 0.06, 0.2); },
+  block() { this.punch(0.3); this.ironBody([220, 330], 0.06, 0.09); },
+  ledge() { this.osc('triangle', 520, 400, 0.035, 0.06, { filter: ['lowpass', 1200, 0.7] }); },
+  tele() { this.osc('sine', 760, 190, 0.07, 0.2, { detune: 8 }); this.osc('triangle', 520, 130, 0.04, 0.18, { detune: -8, filter: ['lowpass', 1200, 0.7] }); this.nzS(900, 300, 5, 0.05, 0.2); },
   fizzle() { this.osc('sine', 520, 260, 0.03, 0.1); this.osc('sine', 780, 390, 0.015, 0.09, { detune: 5 }); },
-  ui() { this.bell([740, 1110], 0.025, 0.08); },
-  beep(hi) { const b = hi ? 988 : 659; this.osc('triangle', b, b, hi ? 0.05 : 0.04, hi ? 0.3 : 0.12, { a: 0.005, filter: ['lowpass', 2600, 0.7] }); this.osc('sine', b * 1.5, b * 1.5, 0.025, hi ? 0.28 : 0.1, { a: 0.005 }); if (hi) this.punch(0.3); },
-  spark() { this.bell([2093, 3136], 0.035, 0.12); this.nzS(3000, 6000, 6, 0.04, 0.06); },
-  parry() { this.punch(0.4); this.bell([1568, 2349, 3136], 0.06, 0.32); this.nzS(5000, 2500, 6, 0.05, 0.12); },
-  dashSlide() { this.nzS(1100, 3200, 5, 0.07, 0.09); },
+  ui() { this.osc('triangle', 660, 700, 0.03, 0.06, { filter: ['lowpass', 1800, 0.7] }); },
+  beep(hi) { const b = hi ? 784 : 523; this.osc('triangle', b, b, hi ? 0.05 : 0.04, hi ? 0.3 : 0.12, { a: 0.005, filter: ['lowpass', 2600, 0.7] }); this.osc('sine', b * 1.5, b * 1.5, 0.025, hi ? 0.28 : 0.1, { a: 0.005 }); if (hi) this.punch(0.3); },
+  spark() { this.osc('sine', 340, 120, 0.06, 0.12); this.nzS(260, 900, 3, 0.05, 0.12); },           // chase-dodge: a low air burst
+  parry() { this.punch(0.5); this.osc('triangle', 660, 520, 0.07, 0.28, { filter: ['lowpass', 1600, 0.7] }); this.osc('sine', 440, 430, 0.06, 0.32); },
+  dashSlide() { this.nzS(260, 720, 3, 0.07, 0.1); },
   wind() { this.nzS(600, 1800, 3, 0.12, 0.42); this.nzS(1800, 900, 5, 0.06, 0.3, 'bandpass', 0.05); this.osc('sine', 300, 700, 0.03, 0.3); },
   beam() { this.osc('sawtooth', 300, 1400, 0.07, 0.18, { filter: ['lowpass', 2400, 1] }); this.osc('sine', 660, 990, 0.04, 0.2, { detune: 6 }); this.nzS(5000, 2500, 6, 0.06, 0.18); },
   windup() { this.osc('sawtooth', 90, 420, 0.07, 0.32, { a: 0.02, filter: ['lowpass', 900, 2] }); this.osc('sine', 60, 110, 0.12, 0.32, { a: 0.02 }); },
   subThump() { this.osc('sine', 80, 32, 0.55, 0.12, { a: 0.002 }); this.nzS(2000, 2600, 0.9, 0.12, 0.015, 'highpass'); },
-  shatter() { this.punch(1); this.steel([1400, 2100, 3150], 0.07, 0.4); this.nzS(6000, 2000, 3, 0.18, 0.4); },
+  shatter() { this.punch(1); this.subWarm(110, 32, 0.6, 0.35); this.ironBody([180, 270, 360], 0.12, 0.2); this.nzS(900, 300, 3, 0.1, 0.35); },
   burst() { this.osc('sawtooth', 180, 960, 0.12, 0.25, { filter: ['lowpass', 2400, 1.5] }); this.osc('sine', 90, 480, 0.12, 0.25); this.nzS(800, 3200, 3, 0.14, 0.3); },
   ko() { this.subBass(); this.punch(1); this.osc('sawtooth', 320, 40, 0.1, 0.75, { filter: ['lowpass', 900, 1] }); this.nzS(900, 200, 2, 0.22, 0.6); },
   koLite() { this.punch(0.8); this.osc('triangle', 900, 300, 0.04, 0.4, { filter: ['lowpass', 2000, 1] }); this.nzS(800, 250, 2, 0.16, 0.45); },
@@ -386,22 +409,34 @@ Object.assign(SFX, {
 });
 // ---- per-character signature designs ----
 const SND = {
-  ninjaShing(p) { SFX.steel([2150, 3240], 0.06 + 0.03 * p, 0.16); SFX.nzS(1400, 2600, 8, 0.05 + 0.05 * p, 0.12); },
-  rendCleave(p) { SFX.osc('sawtooth', 280, 95, 0.12 + 0.08 * p, 0.22, { filter: ['lowpass', 600, 1.2] }); SFX.osc('sawtooth', 282, 96, 0.06, 0.2, { filter: ['lowpass', 600, 1.2], detune: 12 }); SFX.nzS(500, 260, 3, 0.04 + 0.03 * p, 0.2); },
-  rendSlam(w) { SFX.osc('sine', 95, 30, 0.35 + 0.25 * w, 0.22, { a: 0.002 }); SFX.steel([392, 933, 1489], 0.05 + 0.04 * w, 0.24); },
-  chainClink() { [2794, 3729, 4699, 3322].forEach((fq, i) => SFX.osc('sine', fq, fq * 0.99, 0.035, 0.06, { a: 0.001, at: i * 0.032, detune: (i % 2) * 9 })); SFX.nzS(5000, 7000, 6, 0.03, 0.14); },
-  bowSnap(p) { SFX.osc('sawtooth', 520, 190, 0.08 + 0.04 * p, 0.09, { a: 0.0015, filter: ['lowpass', 2200, 1.5] }); SFX.osc('triangle', 260, 95, 0.05, 0.08, { a: 0.0015 }); SFX.nzS(2400, 1600, 6, 0.03, 0.06); },
-  arrowZip() { SFX.nzS(2200, 1100, 6, 0.09, 0.22); SFX.osc('sine', 1800, 1100, 0.02, 0.2); },
-  goldChime() { SFX.bell([523.25, 1046.5, 1569.75, 2093], 0.04, 0.55, 0, 0.02); },
-  whipCrack(p) { SFX.nzS(3000, 6000, 1.4, 0.12 + 0.06 * p, 0.012, 'highpass'); SFX.nzS(1200, 2600, 5, 0.04, 0.06, 'bandpass', 0.01); },
-  palmThud(w) { SFX.osc('sine', 115, 36, 0.4 + 0.25 * w, 0.14, { a: 0.002 }); },
-  eyeLaser() {
-    for (const fq of [660, 990]) { SFX.osc('sine', fq * 0.94, fq * 1.02, 0.045, 0.3, { a: 0.01, vib: [6, fq * 0.012], detune: -6 }); SFX.osc('triangle', fq * 0.94, fq * 1.02, 0.02, 0.3, { a: 0.01, vib: [6.6, fq * 0.012], detune: 6 }); }
-    SFX.osc('sawtooth', 600, 2400, 0.05, 0.08, { filter: ['lowpass', 3000, 1] }); SFX.nzS(6000, 3000, 6, 0.04, 0.12);
+  // REND — massive low-end iron: the swing is air pressure (triangle/sine 210 → 55 Hz over 180 ms + a warm 180–480 Hz Q3 wind
+  // sweep), the hit an anvil-and-slab thud (125 → 32 Hz saturated sub drop + 160/240/330 Hz damped iron partials, LP 1.2 kHz)
+  rendCleave(p) {
+    SFX.osc('triangle', 210, 55, 0.16 + 0.08 * p, 0.18, { a: 0.006, filter: ['lowpass', 700, 0.8] });
+    SFX.osc('sine', 212, 56, 0.12 + 0.06 * p, 0.18, { a: 0.006, detune: 9 });
+    SFX.nzS(180, 480, 3, 0.07 + 0.05 * p, 0.2);
   },
-  lancePierce(p) { SFX.steel([1850, 2775], 0.05 + 0.03 * p, 0.18); SFX.osc('sine', 1850, 900, 0.035, 0.16); },
-  poleWhoosh(p) { SFX.nzS(340, 140, 3, 0.09 + 0.06 * p, 0.22); SFX.osc('triangle', 340, 140, 0.03, 0.2, { filter: ['lowpass', 800, 1] }); },
-  recallBell() { SFX.bell([880, 1320, 1760], 0.05, 0.9, 0, 0.03); }
+  rendSlam(w) { SFX.subWarm(125, 32, 0.5 + 0.35 * w, 0.24 + 0.08 * w); SFX.ironBody([160, 240, 330], 0.14 + 0.1 * w, 0.11); },
+  // NINJA — razor-fast katana wind-whip (sine 520 → 160 Hz) + a tight steel slice (640 + 960 Hz, 55 ms FM transient)
+  ninjaWhip(p) { SFX.osc('sine', 520, 160, 0.07 + 0.05 * p, 0.1, { a: 0.003 }); SFX.nzS(520, 220, 4, 0.04 + 0.03 * p, 0.1); },
+  ninjaShing(p) { SFX.fm(640, 1.5, 260, 0.05 + 0.03 * p, 0.055); SFX.fm(960, 1.5, 300, 0.035 + 0.02 * p, 0.055); },
+  // SARISSAE — clean aerodynamic spear whoosh (380 → 120 Hz) + solid lance thud (135 → 40 Hz sub + a 420 Hz steel bite)
+  poleWhoosh(p) { SFX.osc('triangle', 380, 120, 0.07 + 0.05 * p, 0.16, { filter: ['lowpass', 900, 0.8] }); SFX.nzS(380, 140, 3, 0.06 + 0.05 * p, 0.18); },
+  lancePierce(w) { SFX.subWarm(135, 40, 0.38 + 0.25 * w, 0.18); SFX.fm(420, 1.41, 180, 0.06 + 0.03 * w, 0.06); },
+  // KNOCKT — taut bowstring snap (triangle pluck 280 → 140 Hz) + crisp impact thump
+  bowSnap(p) { SFX.osc('triangle', 280, 140, 0.1 + 0.05 * p, 0.09, { a: 0.0015, filter: ['lowpass', 1400, 1.2] }); SFX.osc('sine', 140, 90, 0.05, 0.08, { a: 0.0015 }); },
+  bowThump(w) { SFX.osc('sine', 150, 48, 0.32 + 0.2 * w, 0.1, { a: 0.002 }); SFX.osc('triangle', 230, 90, 0.07, 0.06, { filter: ['lowpass', 1200, 0.7] }); },
+  // EUREKA — snappy martial air-crack (320 → 95 Hz) + deep palm/kick thud (145 → 38 Hz) + a subtle crystalline 580 Hz shimmer
+  whipCrack(p) { SFX.osc('triangle', 320, 95, 0.09 + 0.05 * p, 0.07, { a: 0.0015, filter: ['lowpass', 1200, 0.8] }); SFX.nzS(320, 120, 4, 0.04 + 0.03 * p, 0.07); },
+  palmThud(w) { SFX.subWarm(145, 38, 0.4 + 0.25 * w, 0.15); SFX.osc('sine', 580, 575, 0.03 + 0.02 * w, 0.22, { a: 0.004, vib: [6, 3] }); },
+  chainClink() { [620, 760, 700, 840].forEach((fq, i) => SFX.osc('triangle', fq, fq * 0.96, 0.03, 0.05, { a: 0.001, at: i * 0.032, filter: ['lowpass', 1400, 0.8] })); },
+  arrowZip() { SFX.nzS(900, 400, 5, 0.07, 0.2); SFX.osc('sine', 700, 380, 0.025, 0.18); },
+  goldChime() { SFX.bell([392, 523.25, 659.25, 784], 0.04, 0.5, 0, 0.02); },
+  eyeLaser() {
+    for (const fq of [580, 870]) { SFX.osc('sine', fq * 0.94, fq * 1.02, 0.045, 0.3, { a: 0.01, vib: [6, fq * 0.012], detune: -6 }); SFX.osc('triangle', fq * 0.94, fq * 1.02, 0.02, 0.3, { a: 0.01, vib: [6.6, fq * 0.012], detune: 6, filter: ['lowpass', 1400, 0.7] }); }
+    SFX.osc('sawtooth', 220, 600, 0.04, 0.1, { filter: ['lowpass', 1200, 1] });
+  },
+  recallBell() { SFX.bell([440, 660, 880], 0.05, 0.8, 0, 0.03); }
 };
 // =====================================================================
 //  SIGNATURE KITS — per-character procedural Web Audio + pooled particles
@@ -419,31 +454,31 @@ const shatterFX = (x, y, n) => {           // dark-red ground-shatter chunks + d
 const KIT = {
   REND: {        // heavy greatsword: low-mid iron cleave, sub-bass slam, crimson embers
     swing(p) { SND.rendCleave(p); },
-    hit(w) { SND.rendSlam(w); },
+    hit(w) { SND.rendSlam(w); },                      // + the shared warm punch under it
     fx(x, y, lx, ly, n) { embersFX(x, y, 4 + n, lx); },
     trail(f, t) { embersFX(t[0], t[1], 2); }
   },
   KNOCKT: {      // bow-blade: elastic string snap, arrow zips, warm gold chimes + feathers
     swing(p) { SND.bowSnap(p); },
-    hit(w) { SND.bowSnap(0.3 + w * 0.5); SFX.bell([1046.5], 0.025, 0.2); },
+    hit(w) { SND.bowThump(w); },
     fx(x, y, lx, ly, n) { featherFX(x, y, 2 + (n >> 1)); sparkFX(x, y, 3 + n, '#ffe27a', 420, 10, lx, ly, 1.4); },
     trail(f, t) { if (R() < 0.6) featherFX(t[0], t[1], 1); }
   },
   EUREKA: {      // martial artist: whip-crack transients, sub palm/kick thuds, cyan aura
     swing(p) { SND.whipCrack(p); },
-    hit(w) { SND.palmThud(w); SND.whipCrack(0.5); },
+    hit(w) { SND.palmThud(w); },
     fx(x, y, lx, ly, n) { ringFX(x, y, 4, 40 + n * 2, '#7ff6ff', 3, 12); sparkFX(x, y, 3 + n, '#8ff8ff', 380, 10, lx, ly, 1.4); twinkleFX(x, y, 3, ['#8ff8ff', '#e8ffff']); },
     trail(f, t) { P({ type: 'flame', x: t[0], y: t[1], vx: (R() - .5) * 30, vy: -20, size: 6, col: '#7ff6ff', life: 10, add: true, drag: 0.9 }); }
   },
   NINJA: {       // katana: detuned steel shings + high-Q air slices, violet petals + shadow smoke
-    swing(p) { SND.ninjaShing(p); },
-    hit(w) { SFX.steel([2150, 3240], 0.04 + 0.03 * w, 0.12); SFX.nzS(2600, 1400, 8, 0.05, 0.06); },
+    swing(p) { SND.ninjaWhip(p); },
+    hit(w) { SND.ninjaShing(0.4 + w * 0.6); },
     fx(x, y, lx, ly, n) { petalFX(x, y, 3 + (n >> 1)); sparkFX(x, y, 3 + n, '#eef2ff', 460, 12, lx, ly, 1.2); },
     trail(f, t) { if (R() < 0.5) petalFX(t[0], t[1], 1); }
   },
   SARISSAE: {    // spear: polearm whooshes, steel lance pierce, bell recall; heavy thuds unarmed
-    swing(p, f) { if (f.spearHeld) SND.poleWhoosh(p); else { SFX.nzS(600, 1500, 3, 0.07 + 0.05 * p, 0.09); SFX.osc('sine', 200, 110, 0.05, 0.06); } },
-    hit(w, f) { if (f.spearHeld) SND.lancePierce(w); else SFX.osc('sine', 140, 50, 0.3 + 0.2 * w, 0.12, { a: 0.002 }); },
+    swing(p, f) { if (f.spearHeld) SND.poleWhoosh(p); else SND.whipCrack(p * 0.8); },
+    hit(w, f) { if (f.spearHeld) SND.lancePierce(w); else SFX.subWarm(135, 40, 0.34 + 0.2 * w, 0.14); },
     fx(x, y, lx, ly, n) { twinkleFX(x, y, 3 + (n >> 1)); sparkFX(x, y, 2 + n, '#bfe0ff', 400, 10, lx, ly, 1.4); },
     trail(f, t) { if (R() < 0.6) twinkleFX(t[0], t[1], 1); }
   }
@@ -465,9 +500,9 @@ function charHit(att, dmg, px, py, lx, ly, sound) {
 SFX.chainRattle = () => SND.chainClink();
 SFX.arrowWhistle = () => SND.arrowZip();
 SFX.wingFlutter = () => { SND.goldChime(); SFX.nzS(800, 2000, 4, 0.05, 0.16); SFX.nzS(900, 2200, 4, 0.04, 0.14, 'bandpass', 0.09); };
-SFX.bombCrackle = () => { for (let i = 0; i < 9; i++) SFX.nzS(2500 + R() * 3000, 4000 + R() * 2000, 5, 0.07, 0.02, 'bandpass', 0.04 + i * 0.03 * (0.5 + R())); };
+SFX.bombCrackle = () => { for (let i = 0; i < 6; i++) SFX.osc('sine', 170 + R() * 60, 60, 0.08, 0.05, { at: 0.04 + i * 0.045 * (0.5 + R()) }); };   // low fuse pops, not static
 SFX.eyeLaser = () => SND.eyeLaser();
-SFX.kunaiZip = () => { SFX.steel([3400], 0.03, 0.07); SFX.nzS(2200, 4200, 8, 0.05, 0.07); };
+SFX.kunaiZip = () => { SFX.fm(640, 1.5, 200, 0.03, 0.05); SFX.nzS(700, 380, 5, 0.04, 0.08); };
 SFX.recallChime = () => SND.recallBell();
 
 // =====================================================================
@@ -553,12 +588,12 @@ const CHARS = {
   REND: { name: 'REND', title: 'Crimson Greatsword', scale: 1.1, weight: 118, grav: 2750, fall: 780, airAccel: 1900, airMax: 320, airJump: -720,
     col: { main: '#323748', dark: '#1b1d28', trim: '#8a90a8', skin: '#d8b49a', accent: '#c3122f', glow: '#ff3550', hair: '#121218', eye: '#ff4a5c' },
     alt: { main: '#4a3a2a', dark: '#2a2018', trim: '#c9a75a', skin: '#d8b49a', accent: '#e0b22e', glow: '#ffd24a', hair: '#121218', eye: '#ffd24a' },
-    weapon: 'greatsword', set: 'W', reach: 1.3, dmg: 1.2, spd: 1.12, wlen: 100, torsoW: 1.25,
+    weapon: 'greatsword', set: 'W', reach: 1.3, dmg: 1.2, spd: 1.12, wlen: 114, torsoW: 1.25,
     stance: { lean: 4, crouch: .2, fa1: 20, fa2: 55, ba1: 30, ba2: 45, fl1: 26, fl2: -26, bl1: -24, bl2: -10, wpn: -15, rot: 0 } },
   KNOCKT: { name: 'KNOCKT', title: 'Golden-Winged Archer', scale: 0.98, weight: 86, grav: 2450, fall: 640, airAccel: 2300, airMax: 380, airJump: -760,
     col: { main: '#2f5e49', dark: '#1a3529', trim: '#d3a94e', skin: '#e2c2a4', accent: '#f2c14e', glow: '#ffd76a', hair: '#3a2a1a', eye: '#ffe48a' },
     alt: { main: '#5a2f4e', dark: '#341a2c', trim: '#d3a94e', skin: '#e2c2a4', accent: '#ff9ad5', glow: '#ffc4ec', hair: '#3a2a1a', eye: '#ffd0f0' },
-    weapon: 'bow', set: 'W', reach: 1.0, dmg: 0.95, spd: 0.95, wlen: 34, torsoW: 0.95,
+    weapon: 'bow', set: 'W', reach: 1.0, dmg: 0.95, spd: 0.95, wlen: 40, torsoW: 0.95,
     stance: { lean: 3, crouch: .08, fa1: 25, fa2: 60, ba1: -25, ba2: 35, fl1: 16, fl2: -18, bl1: -12, bl2: -12, wpn: 95, rot: 0 } },
   EUREKA: { name: 'EUREKA', title: 'Seer of the Cyan Eye', scale: 0.96, weight: 94, grav: 2600, fall: 700, airAccel: 2200, airMax: 370, airJump: -760,
     col: { main: '#e9eef5', dark: '#a2b2c8', trim: '#22c7d8', skin: '#f0d2bd', accent: '#1fd6e6', glow: '#6ff6ff', hair: '#e85d8a', eye: '#2ee8ff' },
@@ -568,12 +603,12 @@ const CHARS = {
   NINJA: { name: 'NINJA', title: 'Violet Moon Shadow', scale: 0.97, weight: 90, grav: 2900, fall: 860, airAccel: 2400, airMax: 390, airJump: -780,
     col: { main: '#24213a', dark: '#100f1a', trim: '#6c4aa6', skin: '#c9a58d', accent: '#d61f45', glow: '#b45cff', hair: '#0e0d16', eye: '#ff3366', scarf: '#8a3cff' },
     alt: { main: '#d9dbe6', dark: '#9a9db0', trim: '#4a6cff', skin: '#c9a58d', accent: '#2a5bff', glow: '#7fb0ff', hair: '#0e0d16', eye: '#2a5bff', scarf: '#5b7bff' },
-    weapon: 'katana', set: 'W', reach: 0.85, dmg: 0.88, spd: 0.8, wlen: 52, torsoW: 0.92,
+    weapon: 'katana', set: 'W', reach: 0.85, dmg: 0.88, spd: 0.8, wlen: 62, torsoW: 0.92,
     stance: { lean: 22, crouch: .38, fa1: 55, fa2: 55, ba1: -40, ba2: 70, fl1: 30, fl2: -30, bl1: -20, bl2: -15, wpn: -25, rot: 0 } },
   SARISSAE: { name: 'SARISSAE', title: 'Sapphire Spear Fighter', scale: 1.02, weight: 100, grav: 2650, fall: 740, airAccel: 2050, airMax: 350, airJump: -740,
     col: { main: '#2f58a8', dark: '#1b3266', trim: '#e6ebf5', skin: '#e2bc98', accent: '#7fc8ff', glow: '#bfe4ff', hair: '#2a1c14', eye: '#1a1a24' },
     alt: { main: '#8a2f3c', dark: '#4e1a22', trim: '#f0d9a8', skin: '#e2bc98', accent: '#ff9a6a', glow: '#ffc2a8', hair: '#a8542a', eye: '#1a1a24' },
-    weapon: 'spear', set: 'W', reach: 1.5, dmg: 1.0, spd: 1.04, wlen: 118, torsoW: 1.0,
+    weapon: 'spear', set: 'W', reach: 1.5, dmg: 1.0, spd: 1.04, wlen: 130, torsoW: 1.0,
     stance: { lean: 5, crouch: .14, fa1: 40, fa2: 55, ba1: -15, ba2: 50, fl1: 22, fl2: -22, bl1: -18, bl2: -12, wpn: 25, rot: 0 } },
 };
 const ROSTER = ['REND', 'KNOCKT', 'EUREKA', 'NINJA', 'SARISSAE'];
@@ -1063,8 +1098,21 @@ function lockForm(out, o) {
   } else if (tr === 'ff' || tr === 'bf') {
     const sd = tr === 'bf' ? 'b' : 'f';
     for (const p of act) p[sd + 'l2'] = 0;
+    if (pv(strike, sd + 'l1') * (sd === 'f' ? 1 : -1) > 60) for (const p of act) p.lean = clamp(pv(p, 'lean'), -30, -10);   // kick fully extended: torso counter-leans
     coil[sd + 'l2'] = Math.min(pv(coil, sd + 'l2'), -105);
     if (o.set === 'M') for (const p of [coil, ...act]) { guard(p, 'f'); guard(p, 'b'); }
+  }
+  // FULL 210–240° UNRESTRICTED FOLLOW-THROUGH: a swing never stops in front of the chest — the blade carries ~225° from the
+  // coil, past the target, into an open extended finish (high over the far shoulder, or low behind the rear hip). Thrusts and
+  // floor skims (little arc between coil and strike) keep their straight line.
+  if (tr === 'w') {
+    const aw = p => pv(p, 'fa1') + pv(p, 'fa2') + pv(p, 'wpn'), c0 = aw(coil), d = aw(strike) - c0;
+    if (Math.abs(d) >= 40 && o.key !== 'dj') {   // Down J floor-skims stay low
+      const dir = Math.sign(d), byFr = fr => out.find(e => Math.abs(e[0] - fr) < 1e-6), ARC = 225;
+      const set = (e, arc) => { if (!e) return; const p = e[1], now = aw(p); if (Math.abs(now - c0) < arc) p.fa1 = pv(p, 'fa1') + (c0 + dir * arc - now); };
+      set(byFr(o.A0 + 1), 175); set(byFr(o.A1), ARC); { const h = byFr(o.HOLD), fin = byFr(o.A1); if (h && fin) { const k = aw(fin[1]) - aw(h[1]); h[1].fa1 = pv(h[1], 'fa1') + k - dir * (o.settle || 0) * 0.6; } }
+    }
+    if (o.fk === 'NINJA') for (const [fr, p] of out) if (fr >= o.A1 && fr <= o.HOLD) { p.ba1 = -52; p.ba2 = 0; }   // twin blades finish crossed wide in an X-stance
   }
   kineticTwist(out, o);                                      // every swing — grounded and aerial — turns the whole spine
   if (o.air || o.kick || o.key === 'uj') return;
@@ -1093,7 +1141,7 @@ function afqmStages(kf, base, air, tp = J_TIME.def, info = {}) {
   out.push([JN_A0 + 1, thru, 'expo'], [JN_A1, finish, 'expo'], [JS_HOLD, hold, 'io'], [JN_T, end, 'spring']);
   // pelvis leads the chest: hips coil with the wind-up and snap ahead of the shoulders; kicks keep the hips square
   const kick = pv(strike, 'fl1') > 75 || pv(strike, 'bl1') < -75 || Math.abs(pv(strike, 'rot')) > 20 || info.trail === 'ff' || info.trail === 'bf';
-  if (info.trail) lockForm(out, Object.assign({ A0: JN_A0, HOLD: JS_HOLD, T: JN_T, air, kick }, info));
+  if (info.trail) lockForm(out, Object.assign({ A0: JN_A0, A1: JN_A1, HOLD: JS_HOLD, T: JN_T, settle: tp.settle || 0, air, kick }, info));
   // zero leg waddling (every fighter): grounded swings plant ONE stance — the strike's legs — from the coil through the hold;
   // only the knee depth (crouch) changes, so the feet never shuffle between keys. Kicks keep their authored leg motion.
   if (!kick && !air) { const lg = {}; for (const k of ['fl1', 'fl2', 'bl1', 'bl2']) lg[k] = pv(strike, k); for (let i = 1; i < out.length - 1; i++) Object.assign(out[i][1], lg); }
@@ -1123,7 +1171,7 @@ function buildJ(f, key, e) {
   const step = air ? {} : J_STEP[key] || { lunge: e.lunge || 0 };
   return { key, name: e.name, jStrike: true, t: tp.T, iasa: tp.IASA, jS: tp.S, jA0: tp.A0, jA1: tp.A1, kin: tp.kin, spline: !!tp.kin, chain: null, chainF: 0, lunge: step.lunge || 0, slide: step.slide || 0, lift: e.hop ? 0 : step.lift || 0, air, landLag: e.landLag || 6, smash: false, charge: 0, set, special: false,
     hb, kf: afqmStages(e.kf.map(([fr, p]) => [jRemap(fr, tp), Object.assign({}, base, p || {})]), base, air, tp,
-      { key, set, trail: e.trail || (set === 'W' ? 'w' : 'ff'), two: set === 'W' && (f.key === 'REND' || f.key === 'SARISSAE' || f.key === 'KNOCKT') && moveProfile(f).jid === f.key }), trailSrc: e.trail || (set === 'W' ? 'w' : 'ff'), trail2: e.trail2 || null, trailFrom: e.trailFrom ? Math.round(jRemap(e.trailFrom, tp)) : 0, ribbon: e.ribbon || null, sfxF: tp.S,
+      { key, set, fk: f.key, trail: e.trail || (set === 'W' ? 'w' : 'ff'), two: set === 'W' && (f.key === 'REND' || f.key === 'SARISSAE' || f.key === 'KNOCKT') && moveProfile(f).jid === f.key }), trailSrc: e.trail || (set === 'W' ? 'w' : 'ff'), trail2: e.trail2 || null, trailFrom: e.trailFrom ? Math.round(jRemap(e.trailFrom, tp)) : 0, ribbon: e.ribbon || null, sfxF: tp.S,
     noFric: e.noFric || 0, noDrift: false, hop: e.hop || 0, dive: e.dive || null, bounce: e.bounce || 0, push: e.push || null, wind: !!e.wind, glow: !!e.glow, palm: !!e.palm, vortex: !!e.vortex, speed: e.speed || null, thrust: !!e.thrust };
 }
 
@@ -1211,7 +1259,7 @@ class Fighter {
     this.col = this.ch.col;
     this.inp = makeInput(); this.ai = cpu ? new AI(this, level) : null;
     this.stocks = 3; this.damage = 0; this.burstAvail = true; this.kos = 0; this.falls = 0; this.dealt = 0; this.team = slot % 2; this.stale = []; this.shieldHP = 100;
-    this.hw = 17 * this.ch.scale; this.h = 74 * this.ch.scale;
+    this.hw = 17 * this.ch.scale; this.h = 80 * this.ch.scale;   // hurtbox matches the taller, longer-legged silhouette
     this.pose = Object.assign({}, PDEF, this.ch.stance); this.tgt = Object.assign({}, PDEF, this.ch.stance);
     this.ghosts = []; this.cache = {}; this.hitList = new Set();
     this.trailCol = key === 'NINJA' ? '#eceaff' : this.ch.col.glow;   // silver katana trails
@@ -1222,11 +1270,12 @@ class Fighter {
   makeChains() {
     const s = this.ch.scale; this.chains = [];
     switch (this.key) {
-      case 'REND': this.chains.push(new Chain(9, 8.5 * s, 4.5 * s, 11 * s, 'accent', 700, 0.9)); break;
-      case 'KNOCKT': this.chains.push(new Chain(5, 7 * s, 6 * s, 2.5 * s, 'main', 800), new Chain(4, 6 * s, 3.2 * s, 1 * s, 'main', 500)); break;
-      case 'EUREKA': this.chains.push(new Chain(7, 7 * s, 2.6 * s, 1.1 * s, 'accent', 600, 0.88), new Chain(7, 7 * s, 2.6 * s, 1.1 * s, 'accent', 600, 0.88)); break;
-      case 'NINJA': this.chains.push(new Chain(12, 8 * s, 2.3 * s, 0.7 * s, 'scarf', 450, 0.9), new Chain(9, 8 * s, 1.9 * s, 0.6 * s, 'scarf', 450, 0.9)); break;   // slim tapered scarf tails
-      case 'SARISSAE': this.chains.push(new Chain(8, 6.5 * s, 5 * s, 1.4 * s, 'hair', 1000, 0.88)); break;
+      // long flowing ribbons (~25% longer than before) so capes, scarves and hair trace the full follow-through arc
+      case 'REND': this.chains.push(new Chain(10, 9.5 * s, 4.5 * s, 11 * s, 'accent', 700, 0.9)); break;
+      case 'KNOCKT': this.chains.push(new Chain(6, 7.5 * s, 6 * s, 2.5 * s, 'main', 800), new Chain(5, 6.5 * s, 3.2 * s, 1 * s, 'main', 500)); break;
+      case 'EUREKA': this.chains.push(new Chain(8, 8 * s, 2.6 * s, 1.1 * s, 'accent', 600, 0.88), new Chain(8, 8 * s, 2.6 * s, 1.1 * s, 'accent', 600, 0.88)); break;
+      case 'NINJA': this.chains.push(new Chain(14, 8.8 * s, 2.3 * s, 0.6 * s, 'scarf', 450, 0.9), new Chain(11, 8.6 * s, 1.9 * s, 0.5 * s, 'scarf', 450, 0.9)); break;   // slim tapered scarf tails
+      case 'SARISSAE': this.chains.push(new Chain(10, 7.5 * s, 5 * s, 1.2 * s, 'hair', 1000, 0.88)); break;
     }
   }
   spawnAt(x, y) {
@@ -3051,7 +3100,8 @@ function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
   // Local frame: x = forward, y = down, z = toward the camera (px). The renderer mirrors x by facing.
   const c = clamp(pose.crouch + f.squash * 0.55, -0.2, 1);
   const fl1 = pose.fl1 + c * 42, fl2 = pose.fl2 - c * 88, bl1 = pose.bl1 + c * 30, bl2 = pose.bl2 - c * 82;
-  const T = 20.5, Sh = 20.5, TO = 25, UA = 14.5, FA = 13.5, NK = 5, HR = 7.6, SW = 8.8, HW = 6.2;
+  // sleek athletic anime proportions: long tapered legs (room for wide, low sprinter lunges), longer arms, a narrow waist pivot
+  const T = 23.5, Sh = 24.5, TO = 26, UA = 15.5, FA = 15, NK = 5.2, HR = 7.2, SW = 8.2, HW = 5.4;
   const tw = clamp(pv(pose, 'twist'), -1.8, 1.8), yaw = pv(pose, 'yaw') * D2R;
   const hy = yaw - tw * 0.35 + clamp(pv(pose, 'hip'), -1.6, 1.6) * 0.9, sy = yaw + tw * 0.9;   // pelvis (own joint) vs. shoulder yaw
   const Ry = (a, v) => { const C = Math.cos(a), S = Math.sin(a); return [v[0] * C - v[2] * S, v[1], v[0] * S + v[2] * C]; };
