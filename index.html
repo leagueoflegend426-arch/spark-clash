@@ -1607,6 +1607,8 @@ function doAttack(f) {
 // Z → chase-dodge (updateFighter), Space → jump-cancel into any aerial
 function jHitCancel(f) {
   const inp = f.inp;
+  // Light → Heavy confirm: L pressed while a light is connecting cancels straight into a fast 7-frame heavy
+  if (inp.p.smash > 0 && f.heavyCD <= 0) { take(inp, 'smash'); doSmash(f, true); return true; }
   if (inp.p.atk > 0) {
     if (canAdvanceString(f)) { if (f.moveF < f.hitF + STAGE_GAP) return false;   // J buffered: the strike reads, then the next stage fires
       take(inp, 'atk'); doAttack(f); return true; }
@@ -1678,25 +1680,27 @@ function jStrikeFrame(f, m) {
   }
   if (m.glow && F >= m.jA0 && F <= m.jA1) P({ type: 'flame', x: f.J.fFoot[0], y: f.J.fFoot[1], vx: (R() - .5) * 40, vy: -20, size: 9, col: f.col.glow, life: 12, add: true, drag: 0.9 });
 }
-function doSmash(f) {
+function doSmash(f, confirm) {
   if (f.heavyCD > 0) { f.inp.p.smash = 0; return; }      // heavy on cooldown: L ignored (bar under the fighter)
   f.finLock = 0;      // L: directional high-finesse signature finisher (Forward / Up / Down)
   const inp = f.inp, dx = dirX(inp); let d = 'fwd';
   if (inp.up) d = 'up'; else if (inp.down) d = 'down'; else if (dx) f.facing = dx;
-  const hm = heavyTune(f, SIGS[f.key][d](f)); startMove(f, hm);
+  const hm = heavyTune(f, SIGS[f.key][d](f), confirm); startMove(f, hm);
+  if (confirm) { const s = f.ch.scale; P({ type: 'star4', x: f.x, y: f.y - f.h * 0.6, size: 40, col: f.col.glow, life: 8, ang: 0.785 }); textFX(f.x, f.y - f.h - 40, 'CONFIRM!', f.col.glow); SFX.windup(); }
   f.heavyCD = f.heavyCDMax = hm.iasa + HEAVY_CD;          // next heavy only ~0.6 s after this one fully recovers, hit or miss
 }
 // Heavy L = high-risk K.O. finisher: every heavy gets a readable 13–16 frame wind-up (fast ones are time-stretched,
 // keeping every keyframe, hitbox and scripted event in order), 26–32 frames of whiff end-lag, and on a hit it recovers
 // 14 frames after its last active frame (no instant hit-confirm cancel any more)
 const HEAVY_SCRIPTED_END = { iaido: 28, volley: 18 };
-const HEAVY_CD = 36;
+const HEAVY_CD = 36, HEAVY_CONFIRM_START = 7, LIGHT_CD_REFUND = 20;
 const HEAVY_START = 14, HEAVY_WHIFF_MIN = 26, HEAVY_WHIFF_MAX = 32, HEAVY_HITREC = 14;
-function heavyTune(f, m) {
+function heavyTune(f, m, confirm) {
   const act = m.hb.filter(h => h.dmg > 0);
   const a0 = act.length ? Math.min(...act.map(h => h.f0)) : (m.sig || 10);
   const a1 = Math.max(act.length ? Math.max(...act.map(h => h.f1)) : a0 + 5, HEAVY_SCRIPTED_END[m.key] || 0);   // scripted blows (iaido) count as active
-  const T0 = a0 < 13 ? HEAVY_START : a0 > 16 ? 16 : a0, d = T0 - a0;   // wind-up lands in 13–16
+  const T0 = confirm ? HEAVY_CONFIRM_START : a0 < 13 ? HEAVY_START : a0 > 16 ? 16 : a0, d = T0 - a0;   // raw wind-up 13–16 · confirmed out of a light: 7
+  if (confirm) m.charge = 0;                            // a confirm is a true combo: no charge hold
   const rm = fr => fr <= a0 ? fr * T0 / a0 : fr + d, inv = F => F <= T0 ? F * a0 / T0 : F - d;
   if (d) {
     m.kf = m.kf.map(k => { const c = k.slice(); c[0] = rm(k[0]); return c; });
@@ -2553,7 +2557,8 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   }
   const chargeMul = (!isProj && att && att.charge) ? 1 + att.charge / 45 * 0.45 : 1;
   const stl = staleMul(att, hb, isProj);
-  const dmg = hb.dmg * chargeMul * stl;
+  const counter = !isProj && att && att.move && att.move.jStrike && v.state === 'ATTACK' && v.move && v.move.smash && v.moveF < (v.move.heavyA0 || 0);
+  const dmg = hb.dmg * chargeMul * stl * (counter ? 1.5 : 1);   // COUNTER: light beats a heavy's wind-up — 1.5x damage + long stun
   if (att) att.dealt += dmg;
   v.damage = Math.min(999, v.damage + dmg);
   let lx, ly;
@@ -2580,9 +2585,10 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   v.carry = null; v.jCarry = null;
   if (hb.carry && att) { killKB(v); v.vx = att.vx; v.vy = att.vy; v.grounded = false; v.plat = null; v.carry = { by: att, ox: hb.carry[0] * att.ch.scale, oy: hb.carry[1] * att.ch.scale, t: 12, face: att.facing }; v.hitstun = Math.max(v.hitstun, 14); }
   v.hitFlash = 8; v.lastHitBy = att;
+  if (counter) { v.hitstun += 16; v.heavyCD = Math.max(v.heavyCD || 0, 40); textFX(v.x, v.y - v.h - 50, 'COUNTER!', '#ffe14d'); P({ type: 'star4', x: px, y: py, size: 54, col: '#ffe14d', life: 8, ang: 0 }); game.shake = Math.max(game.shake, 7); }
   v.flinch = { str: clamp(0.45 + kb / 700, 0.5, 1.2), alt: v.combo > 0 && v.flinch ? -v.flinch.alt : 1 };   // reaction strength + alternating side
   if (att) {
-    if (!isProj) { att.hasHit = true; att.hitF = att.moveF; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; } }   // unlocked on the exact hit frame
+    if (!isProj) { att.hasHit = true; att.hitF = att.moveF; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; if (att.heavyCD > 0) att.heavyCD = Math.max(0, att.heavyCD - LIGHT_CD_REFUND); } }   // unlocked on the exact hit frame
     if (!isProj && att.move && att.move.jStrike && att.grounded) {        // lunge / slide momentum transfers into the hit: never carry past the target
       const vf = (v.vx + (v.kvx || 0)) * att.facing; if (att.vx * att.facing > vf + 90) att.vx = att.facing * Math.max(0, vf + 90); att.jSlide = 0; }
     // forward-carrying strings: every landed stage of a Neutral / Forward J string drives attacker AND victim across the
@@ -3654,7 +3660,10 @@ class AI {
     // hit-confirm jab strings
     if (f.state === 'ATTACK' && f.hasHit && f.grounded && f.move && f.move.jStrike && f.moveF > f.hitF) {      // manual hit-confirm links
       const r = R();
-      if (canAdvanceString(f)) { if (r < [0.55, 0.8, 0.95][lv - 1]) this.tap('atk'); }                     // keep the string going
+      if (f.heavyCD <= 0 && foe.state === 'HITSTUN' && (f.comboStep >= f.maxSteps - 1 || foe.damage > 80) && r < [0.15, 0.3, 0.45][lv - 1]) {   // confirm into a heavy
+        const up = (foe.y - foe.h * .5) - (f.y - f.h * .5) < -40; this.dir(up ? 0 : sx, up ? -1 : 0, 3); this.tap('smash');
+      }
+      else if (canAdvanceString(f)) { if (r < [0.55, 0.8, 0.95][lv - 1]) this.tap('atk'); }                     // keep the string going
       else if (foe.state === 'HITSTUN' && (f.comboType === 'dlight' || f.comboType === 'ulight') && r < 0.3 + 0.2 * lv) { this.tap('jump', 10); this.q.push({ w: 6, fn: () => { this.dir(0, -1, 4); this.tap('atk'); } }); }
       else if (foe.state === 'HITSTUN' && f.comboStep >= f.maxSteps - 1 && r < 0.2 + 0.2 * lv) {        // finisher → Dash-In → Neutral J
         f.inp.p[sx > 0 ? 'right' : 'left'] = BUF; this.dir(sx, 0, 2); this.q.push({ w: 3, fn: () => { this.dir(0, 0, 3); this.tap('atk'); } });
@@ -5830,7 +5839,7 @@ setInterval(() => {
   const now = performance.now(); let el = (now - last) / 1000; last = now; if (el > 1) el = 1; acc += el;
   let n = 0; while (acc >= dt && n < 60) { step(); acc -= dt; n++; } if (n === 60) acc = 0;
 }, 50);
-window.__sp_Fighter = Fighter; window.__sp_getMove = getMove; window.__sp_samplePose = samplePose; window.__sp_cj = computeJoints; window.__sp_chains = updateChains; window.__sp_dispose = disposeRig; window.__sp_trailPts = trailPts; window.__sp_sig = (f, d) => SIGS[f.key][d](f);
+window.__sp_Fighter = Fighter; window.__sp_getMove = getMove; window.__sp_doSmash = doSmash; window.__sp_samplePose = samplePose; window.__sp_cj = computeJoints; window.__sp_chains = updateChains; window.__sp_dispose = disposeRig; window.__sp_trailPts = trailPts; window.__sp_sig = (f, d) => SIGS[f.key][d](f);
 window.__scNet = NET;
 window.__sparkclash = { game, get fighters() { return fighters; }, step, startMatch, toSelect, keyDown, keyPressed, cam, get projs() { return projs; }, get slots() { return slots; }, renderFrame, renderer, scene, camera, SFX, SND };
 function boot(d) {
