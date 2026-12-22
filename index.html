@@ -3338,25 +3338,33 @@ function targetPose(f, out) {
   }
   Object.assign(out, PDEF, ch.stance);
   switch (st) {
-    case 'IDLE': case 'LAND': case 'RESPAWN': case 'SPOTDODGE': case 'PARRY':
-      out.lean += Math.sin(T * 3) * 1.6; out.fa1 += Math.sin(T * 3) * 3; out.crouch += (Math.sin(T * 3) + 1) * 0.025;
+    case 'IDLE': case 'LAND': case 'RESPAWN': case 'SPOTDODGE': case 'PARRY': {
+      // fighting-stance bounce (~1.2 Hz): knees pump, weight rolls, guard hands breathe — alive, never a statue
+      const w = T * 7.5, b = 0.5 + 0.5 * Math.sin(w);
+      out.crouch += 0.05 * b; out.lean += 1.8 * Math.sin(w + 0.7); out.fa1 += 4 * Math.sin(w + 1.1); out.ba1 += 4 * Math.sin(w + 1.5);
+      out.twist = pv(out, 'twist') + 0.06 * Math.sin(T * 3.7); out.hip = pv(out, 'hip') - 0.05 * Math.sin(T * 3.7);
       if (st === 'SPOTDODGE') { out.crouch = 0.45; out.lean = -12; }
-      if (f.turnT > 0) out.lean -= 10;
+      if (f.turnT > 0) { out.lean -= 8; out.twist = pv(out, 'twist') + 0.5; }
+      landAbsorb(f, out);
       return 0.3;
+    }
     case 'RUN': {
+      // sprint cycle: each thigh swings through ±52°, the knee folds hard through the swing and flexes on contact;
+      // the body dips on each footfall, the pelvis rotates with the legs and the shoulders counter-rotate, arms pump
       const sp = clamp(Math.abs(f.vx) / MAX_RUN, 0.25, 1), ph = f.runPh;
-      out.lean = ch.stance.lean * 0.4 + 8 + sp * 20;
-      out.fl1 = 15 + Math.sin(ph) * 50 * sp; out.fl2 = -22 - Math.max(0, Math.cos(ph)) * 80 * sp;
-      out.bl1 = 15 + Math.sin(ph + Math.PI) * 50 * sp; out.bl2 = -22 - Math.max(0, Math.cos(ph + Math.PI)) * 80 * sp;
-      out.crouch = 0.04 + ch.stance.crouch * 0.4;
-      if (k === 'NINJA') { out.fa1 = -70; out.fa2 = 20; out.ba1 = -80; out.ba2 = 15; out.lean += 12; }
-      else if (k === 'REND' || k === 'SARISSAE') { out.fa1 = ch.stance.fa1 + Math.sin(ph) * 12; out.ba1 = ch.stance.ba1 - Math.sin(ph) * 12; }
-      else { out.fa1 = 20 - Math.sin(ph) * 45 * sp; out.fa2 = 70; out.ba1 = 20 + Math.sin(ph) * 45 * sp; out.ba2 = 70; }
-      if (f.turnT > 0) out.lean = -12;
-      return 0.32;                                         // smooth idle ↔ run ↔ jump blending (0.3–0.32)
+      const leg = q => [12 + 52 * sp * Math.sin(q), -(14 + 100 * sp * Math.pow(Math.max(0, Math.cos(q)), 1.2) + 20 * sp * Math.max(0, Math.sin(q)) * Math.max(0, -Math.cos(q)))];
+      [out.fl1, out.fl2] = leg(ph); [out.bl1, out.bl2] = leg(ph + Math.PI);
+      out.lean = ch.stance.lean * 0.3 + 10 + sp * 18; out.crouch = 0.03 + ch.stance.crouch * 0.35 + 0.07 * sp * Math.sin(ph) ** 2;
+      out.hip = 0.32 * sp * Math.sin(ph); out.twist = -0.26 * sp * Math.sin(ph); out.bend = 0;
+      if (k === 'NINJA') { out.fa1 = -70 + 6 * Math.sin(ph * 2); out.fa2 = 20; out.ba1 = -80 + 6 * Math.sin(ph * 2 + 1); out.ba2 = 15; out.lean += 12; }
+      else if (k === 'REND' || k === 'SARISSAE') { out.fa1 = ch.stance.fa1 + Math.sin(ph) * 14; out.ba1 = ch.stance.ba1 - Math.sin(ph) * 14; }
+      else { out.fa1 = 22 - Math.sin(ph) * 58 * sp; out.fa2 = 80 + 12 * Math.cos(ph); out.ba1 = 22 + Math.sin(ph) * 58 * sp; out.ba2 = 80 - 12 * Math.cos(ph); }
+      if (f.turnT > 0) { out.lean = -12; out.twist = 0.6; }
+      landAbsorb(f, out);
+      return 0.32;
     }
     case 'CROUCH': out.crouch = 0.78; out.lean = 22; return 0.4;
-    case 'JUMPSQUAT': out.crouch = 0.6; out.lean = 14; return 0.6;
+    case 'JUMPSQUAT': out.crouch = 0.62; out.lean = 16; if (k !== 'REND' && k !== 'SARISSAE' && k !== 'NINJA') { out.fa1 = -45; out.fa2 = 40; out.ba1 = -55; out.ba2 = 40; } return 0.6;   // load the jump: deep knees, arms swung back
     case 'KNOCKDOWN': out.rot = -88; out.lean = 0; out.fl1 = 10; out.fl2 = -10; out.bl1 = -5; out.bl2 = -10; out.fa1 = 150; out.ba1 = -150; out.crouch = 0; return 0.35;
     case 'TECH': case 'ROLL': {
       const p = Math.min(1, f.stateT / 18), dir = st === 'ROLL' ? f.rollDir * f.facing : (f.techDir || 1) * f.facing;
@@ -3365,7 +3373,11 @@ function targetPose(f, out) {
     }
     case 'SHIELD': out.fa1 = 100; out.fa2 = 70; out.ba1 = 90; out.ba2 = 80; out.lean = 8; out.crouch = 0.28; out.twist = 0.3; return 0.6;
     case 'DIZZY': out.lean = -6 + Math.sin(T * 5) * 12; out.fa1 = 10; out.fa2 = 10; out.ba1 = -10; out.ba2 = 10; out.crouch = 0.3; out.rot = Math.sin(T * 5) * 6; return 0.3;
-    case 'DASH': if (f.stateT < DASH_ANTIC) { out.lean = 10; out.crouch = 0.58; out.fl1 = 40; out.bl1 = -20; out.fa1 = -10; out.fa2 = 60; out.ba1 = -30; out.ba2 = 50; out.twist = -0.3; return 0.6; }   // coiled crouch
+    case 'DASH': if (f.stateT >= DASH_ANTIC + 3) {      // after the burst the dash flows into a full-stretch sprint stride
+        const ph = f.runPh, leg = q => [14 + 58 * Math.sin(q), -(16 + 105 * Math.pow(Math.max(0, Math.cos(q)), 1.2))];
+        [out.fl1, out.fl2] = leg(ph); [out.bl1, out.bl2] = leg(ph + Math.PI); out.lean = 34; out.crouch = 0.18 + 0.06 * Math.sin(ph) ** 2; out.hip = 0.3 * Math.sin(ph); out.twist = -0.4;
+        out.fa1 = -40; out.fa2 = 30; out.ba1 = -60; out.ba2 = 20; return 0.5; }
+      if (f.stateT < DASH_ANTIC) { out.lean = 10; out.crouch = 0.58; out.fl1 = 40; out.bl1 = -20; out.fa1 = -10; out.fa2 = 60; out.ba1 = -30; out.ba2 = 50; out.twist = -0.3; return 0.6; }   // coiled crouch
       out.lean = 32; out.crouch = 0.22; out.fl1 = 55; out.fl2 = -30; out.bl1 = -55; out.bl2 = -40; out.fa1 = -40; out.fa2 = 30; out.ba1 = -60; out.ba2 = 20; out.twist = -0.5; return 0.5;
     case 'HITSTUN': case 'PARRIED': {
       if (!f.grounded && f.launchSpd > 900) {           // launched: limbs flail, body tumbles
@@ -3392,10 +3404,12 @@ function targetPose(f, out) {
     case 'DEAD': return 0.3;
   }
   // AIR
-  const rising = clamp((f.vy + 300) / 600, 0, 1);
+  const rising = clamp((f.vy + 300) / 600, 0, 1), up = clamp(-f.vy / 700, 0, 1), down = clamp(f.vy / 700, 0, 1), apex = 1 - clamp(Math.abs(f.vy) / 260, 0, 1);
   out.crouch = 0;
-  out.fl1 = lerp(50, 22, rising); out.fl2 = lerp(-95, -28, rising); out.bl1 = lerp(10, -12, rising); out.bl2 = lerp(-75, -20, rising);
-  if (k !== 'REND' && k !== 'SARISSAE') { out.fa1 = lerp(140, 105, rising); out.fa2 = lerp(10, 25, rising); out.ba1 = lerp(-130, -100, rising); out.ba2 = 25; }
+  // rising: lead knee driven up, trail leg extended (the push-off) · apex: both legs tuck · falling: legs reach down for the floor
+  out.fl1 = 30 + 52 * up + 36 * apex - 8 * down; out.fl2 = -40 - 70 * up - 60 * apex + 10 * down;
+  out.bl1 = -18 + 4 * up + 40 * apex + 6 * down; out.bl2 = -24 - 10 * up - 70 * apex - 16 * down;
+  if (k !== 'REND' && k !== 'SARISSAE') { out.fa1 = lerp(140, 105, rising) - 30 * down; out.fa2 = lerp(10, 25, rising) + 20 * apex; out.ba1 = lerp(-130, -100, rising) + 30 * down; out.ba2 = 25 + 20 * apex; }
   out.lean = clamp(f.vx / ch.airMax, -1.5, 1.5) * 10 + 2;
   if (f.fastFall) { out.fl1 = 5; out.fl2 = -5; out.bl1 = -5; out.bl2 = -5; out.fa1 = 160; out.ba1 = -160; }
   if (f.flipT > 0) out.rot = 360 * ease(1 - f.flipT / 20);
@@ -3410,6 +3424,8 @@ function targetPose(f, out) {
 const SPRING_G = { lean: [52, 0.8], crouch: [60, 0.85], twist: [50, 0.78], hip: [50, 0.78], bend: [46, 0.75], yaw: [60, 0.85], rot: [70, 0.9],
   fa1: [46, 0.74], fa2: [44, 0.74], ba1: [44, 0.74], ba2: [44, 0.74], wpn: [42, 0.72], wsc: [60, 0.85],
   fl1: [80, 0.95], fl2: [80, 0.95], bl1: [80, 0.95], bl2: [80, 0.95], fy: [50, 0.78], by: [50, 0.78], wy: [50, 0.78], bw: [50, 0.78] };
+// landing absorb: the knees soak up the impact (deeper on hard landings) and the torso folds forward, then recovers
+function landAbsorb(f, out) { const q = f.squash || 0; if (q > 0.02 && f.grounded) { out.crouch = pv(out, 'crouch') + 0.25 * q; out.lean = pv(out, 'lean') + 14 * q; out.fa1 = pv(out, 'fa1') + 18 * q; out.ba1 = pv(out, 'ba1') + 14 * q; } }
 function springPose(f, rate) {   // (rate kept for the dead / respawn snap)
   const cur = f.pose, tgt = f.tgt, vel = f.poseV || (f.poseV = {}), m = f.move;
   if (f.state === 'DEAD' || f.state === 'RESPAWN' || !f.poseInit) { smoothPose(cur, tgt, rate); for (const k of PK) vel[k] = 0; f.poseInit = true; return; }
@@ -3642,7 +3658,7 @@ function postUpdate(f) {
   const rate = targetPose(f, f.tgt);
   const pp = f.pp || (f.pp = {}); for (const k of PK) pp[k] = pv(f.pose, k);   // previous pose, for render interpolation
   springPose(f, rate);
-  if (f.state === 'RUN') f.runPh += Math.abs(f.vx) * dt * 0.045;
+  if (f.state === 'RUN' || f.state === 'DASH') f.runPh += Math.abs(f.vx) * dt * 0.045;
   f.J = computeJoints(f, f.x, f.y, f.pose);
   recordTips(f);                                                       // continuous swing crescents (tipHistory)
   // white afterimage streak behind a Z dash / chase-dodge burst
