@@ -3340,8 +3340,9 @@ function targetPose(f, out) {
   switch (st) {
     case 'IDLE': case 'LAND': case 'RESPAWN': case 'SPOTDODGE': case 'PARRY': {
       // fighting-stance bounce (~1.2 Hz): knees pump, weight rolls, guard hands breathe — alive, never a statue
-      const w = T * 7.5, b = 0.5 + 0.5 * Math.sin(w);
-      out.crouch += 0.05 * b; out.lean += 1.8 * Math.sin(w + 0.7); out.fa1 += 4 * Math.sin(w + 1.1); out.ba1 += 4 * Math.sin(w + 1.5);
+      const ms = mstyle(f); Object.assign(out, ms.idle);
+      const w = T * ms.w, b = 0.5 + 0.5 * Math.sin(w);
+      out.crouch += ms.a * b; out.lean += 1.8 * Math.sin(w + 0.7); out.fa1 += 4 * Math.sin(w + 1.1); out.ba1 += 4 * Math.sin(w + 1.5);
       out.twist = pv(out, 'twist') + 0.06 * Math.sin(T * 3.7); out.hip = pv(out, 'hip') - 0.05 * Math.sin(T * 3.7);
       if (st === 'SPOTDODGE') { out.crouch = 0.45; out.lean = -12; }
       if (f.turnT > 0) { out.lean -= 8; out.twist = pv(out, 'twist') + 0.5; }
@@ -3357,14 +3358,13 @@ function targetPose(f, out) {
       out.lean = ch.stance.lean * 0.3 + 10 + sp * 18; out.crouch = 0.03 + ch.stance.crouch * 0.35 + 0.07 * sp * Math.sin(ph) ** 2;
       out.hip = 0.32 * sp * Math.sin(ph); out.twist = -0.26 * sp * Math.sin(ph); out.bend = 0;
       if (k === 'NINJA') { out.fa1 = -70 + 6 * Math.sin(ph * 2); out.fa2 = 20; out.ba1 = -80 + 6 * Math.sin(ph * 2 + 1); out.ba2 = 15; out.lean += 12; }
-      else if (k === 'REND' || k === 'SARISSAE') { out.fa1 = ch.stance.fa1 + Math.sin(ph) * 14; out.ba1 = ch.stance.ba1 - Math.sin(ph) * 14; }
-      else { out.fa1 = 22 - Math.sin(ph) * 58 * sp; out.fa2 = 80 + 12 * Math.cos(ph); out.ba1 = 22 + Math.sin(ph) * 58 * sp; out.ba2 = 80 - 12 * Math.cos(ph); }
+      mstyle(f).run(out, ph, sp);
       if (f.turnT > 0) { out.lean = -12; out.twist = 0.6; }
       landAbsorb(f, out);
       return 0.32;
     }
     case 'CROUCH': out.crouch = 0.78; out.lean = 22; return 0.4;
-    case 'JUMPSQUAT': out.crouch = 0.62; out.lean = 16; if (k !== 'REND' && k !== 'SARISSAE' && k !== 'NINJA') { out.fa1 = -45; out.fa2 = 40; out.ba1 = -55; out.ba2 = 40; } return 0.6;   // load the jump: deep knees, arms swung back
+    case 'JUMPSQUAT': out.crouch = 0.62; out.lean = 16; mstyle(f).squat(out); return 0.6;   // load the jump: deep knees, arms / weapon swung back
     case 'KNOCKDOWN': out.rot = -88; out.lean = 0; out.fl1 = 10; out.fl2 = -10; out.bl1 = -5; out.bl2 = -10; out.fa1 = 150; out.ba1 = -150; out.crouch = 0; return 0.35;
     case 'TECH': case 'ROLL': {
       const p = Math.min(1, f.stateT / 18), dir = st === 'ROLL' ? f.rollDir * f.facing : (f.techDir || 1) * f.facing;
@@ -3409,7 +3409,7 @@ function targetPose(f, out) {
   // rising: lead knee driven up, trail leg extended (the push-off) · apex: both legs tuck · falling: legs reach down for the floor
   out.fl1 = 30 + 52 * up + 36 * apex - 8 * down; out.fl2 = -40 - 70 * up - 60 * apex + 10 * down;
   out.bl1 = -18 + 4 * up + 40 * apex + 6 * down; out.bl2 = -24 - 10 * up - 70 * apex - 16 * down;
-  if (k !== 'REND' && k !== 'SARISSAE') { out.fa1 = lerp(140, 105, rising) - 30 * down; out.fa2 = lerp(10, 25, rising) + 20 * apex; out.ba1 = lerp(-130, -100, rising) + 30 * down; out.ba2 = 25 + 20 * apex; }
+  mstyle(f).air(out, up, apex, down);
   out.lean = clamp(f.vx / ch.airMax, -1.5, 1.5) * 10 + 2;
   if (f.fastFall) { out.fl1 = 5; out.fl2 = -5; out.bl1 = -5; out.bl2 = -5; out.fa1 = 160; out.ba1 = -160; }
   if (f.flipT > 0) out.rot = 360 * ease(1 - f.flipT / 20);
@@ -3424,6 +3424,36 @@ function targetPose(f, out) {
 const SPRING_G = { lean: [52, 0.8], crouch: [60, 0.85], twist: [50, 0.78], hip: [50, 0.78], bend: [46, 0.75], yaw: [60, 0.85], rot: [70, 0.9],
   fa1: [46, 0.74], fa2: [44, 0.74], ba1: [44, 0.74], ba2: [44, 0.74], wpn: [42, 0.72], wsc: [60, 0.85],
   fl1: [80, 0.95], fl2: [80, 0.95], bl1: [80, 0.95], bl2: [80, 0.95], fy: [50, 0.78], by: [50, 0.78], wy: [50, 0.78], bw: [50, 0.78] };
+// ===================== PER-FIGHTER MOVEMENT STYLE =====================
+// Each fighter moves like who they are. idle: stance overrides + bounce (w = rad/s, a = knee pump) · run(out, ph, sp):
+// weapon carry while sprinting · air(out, up, apex, down): weapon/arm balance through the jump · squat: jump-load arms
+const MSTYLE = {
+  REND: { k: 0.82, idle: { lean: 9, crouch: .27, fl1: 32, fl2: -36, bl1: -30, bl2: -12, fa1: 26, fa2: 40, wpn: -12 }, w: 5.2, a: 0.035,   // heavy, planted, blade low in front
+    run(o, ph, sp) { o.fa1 = 42 + 5 * Math.sin(ph * 2); o.fa2 = 30; o.wpn = -6; o.lean += 4; o.crouch += 0.04; },                 // greatsword charged low ahead of him, tip skimming the floor
+    air(o, up, apex, down) { o.fa1 = lerp(lerp(120, 150, up), 95, down); o.fa2 = 10; o.wpn = lerp(30, 0, down); },             // hoisted on the way up, levelled to land
+    squat(o) { o.fa1 = -40; o.fa2 = 14; o.wpn = -10; } },
+  KNOCKT: { k: 1.08, idle: { lean: 10, crouch: .2, fl1: 26, fl2: -32, bl1: -22, bl2: -14, fa1: 32, fa2: 48, ba1: -12, ba2: 64 }, w: 8.4, a: 0.045,   // light, on the balls of the feet, bow low and ready
+    run(o, ph, sp) { o.fa1 = 30 - Math.sin(ph) * 40 * sp; o.fa2 = 60; o.ba1 = 22 + Math.sin(ph) * 55 * sp; o.ba2 = 80; },
+    air(o, up, apex, down) { o.fa1 = lerp(120, 70, down); o.fa2 = 30 + 20 * apex; o.ba1 = lerp(-110, -60, down); o.ba2 = 40; },
+    squat(o) { o.fa1 = -30; o.fa2 = 40; o.ba1 = -50; o.ba2 = 40; } },
+  EUREKA: { k: 1.12, idle: { lean: 7, crouch: .25, fl1: 30, fl2: -38, bl1: -28, bl2: -16, fa1: 72, fa2: 92, ba1: 44, ba2: 112, twist: -0.25 }, w: 8, a: 0.05,   // kung-fu guard: lead hand out, rear hand at the chin
+    run(o, ph, sp) { o.fa1 = 24 - Math.sin(ph) * 60 * sp; o.fa2 = 88; o.ba1 = 24 + Math.sin(ph) * 60 * sp; o.ba2 = 88; },
+    air(o, up, apex, down) { o.fa1 = lerp(130, 80, down); o.fa2 = 40 + 30 * apex; o.ba1 = lerp(-120, -70, down); o.ba2 = 40 + 30 * apex; },
+    squat(o) { o.fa1 = -50; o.fa2 = 50; o.ba1 = -60; o.ba2 = 50; } },
+  NINJA: { k: 1.18, idle: { lean: 22, crouch: .42, fl1: 34, fl2: -40, bl1: -26, bl2: -18, fa1: 28, fa2: 46, wpn: -100, ba1: -26, ba2: 64 }, w: 6.5, a: 0.035,   // low crouch, katana held low and back — no fencing point
+    run(o, ph, sp) { o.wpn = -20; },                                                                                          // classic blades-back ninja run
+    air(o, up, apex, down) { o.fa1 = lerp(-60, -20, down); o.fa2 = 20; o.wpn = -10; o.ba1 = lerp(-80, -40, down); o.ba2 = 20; },   // blades swept back through the jump
+    squat(o) { o.fa1 = -60; o.fa2 = 20; o.wpn = -20; o.ba1 = -70; o.ba2 = 20; } },
+  SARISSAE: { k: 1.0, idle: { lean: 6, crouch: .17, fl1: 26, fl2: -28, bl1: -22, bl2: -12, fa1: 42, fa2: 50, wpn: 26 }, w: 6.8, a: 0.04,   // spear angled up at the foe
+    run(o, ph, sp) { o.fa1 = 68 + 5 * Math.sin(ph * 2); o.fa2 = 0; o.wpn = 14; o.lean += 2; },                                // spear carried level, tip leading the sprint
+    air(o, up, apex, down) { o.fa1 = lerp(150, 80, down); o.fa2 = 0; o.wpn = lerp(-50, 10, down); },
+    squat(o) { o.fa1 = 40; o.fa2 = 20; o.wpn = 20; } },
+  SARISSAE_U: { k: 1.1, idle: { lean: 8, crouch: .22, fl1: 28, fl2: -34, bl1: -26, bl2: -14, fa1: 64, fa2: 110, ba1: 40, ba2: 120, twist: -0.3 }, w: 8.6, a: 0.05,   // boxer's guard, light feet
+    run(o, ph, sp) { o.fa1 = 24 - Math.sin(ph) * 58 * sp; o.fa2 = 92; o.ba1 = 24 + Math.sin(ph) * 58 * sp; o.ba2 = 92; },
+    air(o, up, apex, down) { o.fa1 = lerp(130, 80, down); o.fa2 = 50; o.ba1 = lerp(-120, -70, down); o.ba2 = 50; },
+    squat(o) { o.fa1 = -50; o.fa2 = 50; o.ba1 = -60; o.ba2 = 50; } }
+};
+const mstyle = f => MSTYLE[f.key === 'SARISSAE' && !f.spearHeld ? 'SARISSAE_U' : f.key] || MSTYLE.KNOCKT;
 // landing absorb: the knees soak up the impact (deeper on hard landings) and the torso folds forward, then recovers
 function landAbsorb(f, out) { const q = f.squash || 0; if (q > 0.02 && f.grounded) { out.crouch = pv(out, 'crouch') + 0.25 * q; out.lean = pv(out, 'lean') + 14 * q; out.fa1 = pv(out, 'fa1') + 18 * q; out.ba1 = pv(out, 'ba1') + 14 * q; } }
 function springPose(f, rate) {   // (rate kept for the dead / respawn snap)
@@ -3432,9 +3462,9 @@ function springPose(f, rate) {   // (rate kept for the dead / respawn snap)
   // the strike beat: near-rigid tracking (≈1 frame) from the smear frame to just past contact
   const strike = m && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL') && (m.jStrike ? f.moveF >= m.jA0 - 1 && f.moveF <= m.jA1 + 1 : m.sig && f.moveF >= m.sig - 1 && f.moveF <= m.sig + 2);
   const goal = {}; for (const k of PK) { let c = pv(cur, k); const t = pv(tgt, k); if (ANGLE_KEYS.has(k)) { while (t - c > 180) c += 360; while (c - t > 180) c -= 360; } goal[k] = t; cur[k] = c; }
-  const h = dt / 2;
+  const h = dt / 2, bodyK = (mstyle(f).k || 1);   // per-fighter body weight: heavy bodies settle slower, light ones snap
   for (const k of PK) {
-    const g = SPRING_G[k] || [55, 0.75], w = strike ? Math.max(g[0] * 2.3, 110) : g[0], z = strike ? 0.85 : g[1];
+    const g = SPRING_G[k] || [55, 0.75], w = strike ? Math.max(g[0] * 2.3, 110) : g[0] * bodyK, z = strike ? 0.85 : g[1];
     let x = cur[k], v = vel[k] || 0; const tx = goal[k];
     for (let i = 0; i < 2; i++) { v = (v + w * w * (tx - x) * h) / (1 + 2 * z * w * h); x += v * h; }    // implicit damping: stable at any stiffness
     if (!isFinite(x)) { x = tx; v = 0; }
