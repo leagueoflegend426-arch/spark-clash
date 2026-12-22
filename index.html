@@ -1222,6 +1222,32 @@ function afqmStages(kf, base, air, tp = J_TIME.def, info = {}) {
   if (!kick && !air) { const lg = {}; for (const k of ['fl1', 'fl2', 'bl1', 'bl2']) lg[k] = pv(strike, k); for (let i = 1; i < out.length - 1; i++) Object.assign(out[i][1], lg); }
   if (!kick) for (const [fr, p] of out) if (p.hip === undefined || p.hip === 0) { const tw = pv(p, 'twist'); p.hip = fr === JN_A0 ? tw * 0.95 : fr < JN_A0 ? tw * 0.55 : tw * 0.7; }
   for (const [fr, p] of out) if (!p.bend) p.bend = clamp(pv(p, 'twist') * (fr < JN_A0 ? -6 : 5), -12, 12);   // a little side-bend into the coil / out of the snap
+  return fluidJ(out, { A0: JN_A0, A1: JN_A1, HOLD: JS_HOLD, air, kick });
+}
+// FLUID MOTION PASS — the swing is never a pose-to-pose teleport and never freezes:
+//  · the coil peaks 2 frames out and a "smear" in-between (35% of the way) is drawn on the frame before contact, so the
+//    strike travels across 2 frames instead of jumping in 1 (hitbox timing unchanged)
+//  · on contact the body drops its weight into the blow (knee dip + lean), then rises out of it
+//  · the follow-through keeps travelling in the swing's direction and decelerates all the way to the recovery
+//    (the old 10–14 frame motionless hold is gone), then a damped spring returns to stance
+function fluidJ(out, o) {
+  const at = fr => out.find(e => Math.abs(e[0] - fr) < 1e-6), coilE = at(o.A0 - 1), strikeE = at(o.A0), thruE = at(o.A0 + 1), finE = at(o.A1), holdE = at(o.HOLD);
+  if (!coilE || !strikeE) return out;
+  const coil = coilE[1], strike = strikeE[1];
+  const smear = {}; for (const k of PK) { let a = pv(coil, k); const b = pv(strike, k); if (ANGLE_KEYS.has(k)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } smear[k] = lerp(a, b, 0.35); }
+  smear.lean = pv(smear, 'lean') + 3;                   // the torso leads the arm into the blow
+  coilE[0] = o.A0 - 2;                                  // anticipation peaks a frame earlier …
+  out.splice(out.indexOf(coilE) + 1, 0, [o.A0 - 1, smear, 'quad']);   // … and the smear frame carries it into contact
+  if (thruE && !o.air && !o.kick) { thruE[1].crouch = pv(thruE[1], 'crouch') + 0.08; thruE[1].lean = pv(thruE[1], 'lean') + 5; }   // weight drops into the hit
+  if (finE && holdE && thruE) {
+    const fin = finE[1], hold = holdE[1], thru = thruE[1];
+    for (const k of ['fa1', 'ba1', 'wpn', 'twist', 'hip']) {   // momentum carries on past the finish, slowing down
+      const v = pv(fin, k) - pv(thru, k), lim = k === 'twist' || k === 'hip' ? 0.35 : 26;
+      hold[k] = pv(fin, k) + clamp(v * 0.3, -lim, lim);
+    }
+    hold.lean = pv(fin, 'lean') - 4; hold.crouch = Math.max(0, pv(fin, 'crouch') - (o.air ? 0 : 0.05));   // rises back out of the dip
+    holdE[2] = 'cubic';                                 // decelerate continuously (ease-out), never a dead hold
+  }
   return out;
 }
 // strike-frame momentum (px/s): Neutral J steps in, Forward J bursts forward, Down J slides low, Up J hops up
@@ -2554,6 +2580,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   v.carry = null; v.jCarry = null;
   if (hb.carry && att) { killKB(v); v.vx = att.vx; v.vy = att.vy; v.grounded = false; v.plat = null; v.carry = { by: att, ox: hb.carry[0] * att.ch.scale, oy: hb.carry[1] * att.ch.scale, t: 12, face: att.facing }; v.hitstun = Math.max(v.hitstun, 14); }
   v.hitFlash = 8; v.lastHitBy = att;
+  v.flinch = { str: clamp(0.45 + kb / 700, 0.5, 1.2), alt: v.combo > 0 && v.flinch ? -v.flinch.alt : 1 };   // reaction strength + alternating side
   if (att) {
     if (!isProj) { att.hasHit = true; att.hitF = att.moveF; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; } }   // unlocked on the exact hit frame
     if (!isProj && att.move && att.move.jStrike && att.grounded) {        // lunge / slide momentum transfers into the hit: never carry past the target
@@ -3311,10 +3338,18 @@ function targetPose(f, out) {
     case 'DASH': if (f.stateT < DASH_ANTIC) { out.lean = 10; out.crouch = 0.58; out.fl1 = 40; out.bl1 = -20; out.fa1 = -10; out.fa2 = 60; out.ba1 = -30; out.ba2 = 50; out.twist = -0.3; return 0.6; }   // coiled crouch
       out.lean = 32; out.crouch = 0.22; out.fl1 = 55; out.fl2 = -30; out.bl1 = -55; out.bl2 = -40; out.fa1 = -40; out.fa2 = 30; out.ba1 = -60; out.ba2 = 20; out.twist = -0.5; return 0.5;
     case 'HITSTUN': case 'PARRIED': {
-      out.lean = -28; out.fa1 = 150 + Math.sin(T * 25) * 20; out.fa2 = 20; out.ba1 = -150 + Math.cos(T * 22) * 20; out.ba2 = 20;
-      out.fl1 = 30; out.fl2 = -40; out.bl1 = -30; out.bl2 = -20; out.crouch = 0;
-      if (!f.grounded && f.launchSpd > 900) out.rot = -f.stateT * 14;
-      return 0.5;
+      if (!f.grounded && f.launchSpd > 900) {           // launched: limbs flail, body tumbles
+        out.lean = -28; out.fa1 = 150 + Math.sin(T * 25) * 20; out.fa2 = 20; out.ba1 = -150 + Math.cos(T * 22) * 20; out.ba2 = 20;
+        out.fl1 = 30; out.fl2 = -40; out.bl1 = -30; out.bl2 = -20; out.crouch = 0; out.rot = -f.stateT * 14; return 0.5;
+      }
+      // flinch: the blow snaps the torso back and to one side (alternating hit to hit, so a string reads as 1-2-3),
+      // arms thrown back, knees buckle — then the body springs back toward a braced stance over the hitstun
+      const fl = f.flinch || { str: 0.6, alt: 1 }, imp = fl.str * Math.exp(-f.stateT / 7), wob = Math.sin(f.stateT * 0.9) * 0.15 * imp;
+      out.lean = -8 - 34 * imp; out.bend = fl.alt * (16 * imp + wob * 20); out.twist = -fl.alt * (0.7 * imp); out.hip = -fl.alt * 0.4 * imp;
+      out.fa1 = lerp(40, -95, imp); out.fa2 = lerp(70, 40, imp); out.ba1 = lerp(-30, -150, imp); out.ba2 = lerp(60, 30, imp);
+      if (f.grounded) { out.crouch = 0.16 + 0.16 * imp; out.fl1 = 34 - 10 * imp; out.fl2 = -52; out.bl1 = -40 - 10 * imp; out.bl2 = -18; }
+      else { out.crouch = 0; out.fl1 = 20 + 22 * imp; out.fl2 = -70; out.bl1 = -40; out.bl2 = -50; }
+      return f.stateT < 2 ? 0.92 : 0.4;
     }
     case 'LEDGE': out.fa1 = 172; out.fa2 = 0; out.ba1 = 165; out.ba2 = 0; out.fl1 = 10 + Math.sin(T * 2) * 4; out.fl2 = -12; out.bl1 = -8; out.bl2 = -8; out.lean = -4; out.crouch = 0; return 0.5;
     case 'LEDGE_CLIMB': out.crouch = 0.6; out.lean = 30; out.fa1 = 120; out.ba1 = 100; return 0.5;
@@ -4676,7 +4711,7 @@ class SpriteRig {
   liveFor(f) {
     const key = f.tipFX ? f.tipFX.clock : game.frame, m = f.move;
     // anime koma: the strike beat is drawn on twos — the snapped key pose is held a frame so it reads as one bold silhouette
-    const koma = m && m.jStrike && f.state === 'ATTACK' && f.moveF > m.jA0 && f.moveF <= m.jA1 + 2 && ((f.moveF - m.jA0) & 1) === 1;
+    const koma = false;   // strikes are painted on ones now — every frame of the swing is drawn
     if (this.le && (key === this.lk || f.frozen || koma)) return this.le;
     // nothing visibly changed since the last painting (sub-pixel breathing / cloth drift)? reuse it — keeps idle cheap
     const wing = sprWing(f), lp = this.lp;
