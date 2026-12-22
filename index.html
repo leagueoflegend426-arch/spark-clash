@@ -360,6 +360,16 @@ Object.assign(SFX, {
   },
   // the impact punch under every melee hit: sine body 130 → 42 Hz in 75 ms + an 18 ms high-passed 1.8 kHz crack
   // the impact punch under every melee hit: warm sine body 130 → 42 Hz + a damped triangle knock 210 → 70 Hz (no click)
+  // CRACK — the transient that makes a hit "land": 22 ms of bright noise (band ~2.4 kHz, under the 5.5 kHz master
+  // low-pass) + a 9 ms mid slap; layered with the punch body below
+  crack(w = 0.5) {
+    if (!this.ok()) return; const ac = this.ac, t = ac.currentTime;
+    for (const [fq, q, pk, d] of [[2400, 0.9, 0.16 + 0.12 * w, 0.022], [620, 1.4, 0.22 + 0.16 * w, 0.03]]) {
+      const s = ac.createBufferSource(); s.buffer = this.noise; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = q;
+      const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk * 2.2, t + 0.0015); g.gain.exponentialRampToValueAtTime(0.0008, t + d);
+      s.connect(f); f.connect(g); g.connect(this.master); s.start(t, R() * 0.5); s.stop(t + d + 0.03);
+    }
+  },
   punch(w = 0.5) {
     this.osc('sine', 130, 42, 0.32 + 0.4 * w, 0.08, { a: 0.002 });
     this.osc('triangle', 210, 70, 0.08 + 0.08 * w, 0.06, { a: 0.002, filter: ['lowpass', 1200, 0.7] });
@@ -495,7 +505,7 @@ function charSwing(f, m) {
 // every melee hit: the shared punch layer (body thump + transient crack, scaled by weight) + the fighter's signature layer
 function charHit(att, dmg, px, py, lx, ly, sound) {
   const k = att && KIT[att.key], w = clamp(dmg / 16, 0, 1);
-  if (sound) { SFX.punch(w); if (k) k.hit(w, att); }
+  if (sound) { SFX.crack(w); SFX.punch(w); if (k) k.hit(w, att); }
   if (k) k.fx(px, py, lx, ly, Math.min(8, dmg | 0));
 }
 // themed extras for specials
@@ -721,7 +731,7 @@ const MOVES = {
 // On hit: 45 ms hitstop + sparks + micro-shake, then a clean cancel window (10-frame input buffer) into Jump, Z Chase-Dodge
 // or the next directional J. Moves below are authored on the older 4 / 6 / 7 grid and remapped by buildJ.
 const JN_S = 7, JN_A0 = 8, JN_A1 = 10, JN_T = 32, JN_IASA = 24, JN_HITREC = 5;
-const J_HITSTOP = 0.05, HEAVY_HITSTOP = 0.11, CANCEL_BUF = 10;   // light-hit freeze · Heavy L freeze · hit-cancel input buffer (frames)
+const J_HITSTOP = 0.075, HEAVY_HITSTOP = 0.15, CANCEL_BUF = 10;   // light-hit freeze · Heavy L freeze · hit-cancel input buffer (frames)
 // per-fighter light-attack timing. REND swings a greatsword, so his 3 beats are longer and his blade rides a lagging
 // 3-joint kinematic chain (kin): torso / hips lead the arms by `torso` frames, the blade trails the hands by `blade` frames.
 //   Phase 1 · Coil & Weight Shift   frames 1-8   easeOutCubic: hips + torso twist back first, knees sink into a wide planted
@@ -1600,7 +1610,7 @@ function jKeyFor(f) {
 }
 function doAttack(f) {
   if (canAdvanceString(f)) {                           // comboStep += 1 along the same comboType — never back to step 0
-    f.comboStep++; f.carryF = Math.min(f.carryF, 4); /* the next stage's own lunge takes over from the carry */ _jAdvance = true; startMove(f, f.comboSeq[f.comboStep]); _jAdvance = false; f.jSlide = 0; return true;
+    f.comboStep++; f.carryF = Math.min(f.carryF, 4); if (Math.abs(f.vx) > 260) f.vx = Math.sign(f.vx) * 260; /* the next stage's own lunge takes over from the carry */ _jAdvance = true; startMove(f, f.comboSeq[f.comboStep]); _jAdvance = false; f.jSlide = 0; return true;
   }
   if (jStringLocked(f) || f.jLock > 0 || f.finLock > 0) { f.inp.p.atk = 0; return false; }   // final stage / whiff end-lag: J ignored
   const type = jTypeFor(f), seq = type === 'air' ? [airKeyFor(f)] : comboSeq(f, type);
@@ -2614,9 +2624,9 @@ function applyHit(att, v, hb, px, py, face, isProj) {
     // forward-carrying strings: every landed stage of a Neutral / Forward J string drives attacker AND victim across the
     // stage together (attacker 260, victim 240) with a gentle spacing lock, so the next stage is always in reach
     if (!isProj && att.move && att.move.jStrike && att.grounded && (att.comboType === 'slight' || att.comboType === 'nlight')) {
-      att.vx = att.facing * 260; att.carryF = 18;                         // ground friction eased for 12 frames: the 260 actually carries
+      if (att.comboStep < att.maxSteps - 1) { att.vx = att.facing * 380; att.carryF = 18; }   // the finisher doesn't drive through (keeps the follow-up spacing)
       if (att.comboStep < att.maxSteps - 1 && v.state === 'HITSTUN') {
-        const sc = att.ch.scale; v.kvx = 0; v.vx = att.facing * 240;
+        const sc = att.ch.scale; v.kvx = 0; v.vx = att.facing * 420; v.skidT = 10;
         v.jCarry = { by: att, ox: clamp(Math.abs(v.x - att.x), 46 * sc, 66 * sc), t: 26, face: att.facing };
       }
     }
@@ -2645,7 +2655,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   const heavyBlade = att && !isProj && att.key === 'REND' && !att.swordOut ? 1.6 : 1;      // Rend's greatsword lands with extra weight
   if (att && !isProj && att.move && att.move.jStrike) {     // light J connects: meaty 45 ms freeze on both fighters, impact sparks, micro-shake
     const st = att.comboType ? att.comboStep : 0, fin = att.comboType && att.maxSteps > 1 && st >= att.maxSteps - 1;
-    freeze([v, att], fin ? 0.115 : J_HITSTOP + st * 0.02); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1;
+    freeze([v, att], fin ? 0.14 : J_HITSTOP + st * 0.025); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1; v.hsMax = v.hsF; v.hsDir = [lx, ly];
     camKick(lx, ly, fin ? 16 : 5 + st * 3);
     if (fin) { game.punch = 0.09; game.pX = px; game.pY = py; inkImpact(att, v, px, py, ang); impactFrame(2); SFX.subWarm(110, 34, 0.55, 0.28); }
     if (att.comboType && att.maxSteps > 1) {          // sequence readout: 1 → 2 → 3 HIT!
@@ -2984,7 +2994,8 @@ function updateFighter(f) {
       if (f.jCarry) {   // string carry: slides along with the attacker at 240, spring-locked to a fixed gap in front of them
         const c = f.jCarry, a = c.by;
         if (--c.t <= 0 || !(a.state === 'ATTACK' && a.move && a.move.jStrike) || f.carry) f.jCarry = null;
-        else { const tx = a.x + c.face * c.ox; f.vx = c.face * 240 + clamp((tx - f.x) * 8, -220, 220); }
+        else { const tx = a.x + c.face * c.ox, sp = 240 + 180 * clamp((f.skidT || 0) / 10, 0, 1); f.vx = c.face * sp + clamp((tx - f.x) * 8, -220, 220);
+          if (f.skidT > 0) { f.skidT--; if (f.grounded && f.skidT % 2 === 0) dustFX(f.x - c.face * 6, f.y, 1, 0.5, undefined, -c.face); } }   // skid dust under the feet
       }
       if (take(inp, 'dodge')) f.techBuf = 10;               // tech: Z within 10 frames of impact
       f.hitstun--;
@@ -4733,7 +4744,7 @@ function sprSquash(f) {
     if (a0) { if (F < a0) { const k = ease(clamp(F / Math.max(1, a0 - 1), 0, 1)); return [1 + 0.22 * A * k, 1 - 0.2 * A * k]; } const k = clamp(1 - (F - a0) / 4, 0, 1); return [1 - 0.18 * A * k, 1 + 0.28 * A * k]; }
     return [1, 1];
   }
-  if (f.state === 'HITSTUN' && f.stateT < 6 && !(f.launchSpd > 900)) { const k = Math.pow(0.6, f.stateT) * (f.flinch ? f.flinch.str : 0.7); return [1 - 0.1 * k, 1 + 0.07 * k]; }   // victim crumples on the impact frame
+  if (f.state === 'HITSTUN' && f.stateT < 6 && !(f.launchSpd > 900)) { const k = Math.pow(0.6, f.stateT) * (f.flinch ? f.flinch.str : 0.7); return [1 - 0.15 * k, 1 + 0.1 * k]; }   // victim crumples on the impact frame
   if (f.squash > 0 && f.grounded) { const q = f.squash; return [1 + 0.22 * q, 1 - 0.2 * q]; }
   if (f.state === 'DASH') { if (f.stateT < DASH_ANTIC) return [1.14, 0.86]; const k = Math.pow(0.55, f.stateT - DASH_ANTIC); return [1 + 0.12 * k, 1 - 0.08 * k]; }   // crouch → burst lean-stretch
   if (f.state === 'SPARK') { if (f.sparkAntic > 0) return [1.16, 0.84]; const k = Math.pow(0.6, Math.max(0, SPARK_FRAMES - f.sparkT)); return [1 - 0.1 * k, 1 + 0.16 * k]; }
@@ -4979,12 +4990,14 @@ function drawFighter3D(f, a) {
   let gi = 0; const ghost = () => f.gpool[gi++];
   if (f.state === 'DEAD') { rig.hide(); for (const g of f.gpool) g.hide(); if (f.orbMesh) f.orbMesh.visible = false; return; }
   const rx = lerp(f.px, f.x, a) + (f.nEx || 0), ry = lerp(f.py, f.y, a) + (f.nEy || 0), ox = rx - f.x, oy = ry - f.y;   // nEx/nEy: online correction smoothing
-  let shk = 0; if ((game.hitstop > 0 || f.hsF > 0) && f.state === 'HITSTUN') shk = (R() - .5) * (f.lightHS ? 6 : 7);
+  let shk = 0, shy = 0; if ((game.hitstop > 0 || f.hsF > 0) && f.state === 'HITSTUN') {
+    const k = f.hsMax ? clamp(f.hsF / f.hsMax, 0, 1) : 1, d = f.hsDir || [1, 0], amp = (f.lightHS ? 9 : 12) * (0.35 + 0.65 * k) * ((game.frame & 1) ? 1 : -1);
+    shk = d[0] * amp; shy = d[1] * amp * 0.6; }
   // smooth motion: the pose is interpolated between the last two simulation frames at the display's own rate
   // (positions already were) — no more 0-or-2-steps-per-frame stutter in the animation itself
   const ai = f.frozen || game.hitstop > 0 || !f.pp ? 1 : clamp(a, 0, 1), savedPose = f.pose;
-  if (ai < 1) { const ip = f.ipose || (f.ipose = {}); for (const k of PK) { let p0 = pv(f.pp, k); const p1 = pv(savedPose, k); if (ANGLE_KEYS.has(k)) { while (p1 - p0 > 180) p0 += 360; while (p0 - p1 > 180) p0 -= 360; } ip[k] = lerp(p0, p1, ai); } f.pose = ip; f.renderSub = Math.round(ai * 3); } else f.renderSub = 3;
-  const J = computeJoints(f, rx + shk, ry, f.pose);
+  if (ai < 1) { const ip = f.ipose || (f.ipose = {}); for (const k of PK) { let p0 = pv(f.pp, k); const p1 = pv(savedPose, k); if (ANGLE_KEYS.has(k)) { while (p1 - p0 > 180) p0 += 360; while (p0 - p1 > 180) p0 -= 360; } ip[k] = lerp(p0, p1, ai); } f.pose = ip; f.renderSub = Math.round(ai * 2); } else f.renderSub = 2;
+  const J = computeJoints(f, rx + shk, ry + shy, f.pose);
   rig.update(f, J, ox, oy);                    // current art on the camera-facing quad (continuous live paint during swings)
   f.pose = savedPose;
   drawTipRibbon(f, a);                         // tipHistory crescents: white-hot flash on Beat 2, tail-first dissolve on Beat 3
