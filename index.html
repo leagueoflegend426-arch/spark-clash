@@ -1405,7 +1405,7 @@ class Fighter {
   spawnAt(x, y) {
     Object.assign(this, { x, y, px: x, py: y, vx: 0, vy: 0, kvx: 0, kvy: 0, facing: x < 0 ? 1 : -1, grounded: false, plat: null, state: 'AIR', stateT: 0, move: null, moveF: 0,
       hasHit: false, hitF: 0, jumps: AIR_JUMPS, airDodgeCD: 0, upB: true, sideB: true, gravityDisabledTimer: 0, shieldStun: 0, combo: 0, ledgeGrabs: 0, dashDir: 0, jsKeep: false, lastHitBy: null,
-      canSparkCancel: false, sparkWindow: 0, sparkT: 0, sparkAntic: 0, sparkVX: 0, sparkVY: 0, dashIn: 0, chainF0: 0, gcT: 0, adNeutral: false, heavyCD: 0, heavyCDMax: 1, carryF: 0, comboStep: 0, maxSteps: 1, comboWindowTimer: 0, jLock: 0, finLock: 0, comboType: null, comboSeq: null, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0,
+      canSparkCancel: false, sparkWindow: 0, sparkT: 0, sparkAntic: 0, sparkVX: 0, sparkVY: 0, dashIn: 0, chainF0: 0, gcT: 0, adNeutral: false, hitClock: -999, heavyCD: 0, heavyCDMax: 1, carryF: 0, comboStep: 0, maxSteps: 1, comboWindowTimer: 0, jLock: 0, finLock: 0, comboType: null, comboSeq: null, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0,
       squash: 0, landLag: 0, jabStep: 0, jabT: 0, charge: 0, chargeHeld: false, vanish: 0, flightFuel: 0, counter: 0, launchSpd: 0, techBuf: 0,
       hsF: 0, inkPulse: 0, beamTrap: 0, jSlide: 0, lightHS: 0, canCancelAttack: false, canJumpCancel: false, beamCD: 0, swiftCD: 0, wallCD: 0, windWall: null, vaultUsed: false,
       hitFlash: 0, flipT: 0, turnT: 0, runPh: 0, rollDir: 1, techDir: 0, tumble: false, climb: null, J: null, beam: null });
@@ -2618,6 +2618,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   if (counter) { impactFrame(2); v.hitstun += 16; v.heavyCD = Math.max(v.heavyCD || 0, 40); textFX(v.x, v.y - v.h - 50, 'COUNTER!', '#ffe14d'); P({ type: 'star4', x: px, y: py, size: 54, col: '#ffe14d', life: 8, ang: 0 }); game.shake = Math.max(game.shake, 7); }
   v.flinch = { str: clamp(0.5 + kb / 650, 0.55, 1.25), alt: v.combo > 0 && v.flinch ? -v.flinch.alt : 1, high: py < v.y - v.h * 0.62 };   // reaction strength + alternating side
   if (att) {
+    att.hitClock = game.frame;
     if (!isProj) { att.hasHit = true; att.hitF = att.moveF; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; if (att.heavyCD > 0) att.heavyCD = Math.max(0, att.heavyCD - LIGHT_CD_REFUND); if (att.airDodgeCD > 0) att.airDodgeCD = Math.max(0, att.airDodgeCD - 40); } }   // unlocked on the exact hit frame
     if (!isProj && att.move && att.move.jStrike && att.grounded) {        // lunge / slide momentum transfers into the hit: never carry past the target
       const vf = (v.vx + (v.kvx || 0)) * att.facing; if (att.vx * att.facing > vf + 90) att.vx = att.facing * Math.max(0, vf + 90); att.jSlide = 0; }
@@ -2759,7 +2760,8 @@ function updateProjs() {
           p.rot = p.spinDir > 0 ? Math.PI / 2 : -Math.PI / 2;   // tip leads, chain on the hilt
           p.x += p.vx * dt; p.y += p.vy * dt;
           let bit = false;
-          for (const L of LEDGES) if (Math.hypot(p.x - L.x, p.y - L.y) < 56 && sign(L.x - p.ox) === sign(p.vx)) { p.ledge = L; chainYank(o, p, 'ledge'); bit = true; break; }
+          const offStage = o.x < S.left || o.x > S.right || o.y > S.top + 6;   // the chain only hooks a ledge when Rend is actually recovering
+          if (offStage) for (const L of LEDGES) if (Math.hypot(p.x - L.x, p.y - L.y) < 56 && sign(L.x - p.ox) === sign(p.vx)) { p.ledge = L; chainYank(o, p, 'ledge'); bit = true; break; }
           if (!bit && inStage(p.x, p.y)) { p.x = clamp(p.x, S.left - 4, S.right + 4); p.x = p.x < 0 ? S.left : S.right; chainYank(o, p, 'wall'); bit = true; sparkFX(p.x, p.y, 10, '#ff9aa8', 300, 10); }
           if (!bit && (Math.abs(p.x - o.x) > CHAIN_LEN || !(o.move && o.move.key === 'chainThrow'))) { p.mode = 'recoil'; p.hitSet = new Set(); }
         } else if (p.mode === 'recoil') {
@@ -3068,6 +3070,9 @@ function updateMove(f) {
   // light attacks: cancel-on-hit window opens on frame 6 once the strike has connected
   if (m.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF < Math.max(m.iasa, f.hitF + COMBO_WINDOW)) { if (jHitCancel(f)) return; }   // (no walk-out here: holding A/D can't restart Stage 1)
   // zero-lag hit-confirm links / IASA
+  else if (m.smash && f.hasHit && f.moveF > f.hitF + 4 && f.moveF < (m.hitIasa || 0) && (inp.p.spc > 0 || inp.p.jump > 0)) {   // HEAVY → SPECIAL / JUMP route on hit
+    if (f.grounded ? groundActionable(f) : airActionable(f)) return;
+  }
   else if ((!m.jStrike && f.hasHit && f.moveF > f.hitF && !(m.hitIasa && f.moveF < m.hitIasa)) || f.moveF >= m.iasa) {
     if (f.grounded ? groundActionable(f) : airActionable(f)) return;
     if (m.jStrike && f.grounded && dirX(inp)) { setState(f, 'IDLE'); return; }   // walk / run out of the return blend
@@ -3150,7 +3155,11 @@ function grabLedge(f, L) {
 function trySnapLedge(f) {
   if (f.ledgeCD > 0) return false;
   const st = f.state;
-  const ok = st === 'AIR' || st === 'AIRDODGE' || st === 'SPARK' || (st === 'ATTACK' && f.move && f.move.air && !f.move.grapple) || (st === 'UP_SPECIAL' && f.move && !f.move.grapple && (f.vy > -250 || f.y > STAGE.top + 10));
+  // no ledge snap while you're comboing: not mid-attack (until the swing is over and you're falling), not on a
+  // hit-cancel dash, and not within half a second of landing a hit — so side heavies / dashes near the edge keep the combo going
+  if (st !== 'UP_SPECIAL' && game.frame - (f.hitClock ?? -999) < 30) return false;
+  const atkDone = st === 'ATTACK' && f.move && f.move.air && !f.move.grapple && f.vy > 60 && f.moveF > (f.move.heavyA1 || f.move.jA1 || (f.move.hb && f.move.hb.length ? Math.max(...f.move.hb.map(h => h.f1)) : 0)) + 4;
+  const ok = st === 'AIR' || st === 'AIRDODGE' || (st === 'SPARK' && !(f.dashIn > 0)) || atkDone || (st === 'UP_SPECIAL' && f.move && !f.move.grapple && (f.vy > -250 || f.y > STAGE.top + 10));
   if (!ok) return false;
   if (st !== 'UP_SPECIAL' && f.vy + f.kvy < -250) return false;
   for (const L of LEDGES) {
