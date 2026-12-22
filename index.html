@@ -574,7 +574,7 @@ const take = (inp, b) => { if (inp.p[b] > 0) { inp.p[b] = 0; if (inp.age) inp.ag
 // is re-armed, so a slightly early press still lands the cancel instead of being dropped by the ordinary 6-frame buffer
 function cancelBuffer(f) {
   const inp = f.inp, ag = inp.age; if (!ag) return;
-  const atkWin = f.state === 'ATTACK' && f.move && f.move.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF < Math.max(f.move.iasa, f.hitF + 12);
+  const atkWin = f.state === 'ATTACK' && f.move && f.move.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF < Math.max(f.move.iasa, f.hitF + COMBO_WINDOW);
   if (!atkWin && !f.canSparkCancel) return;
   for (const k of atkWin ? ['atk', 'jump', 'dodge', 'left', 'right'] : ['dodge']) if (inp.p[k] <= 0 && ag[k] !== undefined && ag[k] <= CANCEL_BUF) inp.p[k] = 1;
 }
@@ -783,16 +783,17 @@ const JSETS = {
         o_({ fa1: 84, fa2: 8, wpn: -172, twist: -0.75, lean: 34, crouch: .36 }, LG)),
       hb: [[38, -52, 30, 8, 36, 380, 3.0]] },
     // Forward J: deep forward lunge — front knee bent 50°, back leg straight, torso leaned 45° — blade driven tip-first, level
-    fj: { name: 'Greatsword Thrust', lunge: 520, thrust: true, trail: 'w', ribbon: { w: 0.55 }, next: 'fj2',
+    fj: { name: 'Greatsword Thrust', lunge: 520, thrust: true, trail: 'w', ribbon: { w: 0.55 },
       kf: jkf({ fa1: -14, fa2: 104, wpn: 0, lean: -8, crouch: .34, fl1: 24, fl2: -38, bl1: -22, bl2: -18, twist: 0.9, hip: 0.55 },   // weight back, blade drawn to the hip, tip aimed
         o_({ fa1: 86, fa2: 4, wpn: 0, lean: 45, crouch: .04, twist: -0.6, hip: -0.4 }, LUNGE),                          // lead shoulder drives the tip straight out
         o_({ fa1: 89, fa2: 1, wpn: 0, lean: 47, crouch: .05, twist: -0.75, hip: -0.45 }, LUNGE)),
       hb: [[104, -42, 22, 9, 30, 340, 3.4], [66, -42, 20, 8, 32, 330, 3.2]] },
-    // Forward J string · step 2: heavy advancing overhead cleave down through the front (holds them for step 3)
-    fj2: { name: 'Advancing Cleave', lunge: 300, trail: 'w', next: 'fj3',
-      kf: jkf(o_({ fa1: 176, fa2: 0, wpn: 6, lean: 6, crouch: .32 }, SPRINT), o_({ fa1: 96, fa2: 0, wpn: 6, lean: 36, crouch: .32 }, SPRINT), o_({ fa1: 22, fa2: 0, wpn: 6, lean: 40, crouch: .32 }, SPRINT)),
+    // Forward J string · step 0 (standing): heavy advancing horizontal cleave — the blade sweeps flat across chest height,
+    // driven by the hips, and holds them in front for the shoulder-lift (running / Dash-In Forward J opens with the Greatsword Thrust instead)
+    fj2: { name: 'Advancing Horizontal Cleave', lunge: 320, trail: 'w',
+      kf: jkf(o_({ fa1: 112, fa2: 0, wpn: -14, fy: 36, by: 30, twist: -0.9, lean: 6, crouch: .32 }, SPRINT), o_({ fa1: 96, fa2: 0, wpn: -6, fy: 0, by: 4, lean: 30, crouch: .32 }, SPRINT), o_({ fa1: 88, fa2: 0, wpn: 0, fy: -38, by: -30, twist: 0.9, lean: 34, crouch: .32 }, SPRINT)),
       hb: [[62, -70, 36, 6, 44, 200, 0.3], [70, -34, 34, 6, 44, 200, 0.3, 7, 10]] },
-    // step 3: drives the shoulder up under them, blade rising — pops them ~75° into Dash-In → Neutral J or Up J
+    // step 1: drives the shoulder up under them, blade rising — pops them ~75° into Dash-In → Neutral J or Up J
     fj3: { name: 'Shoulder-Lift Riser', lunge: 220, trail: 'w',
       kf: jkf(o_({ fa1: -20, fa2: 0, wpn: 10, lean: 30, crouch: .32 }, SPRINT), o_({ fa1: 100, fa2: 0, wpn: 10, lean: 26, crouch: .32 }, SPRINT), o_({ fa1: 168, fa2: 0, wpn: 10, lean: 18, crouch: .32 }, SPRINT)),
       hb: [[50, -60, 36, 7, 75, 430, 2.0], [30, -104, 34, 7, 75, 430, 2.0, 7, 10]] },
@@ -842,12 +843,12 @@ const JSETS = {
   },
   // ---------------- KNOCKT · strictly melee bow-blade ----------------
   KNOCKT: {
-    jab: { name: 'Cross-Body Bow Whack', lunge: 220, trail: 'w', next: 'jab2',         // Neutral J: rapid anti-air twin-blade flurry …
+    jab: { name: 'Cross-Body Bow Whack', lunge: 220, trail: 'w',         // Neutral J: rapid anti-air twin-blade flurry …
       kf: jkf({ fa1: 140, fa2: 10, wpn: 95, fy: 55, ba1: 130, ba2: 10, by: 70, twist: 0.9, lean: -6 },
         o_({ fa1: 92, fa2: 0, wpn: 95, fy: 0, ba1: 88, ba2: 0, by: 10, twist: -0.2, lean: 14 }, SG),
         o_({ fa1: 48, fa2: 0, wpn: 110, fy: -60, ba1: 44, ba2: 0, by: -45, twist: -0.9, lean: 18 }, SG)),
       hb: [[40, -48, 22, 4, 40, 210, 1.0]] },
-    jab2: { name: 'Reverse Bow Slash', lunge: 180, trail: 'w', next: 'jab3',          // … second slash, hauling the blade back across
+    jab2: { name: 'Reverse Bow Slash', lunge: 180, trail: 'w',          // … second slash, hauling the blade back across
       kf: jkf(o_({ fa1: 50, fa2: 0, wpn: 112, fy: -64, ba1: 46, ba2: 0, by: -50, twist: -1.0, lean: 12 }, SG),
         o_({ fa1: 94, fa2: 0, wpn: 92, fy: 4, ba1: 90, ba2: 0, by: 10, twist: 0.1, lean: 14 }, SG),
         o_({ fa1: 128, fa2: 8, wpn: 80, fy: 72, ba1: 120, ba2: 8, by: 80, twist: 1.1, lean: 6 }, SG)),
@@ -857,11 +858,11 @@ const JSETS = {
       kf: jkf({ fa1: 150, fa2: 0, wpn: 90, ba1: 130, ba2: 150, lean: -10, crouch: .28 }, { fa1: 160, fa2: 0, wpn: 90, ba1: 120, ba2: 30, lean: -14, crouch: .28 }, { fa1: 162, fa2: 0, wpn: 90, ba1: 118, ba2: 30, lean: -14, crouch: .28 }),
       hb: [[34, -66, 36, 6, 82, 400, 1.6]] },
     // Forward J string · Stage 1: low dash-slash slicing upward — light knockback that pulls the foe forward into Stage 2
-    fj: { name: 'Rising Dash-Slash', lunge: 340, trail: 'w', next: 'fj2',
+    fj: { name: 'Rising Dash-Slash', lunge: 340, trail: 'w',
       kf: jkf({ fa1: -28, fa2: 20, wpn: 95, ba1: -20, ba2: 30, crouch: .4, lean: 22 }, { fa1: 60, fa2: 0, wpn: 95, ba1: 56, ba2: 0, lean: 30 }, { fa1: 138, fa2: 0, wpn: 95, ba1: 132, ba2: 0, lean: 22 }, [[7, { fa1: 100, fa2: 0, wpn: 95, ba1: 96, ba2: 0, lean: 28 }]]),
       hb: [[44, -40, 30, 4, 52, 150, 0.2]] },
     // Stage 2: wide horizontal twin-limbed bow-cleave — keeps them stunned right in front
-    fj2: { name: 'Twin-Limb Cleave', lunge: 200, trail: 'w', next: 'fj3',
+    fj2: { name: 'Twin-Limb Cleave', lunge: 200, trail: 'w',
       kf: jkf({ fa1: 140, fa2: 8, wpn: 92, fy: 62, ba1: 130, ba2: 8, by: 70, twist: 0.9, lean: 10 }, { fa1: 92, fa2: 0, wpn: 95, fy: 0, ba1: 88, ba2: 0, by: 10, lean: 24 }, { fa1: 50, fa2: 0, wpn: 108, fy: -62, ba1: 46, ba2: 0, by: -48, lean: 26 }),
       hb: [[48, -50, 32, 4, 44, 200, 0.3]] },
     // Stage 3: plants the back foot, leans back and fires a point-blank golden energy bow-shot — pops them up-forward ~65°
@@ -908,7 +909,7 @@ const JSETS = {
         { yaw: 160, fl1: 150, fl2: -8, bl1: -8, bl2: -6, lean: -28, fa1: 30, fa2: 60, ba1: -40, ba2: 50 },
         { yaw: 320, fl1: 112, fl2: -10, bl1: -8, bl2: -6, lean: -22, fa1: 30, fa2: 60, ba1: -40, ba2: 50 }, [], { yaw: 360 }),
       hb: [[40, -74, 30, 7, 36, 380, 3.0, 5, 7], [46, -50, 28, 7, 36, 380, 3.0, 7, 10]] },
-    fj: { name: 'Side-Kick', lunge: 360, trail: 'ff', set: 'M', next: 'fj2',                        // leg straight out, torso leaned back, hips turned
+    fj: { name: 'Side-Kick', lunge: 360, trail: 'ff', set: 'M',                        // leg straight out, torso leaned back, hips turned
       kf: jkf({ fl1: 80, fl2: -130, yaw: -10, twist: -0.5, lean: -6, fa1: 60, fa2: 90 }, { fl1: 96, fl2: 0, yaw: -20, twist: -1, lean: -32, bl1: -6, bl2: -4, fa1: 20, fa2: 60, ba1: -40, ba2: 40 }, { fl1: 94, fl2: -3, yaw: -20, twist: -1, lean: -30, bl1: -6, bl2: -4, fa1: 20, fa2: 60, ba1: -40, ba2: 40 }),
       hb: [[50, -40, 22, 7, 40, 330, 3.0]] },
     // Forward J string · stage 2: spinning roundhouse — hips turn over, shin whips round and pops them ~75°
@@ -956,7 +957,7 @@ const JSETS = {
         { yaw: 170, fa1: 92, fa2: 0, wpn: 0, fy: 30, ba1: 92, ba2: 0, by: -30, bw: 0, lean: 18, crouch: .3 },
         { yaw: 330, fa1: 92, fa2: 0, wpn: 0, fy: 30, ba1: 92, ba2: 0, by: -30, bw: 0, lean: 16, crouch: .3 }, [], { yaw: 360 }),
       hb: [[24, -44, 46, 6, 36, 380, 3.0]] },
-    fj: { name: 'Twin-Blade Dash Thrust', lunge: 460, noFric: 6, speed: '#a78bfa', trail: 'w', trail2: 'w2', ribbon: { w: 0.4, col: '#eef2ff' }, next: 'fj2',   // low dash, both blades straight out
+    fj: { name: 'Twin-Blade Dash Thrust', lunge: 460, noFric: 6, speed: '#a78bfa', trail: 'w', trail2: 'w2', ribbon: { w: 0.4, col: '#eef2ff' },   // low dash, both blades straight out
       kf: jkf({ fa1: -20, fa2: 105, wpn: 0, ba1: -30, ba2: 110, bw: 0, crouch: .55, lean: 22 }, o_({ fa1: 88, fa2: 0, wpn: 0, ba1: 84, ba2: 0, bw: 0, by: 10, crouch: .5, lean: 36 }, LG),
         o_({ fa1: 88, fa2: 2, wpn: 0, ba1: 84, ba2: 2, bw: 0, by: 10, crouch: .5, lean: 34 }, LG)),
       hb: [[72, -42, 18, 6, 35, 300, 2.8], [42, -42, 18, 6, 35, 300, 2.8]] },
@@ -1004,14 +1005,10 @@ const JSETS = {
         o_({ fa1: 90, fa2: 0, wpn: 4, fy: -10, twist: 0, lean: 14, crouch: .34 }, SG),
         o_({ fa1: 92, fa2: 0, wpn: 2, fy: 76, twist: 1.25, lean: 12, crouch: .34 }, SG), [[7, o_({ fa1: 91, fa2: 0, wpn: 3, fy: 40, twist: 0.8, lean: 13, crouch: .34 }, SG)]]),
       hb: [[96, -44, 30, 7, 36, 380, 3.0, 5, 8], [52, -44, 30, 7, 36, 380, 3.0, 8, 10]] },
-    fj: { name: 'Running Lance Lunge', lunge: 460, trail: 'w', ribbon: { w: 0.45 }, next: 'fj2',
+    fj: { name: 'Running Lance Lunge', lunge: 460, trail: 'w', ribbon: { w: 0.45 },
       kf: jkf({ fa1: -25, fa2: 115, wpn: 0, lean: -6, crouch: .32, twist: 0.5, fl1: 20, bl1: -20 }, { fa1: 90, fa2: 0, wpn: 0, lean: 32, crouch: .36, twist: -0.3, fl1: 62, fl2: -60, bl1: -55, bl2: -5 },
         { fa1: 90, fa2: 0, wpn: 0, lean: 30, crouch: .36, twist: -0.3, fl1: 62, fl2: -60, bl1: -55, bl2: -5 }),
       hb: [[132, -42, 20, 7, 35, 320, 3.0], [84, -42, 18, 6, 36, 300, 2.8]] },
-    // Forward J string · poke 2: a second lunging lance-poke, driven from the hips
-    fj2: { name: 'Second Lance Poke', lunge: 260, trail: 'w', ribbon: { w: 0.45 }, next: 'fj3',
-      kf: jkf({ fa1: -12, fa2: 96, wpn: 0, lean: 10, crouch: .32 }, { fa1: 88, fa2: 0, wpn: 0, lean: 36, crouch: .32 }, { fa1: 90, fa2: 0, wpn: 0, lean: 38, crouch: .32 }),
-      hb: [[110, -46, 22, 5, 44, 200, 0.3], [70, -46, 22, 5, 44, 200, 0.3]] },
     // finisher: upward polearm flick — the shaft whips up under them, ~78°
     fj3: { name: 'Polearm Flick', lunge: 160, trail: 'w', ribbon: { w: 0.8 },
       kf: jkf({ fa1: 30, fa2: 0, wpn: 0, lean: 30, crouch: .32 }, { fa1: 110, fa2: 0, wpn: 0, lean: 24, crouch: .32 }, { fa1: 170, fa2: 0, wpn: 0, lean: 12, crouch: .32 }),
@@ -1056,7 +1053,7 @@ const JSETS = {
         { yaw: -40, twist: -1.2, fl1: 100, fl2: -8, bl1: -12, bl2: -6, lean: -26, fa1: 30, fa2: 100, ba1: -30, ba2: 60 },
         { yaw: -70, twist: -1.4, fl1: 94, fl2: -14, bl1: -12, bl2: -6, lean: -22, fa1: 30, fa2: 100, ba1: -30, ba2: 60 }),
       hb: [[44, -64, 28, 7, 36, 380, 3.0]] },
-    fj: { name: 'Muay-Thai Elbow', lunge: 340, trail: 'fh', set: 'M', next: 'fj2',                  // elbow leads in a horizontal arc
+    fj: { name: 'Muay-Thai Elbow', lunge: 340, trail: 'fh', set: 'M',                  // elbow leads in a horizontal arc
       kf: jkf({ fa1: 120, fa2: -150, fy: -60, twist: 1, lean: -4, ba1: 60, ba2: 100 }, o_({ fa1: 100, fa2: -150, fy: 10, twist: -0.7, lean: 26, ba1: -40, ba2: 90 }, LG), o_({ fa1: 92, fa2: -148, fy: 50, twist: -1.1, lean: 24, ba1: -40, ba2: 90 }, LG)),
       hb: [[22, -48, 20, 6, 38, 320, 2.8]] },
     // Forward J string · stage 2: flying knee — springs off the back foot, knee driven up through them (~78°)
@@ -1225,7 +1222,7 @@ function buildJ(f, key, e) {
   return { key, name: e.name, jStrike: true, t: tp.T, iasa: tp.IASA, jS: tp.S, jA0: tp.A0, jA1: tp.A1, kin: tp.kin, spline: !!tp.kin, chain: null, chainF: 0, lunge: step.lunge || 0, slide: step.slide || 0, lift: e.hop ? 0 : step.lift || 0, air, landLag: e.landLag || 6, smash: false, charge: 0, set, special: false,
     hb, kf: afqmStages(e.kf.map(([fr, p]) => [jRemap(fr, tp), Object.assign({}, base, p || {})]), base, air, tp,
       { key, set, fk: f.key, trail: e.trail || (set === 'W' ? 'w' : 'ff'), two: set === 'W' && (f.key === 'REND' || f.key === 'SARISSAE' || f.key === 'KNOCKT') && moveProfile(f).jid === f.key }), trailSrc: e.trail || (set === 'W' ? 'w' : 'ff'), trail2: e.trail2 || null, trailFrom: e.trailFrom ? Math.round(jRemap(e.trailFrom, tp)) : 0, ribbon: e.ribbon || null, sfxF: tp.S,
-    noFric: e.noFric || 0, noDrift: false, hop: e.hop || 0, dive: e.dive || null, bounce: e.bounce || 0, push: e.push || null, wind: !!e.wind, glow: !!e.glow, palm: !!e.palm, vortex: !!e.vortex, speed: e.speed || null, thrust: !!e.thrust, next: e.next || null, blast: e.blast || null };
+    noFric: e.noFric || 0, noDrift: false, hop: e.hop || 0, dive: e.dive || null, bounce: e.bounce || 0, push: e.push || null, wind: !!e.wind, glow: !!e.glow, palm: !!e.palm, vortex: !!e.vortex, speed: e.speed || null, thrust: !!e.thrust, blast: e.blast || null };
 }
 
 // =====================================================================
@@ -1334,7 +1331,7 @@ class Fighter {
   spawnAt(x, y) {
     Object.assign(this, { x, y, px: x, py: y, vx: 0, vy: 0, kvx: 0, kvy: 0, facing: x < 0 ? 1 : -1, grounded: false, plat: null, state: 'AIR', stateT: 0, move: null, moveF: 0,
       hasHit: false, hitF: 0, jumps: AIR_JUMPS, airDodgeCD: 0, upB: true, sideB: true, gravityDisabledTimer: 0, shieldStun: 0, combo: 0, ledgeGrabs: 0, dashDir: 0, jsKeep: false, lastHitBy: null,
-      canSparkCancel: false, sparkWindow: 0, sparkT: 0, sparkAntic: 0, sparkVX: 0, sparkVY: 0, dashIn: 0, chainF0: 0, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0,
+      canSparkCancel: false, sparkWindow: 0, sparkT: 0, sparkAntic: 0, sparkVX: 0, sparkVY: 0, dashIn: 0, chainF0: 0, comboStep: 0, maxSteps: 1, comboWindowTimer: 0, jLock: 0, finLock: 0, comboType: null, comboSeq: null, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0,
       squash: 0, landLag: 0, jabStep: 0, jabT: 0, charge: 0, chargeHeld: false, vanish: 0, flightFuel: 0, counter: 0, launchSpd: 0, techBuf: 0,
       hsF: 0, inkPulse: 0, beamTrap: 0, jSlide: 0, lightHS: 0, canCancelAttack: false, canJumpCancel: false, beamCD: 0, swiftCD: 0, wallCD: 0, windWall: null, vaultUsed: false,
       hitFlash: 0, flipT: 0, turnT: 0, runPh: 0, rollDir: 1, techDir: 0, tumble: false, climb: null, J: null, beam: null });
@@ -1380,6 +1377,7 @@ function mkMove(f, o) {
 // =====================================================================
 function setState(f, s) {
   if (f.state === 'LEDGE' && s !== 'LEDGE') releaseLedge(f);
+  if (s === 'DASH' || s === 'SPARK' || s === 'JUMPSQUAT' || s === 'HITSTUN' || s === 'DEAD') f.finLock = 0;   // Dash-In / chase-dodge / jump continue the combo
   if (s !== 'ATTACK' && s !== 'UP_SPECIAL') { f.move = null; f.counter = 0; }
   f.state = s; f.stateT = 0;
 }
@@ -1390,8 +1388,10 @@ function releaseLedge(f) { if (f.ledge) { if (f.ledge.occ === f) f.ledge.occ = n
 function startMove(f, keyOrMove) {
   const m = typeof keyOrMove === 'string' ? getMove(f, keyOrMove) : keyOrMove;
   // aerial swings keep 100% of the player's own jump arc, air drift (A/D) and fast-fall (S): no velocity is overwritten
-  const chained = m.jStrike && f.state === 'ATTACK' && f.move && f.move.jStrike && f.hasHit;   // a string stage / on-hit cancel
-  f.chainPose = chained ? Object.assign({}, f.pose) : null;
+  const chained = _jAdvance;                                            // comboStep advance
+  // prevEndPose: the previous stage's ending weapon / arm / body angles (prevEndAngle) — the next stage starts from them
+  f.prevEndPose = chained ? Object.assign({}, f.pose) : null;
+  if (!m.jStrike) { f.comboType = null; f.comboStep = 0; f.comboWindowTimer = 0; }
   f.move = m; f.jSlide = 0; f.moveUse = (f.moveUse || 0) + 1; f.staleF = undefined; f.moveF = 0; f.hitList.clear(); f.hasHit = false; f.canCancelAttack = f.canJumpCancel = false; f.hitF = 0; f.charge = 0; f.chargeHeld = !!m.charge; f.tumble = false;
   f.state = m.isUpB ? 'UP_SPECIAL' : 'ATTACK'; f.stateT = 0; f.counter = 0;
   if (chained) { f.moveF = 3; f.chainF0 = 3; }                        // string stages flow: skip the first 3 wind-up frames
@@ -1413,7 +1413,8 @@ function groundActionable(f, noAtk) {
   if (take(inp, 'jump')) { f.jsKeep = f.state === 'DASH' || f.state === 'SPARK' || (f.state === 'RUN' && Math.abs(f.vx) > MAX_RUN * 0.9); setState(f, 'JUMPSQUAT'); return true; }
   if (take(inp, 'spc')) { doSpecial(f); return true; }
   if (take(inp, 'smash')) { doSmash(f); return true; }
-  if (!noAtk && take(inp, 'atk')) { doAttack(f); return true; }
+  if (f.jLock > 0 || f.finLock > 0) inp.p.atk = 0;      // whiff end-lag / finished string: J ignored
+  if (!noAtk && take(inp, 'atk')) { if (doAttack(f)) return true; }
   if (take(inp, 'dodge')) {               // unified Z button: A/D + Z = dash / backdash, neutral Z = spot-dodge
     if (dx) startDash(f, dx); else { setState(f, 'SPOTDODGE'); SFX.swing(.25); }
     return true;
@@ -1430,7 +1431,8 @@ function airActionable(f, noAtk) {
   }
   if (take(inp, 'spc')) { doSpecial(f); return true; }
   if (take(inp, 'smash')) { doSmash(f); return true; }
-  if (!noAtk && take(inp, 'atk')) { doAttack(f); return true; }
+  if (f.jLock > 0 || f.finLock > 0) inp.p.atk = 0;      // whiff end-lag / finished string: J ignored
+  if (!noAtk && take(inp, 'atk')) { if (doAttack(f)) return true; }
   if (inp.p.dodge > 0 && f.airDodgeCD <= 0) { take(inp, 'dodge'); startAirDodge(f); return true; }
   return false;
 }
@@ -1441,6 +1443,7 @@ function checkFastFall(f) {
   }
 }
 function airJump(f, dx) {
+  f.finLock = 0;
   f.jumps--; f.vy = f.ch.airJump; f.kvy = 0; f.kvx *= 0.6; f.fastFall = false; f.tumble = false;
   if (f.state === 'SPARK' || Math.abs(f.vx) > f.ch.airMax) { if (dx && sign(f.vx) === -dx) f.vx = dx * f.ch.airMax; }
   else f.vx = dx ? dx * f.ch.airMax : f.vx * 0.5;
@@ -1480,44 +1483,82 @@ function startAirDodge(f) {
 }
 // J: one snappy strike per press, chosen by direction. Neutral J only advances its 3-step string on hit
 // (jab → jab2 → jab3 finisher), so whiffed jabs never auto-chain and the finisher always knocks away.
-// Brawlhalla string flow: on hit, J advances the current string (m.next — Forward J keeps advancing with or without the
-// direction held; Neutral J advances when no direction is held), Up/Down J branch out, and after a Dash-In (A/D tap or Z
-// chase-dodge out of a hit) an un-directed J is always Neutral J, never the running Forward J
+// =====================================================================
+//  LIGHT (J) STRING STATE MACHINE — explicit per-fighter state:
+//    f.comboType  'nlight' | 'slight' | 'dlight' | 'ulight' | 'air'   (null when no J string is running)
+//    f.comboStep  index of the current stage in COMBO_SEQ[profile][comboType]      (maxSteps = that list's length)
+//    f.comboWindowTimer  frames left to advance after a stage connects (12, set on the hit frame)
+//    f.jLock      whiff lockout: after a J misses, every J press is ignored for the 18 frames of end-lag
+//    f.finLock    final stage landed: J is ignored until Dash-In / Z / Jump / Heavy / Special (or the swing ends + 12 frames)
+//  Rules: a fresh J (not already in a J) starts comboStep 0 of the held direction's string. A J pressed while a stage has
+//  hit, the window is open and comboStep < maxSteps - 1 advances comboStep along that same string — whatever direction is
+//  held. On the final stage, and on a whiff, J is ignored: continue with Dash-In (A/D / Z), Jump, Heavy (L) or Special (K).
+// =====================================================================
+const COMBO_SEQ = {
+  KNOCKT:     { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fj2', 'fj3'] },        // the 3-stage bow string
+  REND:       { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj2', 'fj3'], slightRun: ['fj', 'fj3'] },   // cleave → shoulder-lift (running: thrust → shoulder-lift)
+  NINJA:      { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fj2'] },               // dash-thrust → spinning X-slash
+  EUREKA:     { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fj2'] },               // side-kick → spinning roundhouse
+  SARISSAE:   { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fj3'] },               // lance lunge → polearm flick
+  SARISSAE_U: { nlight: ['jab', 'jab3'], slight: ['fj', 'fj2'] }                        // one-two → roundhouse; elbow → flying knee
+};
+const COMBO_WINDOW = 12, J_WHIFF_LAG = 18;
+function comboSeq(f, type) {
+  const t = COMBO_SEQ[moveProfile(f).jid] || COMBO_SEQ.KNOCKT;
+  if (type === 'slight' && t.slightRun && (f.state === 'RUN' || f.state === 'SPARK' || f.state === 'DASH') && Math.abs(f.vx) > 380) return t.slightRun;
+  return t[type] || [{ dlight: 'dj', ulight: 'uj' }[type]];
+}
+function inJString(f) { return f.state === 'ATTACK' && f.move && f.move.jStrike && f.comboType; }
+// still inside the stage's lock (startup → active → recovery until IASA / the end of the hit window): no fresh J here
+function jStringLocked(f) { return inJString(f) && f.moveF < Math.max(f.move.iasa, f.hasHit ? f.hitF + COMBO_WINDOW : 0); }
+let _jAdvance = false;
+// may J advance the running string right now?
+function canAdvanceString(f) {
+  return inJString(f) && f.hasHit && f.comboWindowTimer > 0 && f.comboStep < f.maxSteps - 1;
+}
+// fresh J: which string does the held direction start?
+function jTypeFor(f) {
+  const inp = f.inp, dx = dirX(inp);
+  if (!f.grounded) return 'air';
+  if (inp.up) return 'ulight';
+  if (inp.down) return 'dlight';
+  if (dx) return 'slight';
+  if ((f.state === 'RUN' || f.state === 'SPARK' || f.state === 'DASH') && Math.abs(f.vx) > 380 && !(f.dashIn > 0)) return 'slight';   // dash attack (never right after a Dash-In)
+  return 'nlight';
+}
+function airKeyFor(f) { const inp = f.inp, dx = dirX(inp); return inp.up ? 'uair' : inp.down ? 'dair' : dx === f.facing ? 'fair' : dx === -f.facing ? 'bair' : 'nair'; }
+// the move key the next J produces (advance, fresh start) — or null when J is locked out
 function jKeyFor(f) {
-  const inp = f.inp, dx = dirX(inp), m = f.move;
-  if (f.grounded) {
-    if (f.state === 'ATTACK' && m && f.hasHit && m.next && !inp.up && !inp.down && (!dx || m.key[0] === 'f')) return m.next;
-    if (inp.up) return 'uj';
-    if (inp.down) return 'dj';
-    if (dx) return 'fj';
-    if ((f.state === 'RUN' || f.state === 'SPARK' || f.state === 'DASH') && Math.abs(f.vx) > 380 && !(f.dashIn > 0)) return 'fj';
-    if (f.state === 'ATTACK' && m && f.hasHit) { if (m.key === 'jab') return f.key === 'SARISSAE' && !f.spearHeld ? 'jab3' : 'jab2'; if (m.key === 'jab2') return 'jab3'; }
-    return 'jab';
-  }
-  if (inp.up) return 'uair';
-  if (inp.down) return 'dair';
-  if (dx === f.facing) return 'fair';
-  if (dx === -f.facing) return 'bair';
-  return 'nair';
+  if (canAdvanceString(f)) return f.comboSeq[f.comboStep + 1];
+  if (jStringLocked(f) || f.jLock > 0 || f.finLock > 0) return null;
+  const type = jTypeFor(f);
+  return type === 'air' ? airKeyFor(f) : comboSeq(f, type)[0];
 }
 function doAttack(f) {
-  const k = jKeyFor(f), dx = dirX(f.inp), moving = f.state === 'DASH' || f.state === 'RUN' || f.state === 'SPARK';
+  if (canAdvanceString(f)) {                           // comboStep += 1 along the same comboType — never back to step 0
+    f.comboStep++; _jAdvance = true; startMove(f, f.comboSeq[f.comboStep]); _jAdvance = false; f.jSlide = 0; return true;
+  }
+  if (jStringLocked(f) || f.jLock > 0 || f.finLock > 0) { f.inp.p.atk = 0; return false; }   // final stage / whiff end-lag: J ignored
+  const type = jTypeFor(f), seq = type === 'air' ? [airKeyFor(f)] : comboSeq(f, type);
+  const k = seq[0], dx = dirX(f.inp), moving = f.state === 'DASH' || f.state === 'RUN' || f.state === 'SPARK';
   // slide-in: 75% of the run / dash speed for Forward / Down J — and 90% for any grounded J straight out of a Dash-In
   const slide = f.grounded && moving && (f.dashIn > 0 ? k !== 'uj' : (k === 'fj' || k === 'dj')) ? f.vx * (f.dashIn > 0 ? 0.9 : 0.75) : 0;
   if (k === 'fj' && dx) f.facing = dx;
   if (k === 'dair') f.dropT = DROP_GRACE;
   startMove(f, k);
+  f.comboType = type; f.comboSeq = seq; f.maxSteps = seq.length; f.comboStep = 0; f.comboWindowTimer = 0;   // comboStep = 0 for the held direction's string
   f.jSlide = slide;                                    // slide-in: keep 75% of the run / dash speed through startup + active frames
+  return true;
 }
 // Brawlhalla-style cancel-on-hit: from frame 6 of a connected light attack, recovery cancels into a *different*
 // directional J, a jump, a chase-dodge (handled in updateFighter) or a heavy signature
 // 12-frame hit-cancel window on every landed Light: J → next string stage / another J, A/D tap → instant Dash-In,
 // Z → chase-dodge (updateFighter), Space → jump-cancel into any aerial
 function jHitCancel(f) {
-  const inp = f.inp, m = f.move;
+  const inp = f.inp;
   if (inp.p.atk > 0) {
-    const k = jKeyFor(f);
-    if (k !== m.key && !(k === 'jab' && m.key === 'jab3')) { take(inp, 'atk'); doAttack(f); return true; }
+    if (canAdvanceString(f)) { take(inp, 'atk'); doAttack(f); return true; }
+    inp.p.atk = 0;                                       // final stage: J does nothing (Dash / Jump / L / K continue the combo)
   }
   if (f.grounded && (inp.p.left > 0 || inp.p.right > 0)) {             // Dash-In: a fresh A/D tap dashes instantly (no crouch)
     const d = inp.p.right > 0 && (inp.right || !inp.left) ? 1 : -1; take(inp, 'left'); take(inp, 'right');
@@ -1585,12 +1626,14 @@ function jStrikeFrame(f, m) {
   }
   if (m.glow && F >= m.jA0 && F <= m.jA1) P({ type: 'flame', x: f.J.fFoot[0], y: f.J.fFoot[1], vx: (R() - .5) * 40, vy: -20, size: 9, col: f.col.glow, life: 12, add: true, drag: 0.9 });
 }
-function doSmash(f) {      // L: directional high-finesse signature finisher (Forward / Up / Down)
+function doSmash(f) {
+  f.finLock = 0;      // L: directional high-finesse signature finisher (Forward / Up / Down)
   const inp = f.inp, dx = dirX(inp); let d = 'fwd';
   if (inp.up) d = 'up'; else if (inp.down) d = 'down'; else if (dx) f.facing = dx;
   startMove(f, SIGS[f.key][d](f));
 }
 function doSpecial(f) {
+  f.finLock = 0;
   const inp = f.inp, dx = dirX(inp), S = SPECIALS[f.key];
   if (inp.up) { if (f.upB) upSpecial(f); return; }
   if (inp.down) return S.down(f);
@@ -2374,7 +2417,7 @@ function shieldBlock(att, v, hb, face, isProj) {
   if (heavy) { shieldBreak(v, isProj ? null : att); if (att && !isProj) { att.hasHit = true; att.hitF = att.moveF; } return; }
   v.shieldHP -= hb.dmg * 1.6; v.shieldStun = Math.round(4 + hb.dmg * 0.7); v.vx = face * (60 + hb.dmg * 14);
   if (v.shieldHP <= 0) { shieldBreak(v, isProj ? null : att); return; }
-  if (att && !isProj) { att.hasHit = true; att.hitF = att.moveF; att.vx -= face * hb.dmg * 8; if (att.move && att.move.jStrike) att.canCancelAttack = att.canJumpCancel = true; }
+  if (att && !isProj) { att.hasHit = true; att.hitF = att.moveF; att.vx -= face * hb.dmg * 8; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; } }
   ringFX(v.x, v.y - v.h * .5, 30, 50, '#bff6ff', 3, 8); freeze([v, isProj ? null : att], 0.03); SFX.block();
 }
 function staleMul(att, hb, isProj) {      // move staling: last 6 landed moves, -12% per repeat
@@ -2425,7 +2468,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   if (hb.carry && att) { killKB(v); v.vx = att.vx; v.vy = att.vy; v.grounded = false; v.plat = null; v.carry = { by: att, ox: hb.carry[0] * att.ch.scale, oy: hb.carry[1] * att.ch.scale, t: 12, face: att.facing }; v.hitstun = Math.max(v.hitstun, 14); }
   v.hitFlash = 8; v.lastHitBy = att;
   if (att) {
-    if (!isProj) { att.hasHit = true; att.hitF = att.moveF; if (att.move && att.move.jStrike) att.canCancelAttack = att.canJumpCancel = true; }   // unlocked on the exact hit frame
+    if (!isProj) { att.hasHit = true; att.hitF = att.moveF; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; } }   // unlocked on the exact hit frame
     if (!isProj && att.move && att.move.jStrike && att.grounded) {        // lunge / slide momentum transfers into the hit: never carry past the target
       const vf = (v.vx + (v.kvx || 0)) * att.facing; if (att.vx * att.facing > vf + 90) att.vx = att.facing * Math.max(0, vf + 90); att.jSlide = 0; }
     if (att.state !== 'HITSTUN' && att.state !== 'DEAD') { att.canSparkCancel = true; att.sparkWindow = SPARK_WINDOW; }
@@ -2682,6 +2725,7 @@ function updateFighter(f) {
   if (f.sparkWindow > 0) { f.sparkWindow--; if (f.sparkWindow === 0) f.canSparkCancel = false; }
   cancelBuffer(f);
   if (f.dashIn > 0) f.dashIn--;
+  if (f.jLock > 0) f.jLock--; if (f.finLock > 0) f.finLock--;
   if (f.jabT > 0) f.jabT--; else f.jabStep = 0;
   if (f.squash > 0) { f.squash *= 0.8; if (f.squash < 0.02) f.squash = 0; }
   const dx = dirX(inp), dy = dirY(inp);
@@ -2831,11 +2875,20 @@ function updateMove(f) {
   if (m.onFrame) m.onFrame(f, f.moveF);
   if (m.jStrike) jStrikeFrame(f, m);
   if (f.state !== 'ATTACK' || f.move !== m) return;
+  if (m.jStrike) {
+    if (f.comboWindowTimer > 0) f.comboWindowTimer--;
+    if (f.hasHit && f.moveF === f.hitF + 1 && f.comboType && f.comboStep >= f.maxSteps - 1) f.finLock = m.t - f.moveF + 12;   // final stage landed
+    if (!f.hasHit) {
+      if (f.moveF <= m.jA1) inp.p.atk = 0;                                      // a J pressed during an un-landed swing never queues another swing (a press
+                                                          // in the last 10 frames is still re-armed if this stage connects — cancelBuffer)
+      if (f.moveF === m.jA1 + 1) f.jLock = J_WHIFF_LAG;  // whiffed: 18 frames of end-lag in which J is ignored
+    }
+  }
   slashEmbers(f, m);
   if (m.grapple) { grappleTick(f); return; }
   if (!f.grounded && !m.dive) checkFastFall(f);
   // light attacks: cancel-on-hit window opens on frame 6 once the strike has connected
-  if (m.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF < Math.max(m.iasa, f.hitF + 12)) { if (jHitCancel(f)) return; if (f.moveF >= f.hitF + JN_HITREC && f.grounded && dirX(inp)) { setState(f, 'IDLE'); return; } }
+  if (m.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF < Math.max(m.iasa, f.hitF + COMBO_WINDOW)) { if (jHitCancel(f)) return; }   // (no walk-out here: holding A/D can't restart Stage 1)
   // zero-lag hit-confirm links / IASA
   else if ((!m.jStrike && f.hasHit && f.moveF > f.hitF) || f.moveF >= m.iasa) {
     if (f.grounded ? groundActionable(f) : airActionable(f)) return;
@@ -3103,10 +3156,10 @@ function targetPose(f, out) {
   if ((st === 'ATTACK' || st === 'UP_SPECIAL') && f.move) {
     samplePose(f.move.kf, f.moveF, out);
     if (f.move.kin) kinLag(f.move, f.moveF, out);                     // REND: shoulder lead → wrist lag → blade follow-through
-    if (f.chainPose && f.move.jStrike && f.moveF < f.move.jA0 - 1) {   // string stage: cubic ease from the last stage's end pose into this coil
+    if (f.prevEndPose && f.move.jStrike && f.moveF < f.move.jA0 - 1) {   // string stage: cubic ease from the last stage's end pose into this coil
       const a0 = f.move.jA0 - 1, t = clamp((f.moveF - f.chainF0) / Math.max(1, a0 - f.chainF0), 0, 1), e = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
       samplePose(f.move.kf, a0, _kinA); if (f.move.kin) kinLag(f.move, a0, _kinA);
-      for (const k of PK) { let a = pv(f.chainPose, k); const b = pv(_kinA, k); if (ANGLE_KEYS.has(k)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } out[k] = lerp(a, b, e); }
+      for (const k of PK) { let a = pv(f.prevEndPose, k); const b = pv(_kinA, k); if (ANGLE_KEYS.has(k)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } out[k] = lerp(a, b, e); }
       return 1;
     }
     // J: the wind-up blends in from whatever the fighter was doing (0.3 → 0.75); from the end of the coil the authored curve
