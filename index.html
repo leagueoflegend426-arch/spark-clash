@@ -16,6 +16,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 </style>
 </head>
 <body>
+<div id="impactFX" style="position:fixed;inset:0;pointer-events:none;background:#fff;mix-blend-mode:difference;opacity:0;z-index:5"></div>
 <style>
 canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;outline:none}
 #labels{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
@@ -719,7 +720,7 @@ const MOVES = {
 // On hit: 45 ms hitstop + sparks + micro-shake, then a clean cancel window (10-frame input buffer) into Jump, Z Chase-Dodge
 // or the next directional J. Moves below are authored on the older 4 / 6 / 7 grid and remapped by buildJ.
 const JN_S = 7, JN_A0 = 8, JN_A1 = 10, JN_T = 32, JN_IASA = 24, JN_HITREC = 5;
-const J_HITSTOP = 0.045, HEAVY_HITSTOP = 0.075, CANCEL_BUF = 10;   // light-hit freeze · Heavy L freeze · hit-cancel input buffer (frames)
+const J_HITSTOP = 0.05, HEAVY_HITSTOP = 0.11, CANCEL_BUF = 10;   // light-hit freeze · Heavy L freeze · hit-cancel input buffer (frames)
 // per-fighter light-attack timing. REND swings a greatsword, so his 3 beats are longer and his blade rides a lagging
 // 3-joint kinematic chain (kin): torso / hips lead the arms by `torso` frames, the blade trails the hands by `blade` frames.
 //   Phase 1 · Coil & Weight Shift   frames 1-8   easeOutCubic: hips + torso twist back first, knees sink into a wide planted
@@ -2494,6 +2495,7 @@ function hurtRect(f) { const c = f.state === 'CROUCH' ? 0.68 : f.state === 'KNOC
 function circRect(cx, cy, r, Rr) { const nx = clamp(cx, Rr.x1, Rr.x2), ny = clamp(cy, Rr.y1, Rr.y2); return (cx - nx) ** 2 + (cy - ny) ** 2 <= r * r; }
 
 // ---- local hitstop: freezes only the fighters involved ----
+function camKick(lx, ly, a) { if (!game.kick || a >= game.kick.a * Math.exp(-game.kick.t * 0.28)) game.kick = { x: lx, y: ly, a, t: 0 }; }
 function freeze(list, sec) { const n = Math.max(1, Math.round(sec * 60)); for (const x of list) if (x) x.hsF = Math.max(x.hsF || 0, n); }
 // ---- lethal-trajectory check: will this launch carry the victim past a blast zone? ----
 function willKill(v, mul) {
@@ -2509,6 +2511,8 @@ function willKill(v, mul) {
   return false;
 }
 // Tier 1 — localized comic-ink impact: 2-frame inverted B&W pulse on both fighters, slash bisection, tight radial ink lines
+// AFQM impact frame: the whole screen flips to its negative for 2 frames, then a 1-frame white flash
+function impactFrame(n = 2) { if (window.__scHold) return; game.impactUntil = Math.max(game.impactUntil || 0, performance.now() + n * 16.7); }
 function inkImpact(att, v, px, py, ang) {
   for (const x of [att, v]) if (x) x.inkPulse = 2;
   P({ type: 'slashcut', x: px, y: py, ang: ang - 0.55, len: 320, life: 10 });
@@ -2598,8 +2602,8 @@ function applyHit(att, v, hb, px, py, face, isProj) {
     killKB(v); v.vx = att.vx; v.vy = 0; v.carry = { by: att, ox: clamp(Math.abs(v.x - att.x), 46, 64), oy: 0, t: 14, face: att.facing }; v.hitstun = Math.max(v.hitstun, 14); }
   if (hb.carry && att) { killKB(v); v.vx = att.vx; v.vy = att.vy; v.grounded = false; v.plat = null; v.carry = { by: att, ox: hb.carry[0] * att.ch.scale, oy: hb.carry[1] * att.ch.scale, t: 12, face: att.facing }; v.hitstun = Math.max(v.hitstun, 14); }
   v.hitFlash = 8; v.lastHitBy = att;
-  if (counter) { v.hitstun += 16; v.heavyCD = Math.max(v.heavyCD || 0, 40); textFX(v.x, v.y - v.h - 50, 'COUNTER!', '#ffe14d'); P({ type: 'star4', x: px, y: py, size: 54, col: '#ffe14d', life: 8, ang: 0 }); game.shake = Math.max(game.shake, 7); }
-  v.flinch = { str: clamp(0.45 + kb / 700, 0.5, 1.2), alt: v.combo > 0 && v.flinch ? -v.flinch.alt : 1 };   // reaction strength + alternating side
+  if (counter) { impactFrame(2); v.hitstun += 16; v.heavyCD = Math.max(v.heavyCD || 0, 40); textFX(v.x, v.y - v.h - 50, 'COUNTER!', '#ffe14d'); P({ type: 'star4', x: px, y: py, size: 54, col: '#ffe14d', life: 8, ang: 0 }); game.shake = Math.max(game.shake, 7); }
+  v.flinch = { str: clamp(0.5 + kb / 650, 0.55, 1.25), alt: v.combo > 0 && v.flinch ? -v.flinch.alt : 1, high: py < v.y - v.h * 0.62 };   // reaction strength + alternating side
   if (att) {
     if (!isProj) { att.hasHit = true; att.hitF = att.moveF; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; if (att.heavyCD > 0) att.heavyCD = Math.max(0, att.heavyCD - LIGHT_CD_REFUND); if (att.airDodgeCD > 0) att.airDodgeCD = Math.max(0, att.airDodgeCD - 40); } }   // unlocked on the exact hit frame
     if (!isProj && att.move && att.move.jStrike && att.grounded) {        // lunge / slide momentum transfers into the hit: never carry past the target
@@ -2630,7 +2634,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   if (att && att.key === 'REND' && (strong || (!isProj && att.move && (att.move.key === 'dair' || att.move.key === 'fair')))) shatterFX(px, v.grounded ? v.y : py + 20, 8);
   if (lethal) { crimsonMoon(isProj ? null : att, v, px, py, ang); return; }
   if (strong) {
-    inkImpact(isProj ? null : att, v, px, py, ang); freeze([v, isProj ? null : att], HEAVY_HITSTOP);   // Heavy L: a meaty 75 ms freeze
+    inkImpact(isProj ? null : att, v, px, py, ang); freeze([v, isProj ? null : att], HEAVY_HITSTOP); impactFrame(2); camKick(lx, ly, 22);   // Heavy L: meaty freeze + impact frame
     game.shake = Math.max(game.shake, 9 + dmg * 0.4); game.punch = 0.14; game.pX = px; game.pY = py; SFX.clang();
     return;
   }
@@ -2639,7 +2643,8 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   if (att && !isProj && att.move && att.move.jStrike) {     // light J connects: meaty 45 ms freeze on both fighters, impact sparks, micro-shake
     const st = att.comboType ? att.comboStep : 0, fin = att.comboType && att.maxSteps > 1 && st >= att.maxSteps - 1;
     freeze([v, att], fin ? 0.115 : J_HITSTOP + st * 0.02); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1;
-    if (fin) { game.punch = 0.07; game.pX = px; game.pY = py; inkImpact(att, v, px, py, ang); }
+    camKick(lx, ly, fin ? 16 : 5 + st * 3);
+    if (fin) { game.punch = 0.09; game.pX = px; game.pY = py; inkImpact(att, v, px, py, ang); impactFrame(2); SFX.subWarm(110, 34, 0.55, 0.28); }
     if (att.comboType && att.maxSteps > 1) {          // sequence readout: 1 → 2 → 3 HIT!
       const n = st + 1, old = v.hitTxt;
       if (old && old.tag === v.hitTag) old.life = 0;      // one counter that ticks up, not a pile of labels
@@ -3365,12 +3370,15 @@ function targetPose(f, out) {
       }
       // flinch: the blow snaps the torso back and to one side (alternating hit to hit, so a string reads as 1-2-3),
       // arms thrown back, knees buckle — then the body springs back toward a braced stance over the hitstun
-      const fl = f.flinch || { str: 0.6, alt: 1 }, imp = fl.str * Math.exp(-f.stateT / 7), wob = Math.sin(f.stateT * 0.9) * 0.15 * imp;
-      out.lean = -8 - 34 * imp; out.bend = fl.alt * (16 * imp + wob * 20); out.twist = -fl.alt * (0.7 * imp); out.hip = -fl.alt * 0.4 * imp;
-      out.fa1 = lerp(40, -95, imp); out.fa2 = lerp(70, 40, imp); out.ba1 = lerp(-30, -150, imp); out.ba2 = lerp(60, 30, imp);
-      if (f.grounded) { out.crouch = 0.16 + 0.16 * imp; out.fl1 = 34 - 10 * imp; out.fl2 = -52; out.bl1 = -40 - 10 * imp; out.bl2 = -18; }
-      else { out.crouch = 0; out.fl1 = 20 + 22 * imp; out.fl2 = -70; out.bl1 = -40; out.bl2 = -50; }
-      return f.stateT < 2 ? 0.92 : 0.4;
+      // jackknife reaction (AFQM): a body blow folds them forward over it, a high blow snaps the head and chest back;
+      // knees buckle together, arms fly, the side alternates hit to hit — then they spring back over the hitstun
+      const fl = f.flinch || { str: 0.6, alt: 1, high: false }, imp = fl.str * Math.exp(-f.stateT / 6), wob = Math.sin(f.stateT * 0.9) * 0.15 * imp;
+      out.bend = fl.alt * (18 * imp + wob * 20); out.twist = -fl.alt * (0.8 * imp); out.hip = fl.alt * 0.5 * imp;
+      if (fl.high) { out.lean = -10 - 42 * imp; out.fa1 = lerp(40, -120, imp); out.fa2 = lerp(70, 30, imp); out.ba1 = lerp(-30, -160, imp); out.ba2 = lerp(60, 20, imp); }
+      else { out.lean = -4 + 38 * imp; out.fa1 = lerp(40, 150, imp); out.fa2 = lerp(70, 50, imp); out.ba1 = lerp(-30, 120, imp); out.ba2 = lerp(60, 60, imp); }
+      if (f.grounded) { out.crouch = 0.14 + 0.3 * imp; out.fl1 = 30 + 18 * imp; out.fl2 = -56 - 30 * imp; out.bl1 = -34 + 22 * imp; out.bl2 = -20 - 34 * imp; }
+      else { out.crouch = 0; out.fl1 = 24 + 40 * imp; out.fl2 = -70 - 30 * imp; out.bl1 = -30 + 20 * imp; out.bl2 = -60; }
+      return f.stateT < 2 ? 0.95 : 0.4;
     }
     case 'LEDGE': out.fa1 = 172; out.fa2 = 0; out.ba1 = 165; out.ba2 = 0; out.fl1 = 10 + Math.sin(T * 2) * 4; out.fl2 = -12; out.bl1 = -8; out.bl2 = -8; out.lean = -4; out.crouch = 0; return 0.5;
     case 'LEDGE_CLIMB': out.crouch = 0.6; out.lean = 30; out.fa1 = 120; out.ba1 = 100; return 0.5;
@@ -3807,7 +3815,7 @@ class AI {
 //  THREE.JS 2.5D RENDERER — gameplay stays on the X/Y plane (Z = 0)
 // =====================================================================
 const U = 0.01;                                   // 100 px of simulation space = 1 world unit
-const CAM_Z = 16.8, CAM_LIFT = 3.0, FOV_MIN = 12.5, FOV_MAX = 23.5;   // low-FOV camera; FOV_MAX stops the "tiny ant" zoom-out
+const CAM_Z = 16.8, CAM_LIFT = 3.0, FOV_MIN = 11, FOV_MAX = 23.5;   // low-FOV camera; FOV_MAX stops the "tiny ant" zoom-out
 const cvs = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas: cvs, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
@@ -5039,7 +5047,7 @@ function updateCamera3D(list, fdt) {
     const x = clamp(f.x, -1000, 1000), y = clamp(f.y, -720, 560);
     minX = Math.min(minX, x - 50); maxX = Math.max(maxX, x + 50); minY = Math.min(minY, y - f.h - 50); maxY = Math.max(maxY, y + 30);
   }
-  const aspect = W / Math.max(1, H), padX = 120, padY = 110;
+  const aspect = W / Math.max(1, H), padX = 92, padY = 88;
   const halfH = Math.max((maxY - minY) / 2 + padY, ((maxX - minX) / 2 + padX) / aspect) * U;
   let fov = clamp(2 * Math.atan(halfH / CAM_Z) / D2R, FOV_MIN, FOV_MAX);
   let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2 + 30, boost = 0, bx = 0, by = 0;
@@ -5051,10 +5059,13 @@ function updateCamera3D(list, fdt) {
   camS.x = lerp(camS.x, cx * U, k); camS.y = lerp(camS.y, -cy * U, k); camS.fov = lerp(camS.fov, fov, 1 - Math.exp(-fdt * (boost ? 9 : 4)));
 }
 function applyCamera() {
+  const ifx = document.getElementById('impactFX');
+  if (ifx) ifx.style.opacity = performance.now() < (game.impactUntil || 0) ? '1' : '0';
   const pu = game.punch || 0;
   let x = camS.x, y = camS.y, fov = camS.fov * (1 - pu * 0.55);
   if (pu > 0.002) { x = lerp(x, game.pX * U, Math.min(0.5, pu * 1.6)); y = lerp(y, -game.pY * U, Math.min(0.5, pu * 1.6)); }
-  const sh = game.shake * U * 0.6; x += (R() - .5) * sh; y += (R() - .5) * sh;
+  const sh = game.shake * U * 0.6; x += (R() - .5) * sh * 0.45; y += (R() - .5) * sh * 0.45;   // less random jitter …
+  const kk = game.kick; if (kk && kk.a > 0.01) { const o = Math.sin(kk.t * 0.9) * Math.exp(-kk.t * 0.28) * kk.a * U; x += kk.x * o; y -= kk.y * o; kk.t++; if (kk.t > 24) kk.a = 0; }   // … more directional kick
   camera.fov = fov; camera.updateProjectionMatrix();
   camera.position.set(x, y + CAM_LIFT, CAM_Z); camera.lookAt(x, y, 0);
   cam.x = x / U; cam.y = -y / U; cam.hh = CAM_Z * Math.tan(fov * D2R / 2) / U; cam.hw = cam.hh * camera.aspect; cam.z = H / (2 * cam.hh);
