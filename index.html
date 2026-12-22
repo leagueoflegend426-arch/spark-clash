@@ -777,11 +777,10 @@ const JSETS = {
         o_({ fa1: 20, fa2: 0, wpn: 10, lean: 40, crouch: .4, twist: -0.9, hip: -0.6 }, LG),                     // diagonal chop back down, torso unwinding the other way
         [[7, o_({ fa1: 60, fa2: 0, wpn: 10, lean: 18, crouch: .32, twist: -0.5, hip: -0.6 }, SG)]]),
       hb: [[56, -46, 34, 6, 46, 190, 0.4, 5, 8], [24, -48, 30, 6, 46, 190, 0.4, 8, 10]] },
-    jab3: { name: 'Pommel Shoulder Bash', lunge: 380, trail: 'fh', ribbon: { w: 0.6 },   // blade flipped back, pommel + shoulder rammed forward
-      kf: jkf({ fa1: 40, fa2: 60, wpn: -120, twist: 0.9, lean: -8, crouch: .3, fy: 20 },
-        o_({ fa1: 80, fa2: 10, wpn: -170, twist: -0.65, lean: 32, crouch: .36 }, LG),
-        o_({ fa1: 84, fa2: 8, wpn: -172, twist: -0.75, lean: 34, crouch: .36 }, LG)),
-      hb: [[38, -52, 30, 8, 36, 380, 3.0]] },
+    jab3: { name: 'Greatsword Wheel', lunge: 300, trail: 'w', ribbon: { w: 1.2 },      // finisher: full-body spin, the blade carried flat at chest height
+      kf: jkf({ fa1: 40, fa2: 40, wpn: 10, crouch: .36, twist: -0.8, lean: 6 }, { yaw: 170, fa1: 96, fa2: 0, wpn: 4, lean: 20, crouch: .32 },
+        { yaw: 330, fa1: 100, fa2: 0, wpn: 4, lean: 16, crouch: .3 }, [], { yaw: 360 }),
+      hb: [[52, -48, 46, 8, 36, 380, 3.0]] },
     // Forward J: deep forward lunge — front knee bent 50°, back leg straight, torso leaned 45° — blade driven tip-first, level
     fj: { name: 'Greatsword Thrust', lunge: 520, thrust: true, trail: 'w', ribbon: { w: 0.55 },
       kf: jkf({ fa1: -14, fa2: 104, wpn: 0, lean: -8, crouch: .34, fl1: 24, fl2: -38, bl1: -22, bl2: -18, twist: 0.9, hip: 0.55 },   // weight back, blade drawn to the hip, tip aimed
@@ -790,16 +789,18 @@ const JSETS = {
       hb: [[104, -42, 22, 9, 30, 340, 3.4], [66, -42, 20, 8, 32, 330, 3.2]] },
     // Forward J string · step 0 (standing): heavy advancing horizontal cleave — the blade sweeps flat across chest height,
     // driven by the hips, and holds them in front for the shoulder-lift (running / Dash-In Forward J opens with the Greatsword Thrust instead)
-    fj2: { name: 'Advancing Horizontal Cleave', lunge: 320, trail: 'w',
-      kf: jkf(o_({ fa1: 112, fa2: 0, wpn: -14, fy: 36, by: 30, twist: -0.9, lean: 6, crouch: .32 }, SPRINT), o_({ fa1: 96, fa2: 0, wpn: -6, fy: 0, by: 4, lean: 30, crouch: .32 }, SPRINT), o_({ fa1: 88, fa2: 0, wpn: 0, fy: -38, by: -30, twist: 0.9, lean: 34, crouch: .32 }, SPRINT)),
+    fj2: { name: 'Stepping Draw-Cleave', lunge: 320, trail: 'w', ribbon: { w: 1.2 },   // step 0: drawn from over the rear shoulder, chopped diagonally down through them
+      kf: jkf(o_({ fa1: 200, fa2: 0, wpn: 10, twist: 0.8, lean: 2, crouch: .3 }, SPRINT), o_({ fa1: 95, fa2: 0, wpn: 6, twist: -0.2, lean: 30, crouch: .34 }, SPRINT),
+        o_({ fa1: 10, fa2: 0, wpn: 6, twist: -0.9, lean: 36, crouch: .38 }, SPRINT), [[7, o_({ fa1: 150, fa2: 0, wpn: 8, twist: 0.3, lean: 18, crouch: .32 }, SPRINT)]]),
       hb: [[62, -70, 36, 6, 44, 200, 0.3], [70, -34, 34, 6, 44, 200, 0.3, 7, 10]] },
     // step 1: advancing reverse upward diagonal slash — the blade rips back up from the low rear hip through them
     fjm: { name: 'Reverse Rising Diagonal', lunge: 260, trail: 'w',
       kf: jkf(o_({ fa1: -34, fa2: 0, wpn: 20, twist: 0.8, lean: 28, crouch: .34 }, SPRINT), o_({ fa1: 64, fa2: 0, wpn: 18, twist: -0.2, lean: 30, crouch: .32 }, SPRINT), o_({ fa1: 142, fa2: 0, wpn: 14, twist: -0.8, lean: 22, crouch: .32 }, SPRINT)),
       hb: [[60, -54, 36, 6, 44, 200, 0.3], [62, -90, 30, 6, 44, 200, 0.3, 7, 10]] },
     // step 2: full-body overhead shoulder-lift slam — drives the shoulder up under them, blade rising: pops them ~70°
-    fj3: { name: 'Overhead Shoulder-Lift Slam', lunge: 220, trail: 'w',
-      kf: jkf(o_({ fa1: -20, fa2: 0, wpn: 10, lean: 30, crouch: .32 }, SPRINT), o_({ fa1: 100, fa2: 0, wpn: 10, lean: 26, crouch: .32 }, SPRINT), o_({ fa1: 168, fa2: 0, wpn: 10, lean: 18, crouch: .32 }, SPRINT)),
+    fj3: { name: 'Overhead Shoulder-Lift Slam', lunge: 220, trail: 'w', ribbon: { w: 1.3 },   // step 2: the blade comes over the top as the shoulder drives up under them (70°)
+      kf: jkf(o_({ fa1: 210, fa2: 0, wpn: 10, lean: -6, crouch: .45, twist: 0.6 }, SPRINT), o_({ fa1: 110, fa2: 0, wpn: 10, lean: 20, crouch: .2, twist: -0.3 }, SPRINT),
+        o_({ fa1: 40, fa2: 0, wpn: 10, lean: 30, crouch: .12, twist: -0.9 }, SPRINT)),
       hb: [[50, -60, 36, 7, 75, 430, 2.0], [30, -104, 34, 7, 75, 430, 2.0, 7, 10]] },
     // Up J: low crouch coil springing up into a tall 190° overhead crescent scoop
     uj: { name: 'Crescent Heaven Slash', trail: 'w',
@@ -847,16 +848,14 @@ const JSETS = {
   },
   // ---------------- KNOCKT · strictly melee bow-blade ----------------
   KNOCKT: {
-    jab: { name: 'Cross-Body Bow Whack', lunge: 220, trail: 'w',         // Neutral J: rapid anti-air twin-blade flurry …
-      kf: jkf({ fa1: 140, fa2: 10, wpn: 95, fy: 55, ba1: 130, ba2: 10, by: 70, twist: 0.9, lean: -6 },
-        o_({ fa1: 92, fa2: 0, wpn: 95, fy: 0, ba1: 88, ba2: 0, by: 10, twist: -0.2, lean: 14 }, SG),
-        o_({ fa1: 48, fa2: 0, wpn: 110, fy: -60, ba1: 44, ba2: 0, by: -45, twist: -0.9, lean: 18 }, SG)),
-      hb: [[40, -48, 22, 4, 40, 210, 1.0]] },
-    jab2: { name: 'Reverse Bow Slash', lunge: 180, trail: 'w',          // … second slash, hauling the blade back across
-      kf: jkf(o_({ fa1: 50, fa2: 0, wpn: 112, fy: -64, ba1: 46, ba2: 0, by: -50, twist: -1.0, lean: 12 }, SG),
-        o_({ fa1: 94, fa2: 0, wpn: 92, fy: 4, ba1: 90, ba2: 0, by: 10, twist: 0.1, lean: 14 }, SG),
-        o_({ fa1: 128, fa2: 8, wpn: 80, fy: 72, ba1: 120, ba2: 8, by: 80, twist: 1.1, lean: 6 }, SG)),
-      hb: [[42, -54, 24, 4, 46, 190, 0.4]] },
+    jab: { name: 'Rising Bow-Blade Arc', lunge: 220, trail: 'w', ribbon: { w: 0.9 },  // Neutral J: the bow's blade limb carved up through them …
+      kf: jkf({ fa1: -40, fa2: 20, wpn: 95, ba1: -50, ba2: 30, twist: -0.8, lean: 12, crouch: .34 }, o_({ fa1: 95, fa2: 0, wpn: 95, ba1: 88, ba2: 0, twist: 0.1, lean: 22 }, SG),
+        o_({ fa1: 165, fa2: 0, wpn: 95, ba1: 155, ba2: 0, twist: 0.8, lean: 12 }, SG), [[7, o_({ fa1: 40, fa2: 0, wpn: 95, ba1: 30, ba2: 10, twist: -0.3, lean: 18 }, SG)]]),
+      hb: [[40, -48, 26, 4, 40, 210, 1.0], [26, -82, 24, 4, 40, 210, 1.0, 7, 10]] },
+    jab2: { name: 'Falling Bow Cleave', lunge: 180, trail: 'w', ribbon: { w: 0.9 },  // … then brought back down across them from overhead
+      kf: jkf({ fa1: 195, fa2: 0, wpn: 95, ba1: 185, ba2: 0, twist: 0.8, lean: 4 }, o_({ fa1: 88, fa2: 0, wpn: 95, ba1: 82, ba2: 0, twist: -0.2, lean: 22 }, SG),
+        o_({ fa1: 0, fa2: 0, wpn: 95, ba1: -6, ba2: 0, twist: -0.9, lean: 26, crouch: .34 }, SG), [[7, o_({ fa1: 140, fa2: 0, wpn: 95, ba1: 132, ba2: 0, twist: 0.3, lean: 14 }, SG)]]),
+      hb: [[42, -58, 26, 4, 46, 190, 0.4], [44, -30, 24, 4, 46, 190, 0.4, 7, 10]] },
     // … finishing with an upward-angled point-blank arrow that pops them ~82° into Up J / Nair / recovery
     jab3: { name: 'Skyward Starshot', lunge: 0, trail: 'w', blast: 18,
       kf: jkf({ fa1: 150, fa2: 0, wpn: 90, ba1: 130, ba2: 150, lean: -10, crouch: .28 }, { fa1: 160, fa2: 0, wpn: 90, ba1: 120, ba2: 30, lean: -14, crouch: .28 }, { fa1: 162, fa2: 0, wpn: 90, ba1: 118, ba2: 30, lean: -14, crouch: .28 }),
@@ -866,9 +865,10 @@ const JSETS = {
       kf: jkf({ fa1: -28, fa2: 20, wpn: 95, ba1: -20, ba2: 30, crouch: .4, lean: 22 }, { fa1: 60, fa2: 0, wpn: 95, ba1: 56, ba2: 0, lean: 30 }, { fa1: 138, fa2: 0, wpn: 95, ba1: 132, ba2: 0, lean: 22 }, [[7, { fa1: 100, fa2: 0, wpn: 95, ba1: 96, ba2: 0, lean: 28 }]]),
       hb: [[44, -40, 30, 4, 52, 150, 0.2]] },
     // Stage 2: wide horizontal twin-limbed bow-cleave — keeps them stunned right in front
-    fj2: { name: 'Twin-Limb Cleave', lunge: 200, trail: 'w',
-      kf: jkf({ fa1: 140, fa2: 8, wpn: 92, fy: 62, ba1: 130, ba2: 8, by: 70, twist: 0.9, lean: 10 }, { fa1: 92, fa2: 0, wpn: 95, fy: 0, ba1: 88, ba2: 0, by: 10, lean: 24 }, { fa1: 50, fa2: 0, wpn: 108, fy: -62, ba1: 46, ba2: 0, by: -48, lean: 26 }),
-      hb: [[48, -50, 32, 4, 44, 200, 0.3]] },
+    fj2: { name: 'Twin-Limb Cleave', lunge: 220, trail: 'w', ribbon: { w: 1.0 },       // stage 2: over the top and down — the second limb follows the first
+      kf: jkf({ fa1: 190, fa2: 0, wpn: 92, ba1: 175, ba2: 0, twist: 0.8, lean: 4 }, { fa1: 92, fa2: 0, wpn: 95, ba1: 86, ba2: 0, lean: 24, twist: -0.2 },
+        { fa1: 10, fa2: 0, wpn: 100, ba1: 4, ba2: 0, lean: 28, twist: -0.9, crouch: .34 }, [[7, { fa1: 140, fa2: 0, wpn: 94, ba1: 130, ba2: 0, lean: 16, twist: 0.3 }]]),
+      hb: [[48, -56, 34, 4, 44, 200, 0.3], [50, -28, 28, 4, 44, 200, 0.3, 7, 10]] },
     // Stage 3: plants the back foot, leans back and fires a point-blank golden energy bow-shot — pops them up-forward ~65°
     fj3: { name: 'Point-Blank Starshot', lunge: 0, trail: 'w', blast: 65,
       kf: jkf({ fa1: 90, fa2: 0, wpn: 90, ba1: 72, ba2: 150, lean: -4, crouch: .3, fl1: 44, fl2: -40, bl1: -54, bl2: 20 }, { fa1: 88, fa2: 0, wpn: 90, ba1: 22, ba2: 30, lean: -10, crouch: .3, fl1: 44, fl2: -40, bl1: -54, bl2: 20 }, { fa1: 92, fa2: 0, wpn: 90, ba1: 20, ba2: 30, lean: -12, crouch: .3, fl1: 44, fl2: -40, bl1: -54, bl2: 20 }),
@@ -900,14 +900,14 @@ const JSETS = {
   },
   // ---------------- EUREKA · martial artist ----------------
   EUREKA: {
-    jab: { name: 'Open-Palm Thrust', lunge: 220, trail: 'fh', set: 'M', palm: true,     // kung-fu palm with a burst of cyan wind
-      kf: jkf({ fa1: -30, fa2: 115, ba1: 60, ba2: 90, twist: 0.8, lean: 0, crouch: .2 }, o_({ fa1: 90, fa2: -4, ba1: -50, ba2: 110, twist: -0.5, lean: 16, crouch: .22 }, SG), o_({ fa1: 90, fa2: 0, ba1: -50, ba2: 110, twist: -0.45, lean: 14, crouch: .22 }, SG)),
-      hb: [[36, -50, 16, 3.5, 45, 200, 0.9]] },
-    jab2: { name: 'Reverse Knife-Hand Chop', lunge: 180, trail: 'bh', set: 'M',       // rear hand slices down-and-across the body
-      kf: jkf({ ba1: 160, ba2: 40, by: -45, fa1: 70, fa2: 90, twist: -0.9, lean: -4, crouch: .2 },
-        o_({ ba1: 104, ba2: 0, by: 18, fa1: 40, fa2: 112, twist: 0.55, lean: 16, crouch: .24 }, SG),
-        o_({ ba1: 72, ba2: 0, by: 62, fa1: 40, fa2: 112, twist: 0.95, lean: 18, crouch: .24 }, SG)),
-      hb: [[36, -54, 18, 4, 46, 190, 0.4]] },
+    jab: { name: 'Spiral Palm Strike', lunge: 240, trail: 'fh', set: 'M', palm: true,  // the palm circles up from the hip and lands with the whole body turning behind it
+      kf: jkf({ fa1: -60, fa2: 60, ba1: 70, ba2: 80, twist: 0.9, lean: 2, crouch: .3 }, o_({ fa1: 80, fa2: 10, ba1: -40, ba2: 100, twist: -0.6, lean: 20, crouch: .24 }, SG),
+        o_({ fa1: 112, fa2: 0, ba1: -60, ba2: 110, twist: -0.9, lean: 16, crouch: .22 }, SG), [[7, o_({ fa1: 20, fa2: 40, ba1: 10, ba2: 90, twist: 0.2, lean: 12, crouch: .26 }, SG)]]),
+      hb: [[38, -50, 20, 3.5, 45, 200, 0.9]] },
+    jab2: { name: 'Falling Knife-Hand Chop', lunge: 200, trail: 'bh', set: 'M',      // the rear hand comes over the top and chops down through them
+      kf: jkf({ ba1: 200, ba2: 20, fa1: 60, fa2: 90, twist: -0.9, lean: -4, crouch: .2 }, o_({ ba1: 96, ba2: 0, fa1: 30, fa2: 110, twist: 0.5, lean: 20, crouch: .26 }, SG),
+        o_({ ba1: 20, ba2: 0, fa1: 30, fa2: 110, twist: 0.95, lean: 24, crouch: .3 }, SG), [[7, o_({ ba1: 150, ba2: 6, fa1: 40, fa2: 100, twist: -0.2, lean: 10, crouch: .22 }, SG)]]),
+      hb: [[38, -56, 22, 4, 46, 190, 0.4], [40, -32, 20, 4, 46, 190, 0.4, 7, 10]] },
     jab3: { name: 'Spinning Crescent Kick', lunge: 240, trail: 'ff', set: 'M', glow: true,   // 360° spin, straight leg sweeping a high arc
       kf: jkf({ yaw: -20, fl1: 20, fl2: -40, crouch: .3, twist: 0.6, fa1: 60, fa2: 90, ba1: 60, ba2: 90 },
         { yaw: 160, fl1: 150, fl2: -8, bl1: -8, bl2: -6, lean: -28, fa1: 30, fa2: 60, ba1: -40, ba2: 50 },
@@ -1006,24 +1006,23 @@ const JSETS = {
   },
   // ---------------- SARISSAE · armed (spear) ----------------
   SARISSAE: {
-    jab: { name: 'Tipper Poke', lunge: 220, trail: 'w', ribbon: { w: 0.4 },            // linear poke, spear driven straight out
-      kf: jkf({ fa1: -15, fa2: 105, wpn: 0, lean: -4, twist: 0.4 }, o_({ fa1: 88, fa2: 2, wpn: 0, lean: 14, twist: -0.2 }, SG), o_({ fa1: 88, fa2: 2, wpn: 0, lean: 12, twist: -0.2 }, SG)),
-      hb: [[124, -44, 18, 4.5, 38, 230, 1.4], [76, -44, 16, 3, 40, 200, 1.0], [36, -46, 20, 3, 40, 200, 1.0]] },   // shaft catches point-blank foes after a Dash-In
-    jab2: { name: 'Reverse Butt-Strike', lunge: 200, trail: 'w', ribbon: { w: 0.4 },     // spear flipped, butt-end driven forward
-      kf: jkf({ fa1: 40, fa2: 60, wpn: 30, twist: 0.7, lean: -6 },
-        o_({ fa1: 88, fa2: 0, wpn: 180, twist: -0.5, lean: 18, crouch: .2 }, SG),
-        o_({ fa1: 86, fa2: 0, wpn: 182, twist: -0.55, lean: 16, crouch: .2 }, SG)),
-      hb: [[56, -46, 24, 4, 46, 190, 0.4]] },
+    jab: { name: 'Rising Spear Wheel', lunge: 220, trail: 'w', ribbon: { w: 0.9 },     // the spear swung up in a big arc, tip leading
+      kf: jkf({ fa1: -40, fa2: 20, wpn: 0, lean: 8, twist: -0.6, crouch: .3 }, o_({ fa1: 92, fa2: 0, wpn: 0, lean: 18, twist: 0.1 }, SG),
+        o_({ fa1: 160, fa2: 0, wpn: 0, lean: 10, twist: 0.7 }, SG), [[7, o_({ fa1: 30, fa2: 6, wpn: 0, lean: 14, twist: -0.2 }, SG)]]),
+      hb: [[118, -44, 22, 4.5, 38, 230, 1.4], [76, -50, 20, 3, 40, 200, 1.0], [36, -46, 22, 3, 40, 200, 1.0], [70, -100, 24, 3, 40, 200, 1.0, 7, 10]] },
+    jab2: { name: 'Falling Shaft Strike', lunge: 200, trail: 'w', ribbon: { w: 0.9 },  // brought back down from overhead across them
+      kf: jkf({ fa1: 200, fa2: 0, wpn: 0, twist: 0.7, lean: 0, crouch: .26 }, o_({ fa1: 88, fa2: 0, wpn: 0, twist: -0.3, lean: 20, crouch: .3 }, SG),
+        o_({ fa1: 0, fa2: 0, wpn: 0, twist: -0.8, lean: 26, crouch: .34 }, SG), [[7, o_({ fa1: 145, fa2: 0, wpn: 0, twist: 0.2, lean: 12, crouch: .28 }, SG)]]),
+      hb: [[96, -56, 26, 4, 46, 190, 0.4], [56, -46, 24, 4, 46, 190, 0.4], [80, -20, 24, 4, 46, 190, 0.4, 7, 10]] },
     // Neutral J finisher: high kick off the planted spear
     jab3: { name: 'Tipper-Flurry High Kick', lunge: 240, trail: 'ff', set: 'M',
       kf: jkf({ fl1: 40, fl2: -110, crouch: .22, lean: 4, twist: 0.4 }, { fl1: 150, fl2: -4, bl1: -8, bl2: -6, lean: -30 }, { fl1: 146, fl2: -6, bl1: -8, bl2: -6, lean: -28 }),
       hb: [[44, -74, 30, 7, 36, 380, 3.0]] },
     // Forward J string · stage 1: sweeping polearm shaft-whip — flat, wide sweep of the whole shaft (holds them in front)
-    fjm: { name: 'Sweeping Shaft-Whip', lunge: 240, trail: 'w', ribbon: { w: 0.9 },      // flat, wide sweep of the whole shaft
-      kf: jkf({ fa1: 86, fa2: 0, wpn: 6, fy: -100, twist: -1.2, lean: 4, crouch: .3 },
-        o_({ fa1: 90, fa2: 0, wpn: 4, fy: -10, twist: 0, lean: 14, crouch: .34 }, SG),
-        o_({ fa1: 92, fa2: 0, wpn: 2, fy: 76, twist: 1.25, lean: 12, crouch: .34 }, SG), [[7, o_({ fa1: 91, fa2: 0, wpn: 3, fy: 40, twist: 0.8, lean: 13, crouch: .34 }, SG)]]),
-      hb: [[96, -44, 30, 7, 36, 380, 3.0, 5, 8], [52, -44, 30, 7, 36, 380, 3.0, 8, 10]] },
+    fjm: { name: 'Sweeping Shaft-Whip', lunge: 240, trail: 'w', ribbon: { w: 1.0 },      // stage 1: the shaft whips over the top and down through them
+      kf: jkf({ fa1: 190, fa2: 0, wpn: 0, twist: 0.8, lean: 2, crouch: .3 }, o_({ fa1: 90, fa2: 0, wpn: 0, twist: -0.2, lean: 18, crouch: .34 }, SG),
+        o_({ fa1: 10, fa2: 0, wpn: 0, twist: -0.9, lean: 24, crouch: .36 }, SG), [[7, o_({ fa1: 140, fa2: 0, wpn: 0, twist: 0.3, lean: 12, crouch: .32 }, SG)]]),
+      hb: [[96, -50, 30, 7, 36, 380, 3.0, 5, 8], [52, -44, 30, 7, 36, 380, 3.0, 8, 10]] },
     fj: { name: 'Running Lance Lunge', lunge: 460, trail: 'w', ribbon: { w: 0.45 },
       kf: jkf({ fa1: -25, fa2: 115, wpn: 0, lean: -6, crouch: .32, twist: 0.5, fl1: 20, bl1: -20 }, { fa1: 90, fa2: 0, wpn: 0, lean: 32, crouch: .36, twist: -0.3, fl1: 62, fl2: -60, bl1: -55, bl2: -5 },
         { fa1: 90, fa2: 0, wpn: 0, lean: 30, crouch: .36, twist: -0.3, fl1: 62, fl2: -60, bl1: -55, bl2: -5 }),
@@ -1240,6 +1239,12 @@ function fluidJ(out, o) {
   coilE[0] = o.A0 - 2;                                  // anticipation peaks a frame earlier …
   out.splice(out.indexOf(coilE) + 1, 0, [o.A0 - 1, smear, 'quad']);   // … and the smear frame carries it into contact
   if (thruE && !o.air && !o.kick) { thruE[1].crouch = pv(thruE[1], 'crouch') + 0.08; thruE[1].lean = pv(thruE[1], 'lean') + 5; }   // weight drops into the hit
+  if (!o.air && !o.kick) {                              // footwork: the feet gather under the hips in the coil, then the lead foot steps out and plants on contact
+    const G = { fl1: 18, fl2: -30, bl1: -22, bl2: -12 }, stance = strike;
+    for (const k of ['fl1', 'fl2', 'bl1', 'bl2']) { coil[k] = lerp(pv(stance, k), G[k], 0.6); smear[k] = lerp(pv(stance, k), G[k], 0.25); }
+    coil.crouch = pv(coil, 'crouch') + 0.06;            // sink into the gather …
+    coil.twist = clamp(pv(coil, 'twist') * 1.25, -1.3, 1.3); if (thruE) thruE[1].twist = clamp(pv(thruE[1], 'twist') * 1.2, -1.3, 1.3);   // … and wind the torso further, so it unwinds through the hit
+  }
   if (finE && holdE && thruE) {
     const fin = finE[1], hold = holdE[1], thru = thruE[1];
     for (const k of ['fa1', 'ba1', 'wpn', 'twist', 'hip']) {   // momentum carries on past the finish, slowing down
