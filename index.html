@@ -3376,6 +3376,29 @@ function targetPose(f, out) {
   if (f.wallDir && f.vy > 0) { out.lean = -10; out.fa1 = -90 * f.wallDir * f.facing; }
   return 0.3;
 }
+// SPRING BODY — the drawn pose is not glued to the keyframes: every joint chases its target through a damped spring, so
+// the torso leads, arms and weapon lag a hair and overshoot past the end of a swing, then settle (overlapping action /
+// follow-through), knees absorb landings, and a hit makes the victim's limbs whip. Legs are stiff so feet never slide.
+// During the strike beat itself the springs stiffen right up, so contact still lands exactly on the hit frame.
+const SPRING_G = { lean: [52, 0.72], crouch: [60, 0.8], twist: [50, 0.68], hip: [50, 0.7], bend: [46, 0.62], yaw: [60, 0.85], rot: [70, 0.9],
+  fa1: [44, 0.52], fa2: [40, 0.5], ba1: [42, 0.52], ba2: [40, 0.5], wpn: [38, 0.48], wsc: [60, 0.8],
+  fl1: [80, 0.95], fl2: [80, 0.95], bl1: [80, 0.95], bl2: [80, 0.95], fy: [48, 0.6], by: [48, 0.6], wy: [48, 0.6], bw: [48, 0.6] };
+function springPose(f, rate) {   // (rate kept for the dead / respawn snap)
+  const cur = f.pose, tgt = f.tgt, vel = f.poseV || (f.poseV = {}), m = f.move;
+  if (f.state === 'DEAD' || f.state === 'RESPAWN' || !f.poseInit) { smoothPose(cur, tgt, rate); for (const k of PK) vel[k] = 0; f.poseInit = true; return; }
+  // the strike beat: near-rigid tracking (≈1 frame) from the smear frame to just past contact
+  const strike = m && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL') && (m.jStrike ? f.moveF >= m.jA0 - 1 && f.moveF <= m.jA1 + 1 : m.sig && f.moveF >= m.sig - 1 && f.moveF <= m.sig + 2);
+  const goal = {}; for (const k of PK) { let c = pv(cur, k); const t = pv(tgt, k); if (ANGLE_KEYS.has(k)) { while (t - c > 180) c += 360; while (c - t > 180) c -= 360; } goal[k] = t; cur[k] = c; }
+  const h = dt / 2;
+  for (const k of PK) {
+    const g = SPRING_G[k] || [55, 0.75], w = strike ? Math.max(g[0] * 2.3, 110) : g[0], z = strike ? 0.85 : g[1];
+    let x = cur[k], v = vel[k] || 0; const tx = goal[k];
+    for (let i = 0; i < 2; i++) { v += (w * w * (tx - x) - 2 * z * w * v) * h; x += v * h; }    // semi-implicit, 2 sub-steps
+    if (!isFinite(x)) { x = tx; v = 0; }
+    if (k === 'crouch' && (x < 0 || x > 0.95)) { x = clamp(x, 0, 0.95); v = 0; }
+    cur[k] = x; vel[k] = v;
+  }
+}
 function smoothPose(cur, tgt, rate) {
   for (const k of PK) {
     let c = pv(cur, k); const t = pv(tgt, k);
@@ -3588,7 +3611,7 @@ function pushGhost(f, col, life, a = 0.45) { if (!f.J) return; f.ghosts.push({ J
 function postUpdate(f) {
   if (f.state === 'DEAD') { f.ghosts.forEach(g => g.life--); f.ghosts = f.ghosts.filter(g => g.life > 0); return; }
   const rate = targetPose(f, f.tgt);
-  smoothPose(f.pose, f.tgt, rate);
+  springPose(f, rate);
   if (f.state === 'RUN') f.runPh += Math.abs(f.vx) * dt * 0.045;
   f.J = computeJoints(f, f.x, f.y, f.pose);
   recordTips(f);                                                       // continuous swing crescents (tipHistory)
@@ -4605,7 +4628,12 @@ function sprSquash(f) {
   const m = f.move, A = f.key === 'REND' ? 1 : 0.65;
   if (m && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL')) {
     const a0 = sprMoveInfo(m).a0, F = f.moveF;
-    if (m.jStrike && f.grounded) return [1, 1];   // grounded J: planted, body height frozen — no squash bob
+    if (m.jStrike && f.grounded) {               // grounded J: feet stay planted; the body stretches into the blow, then recoils
+      const d = F - m.jA0;
+      if (d >= 0 && d < 5) { const k = Math.pow(0.55, d); return [1 + 0.09 * k, 1 - 0.05 * k]; }
+      if (d < 0 && d >= -3) { const k = (4 + d) / 4; return [1 - 0.04 * k, 1 + 0.03 * k]; }
+      return [1, 1];
+    }
     if (m.jStrike) {                       // aerial 3-beat: easeOutQuad squat into the coil → expo stretch on the strike → settle
       if (F < a0) { const k = EASE.quad(clamp(F / Math.max(1, a0 - 1), 0, 1)); return [1 + 0.17 * A * k, 1 - 0.15 * A * k]; }
       const d = F - a0;
@@ -4616,6 +4644,7 @@ function sprSquash(f) {
     if (a0) { if (F < a0) { const k = ease(clamp(F / Math.max(1, a0 - 1), 0, 1)); return [1 + 0.22 * A * k, 1 - 0.2 * A * k]; } const k = clamp(1 - (F - a0) / 4, 0, 1); return [1 - 0.18 * A * k, 1 + 0.28 * A * k]; }
     return [1, 1];
   }
+  if (f.state === 'HITSTUN' && f.stateT < 6 && !(f.launchSpd > 900)) { const k = Math.pow(0.6, f.stateT) * (f.flinch ? f.flinch.str : 0.7); return [1 - 0.1 * k, 1 + 0.07 * k]; }   // victim crumples on the impact frame
   if (f.squash > 0 && f.grounded) { const q = f.squash; return [1 + 0.22 * q, 1 - 0.2 * q]; }
   if (f.state === 'DASH') { if (f.stateT < DASH_ANTIC) return [1.14, 0.86]; const k = Math.pow(0.55, f.stateT - DASH_ANTIC); return [1 + 0.12 * k, 1 - 0.08 * k]; }   // crouch → burst lean-stretch
   if (f.state === 'SPARK') { if (f.sparkAntic > 0) return [1.16, 0.84]; const k = Math.pow(0.6, Math.max(0, SPARK_FRAMES - f.sparkT)); return [1 - 0.1 * k, 1 + 0.16 * k]; }
@@ -4985,6 +5014,8 @@ function updateCamera3D(list, fdt) {
   let fov = clamp(2 * Math.atan(halfH / CAM_Z) / D2R, FOV_MIN, FOV_MAX);
   let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2 + 30, boost = 0, bx = 0, by = 0;
   for (const f of list) if ((f.state === 'ATTACK' || f.state === 'UP_SPECIAL') && f.move && f.move.sig && f.moveF <= f.move.sig + 2) { const p = clamp((f.moveF + (f.chargeHeld ? f.charge * 0.5 : 0)) / f.move.sig, 0, 1); if (p > boost) { boost = p; bx = f.x; by = f.y - f.h * 0.6; } }
+  for (const f of list) if (f.state === 'ATTACK' && f.move && f.move.jStrike && f.comboType && f.hasHit && f.maxSteps > 1) {   // a string in progress: the camera leans in a little more each hit
+    const b = 0.35 + 0.22 * f.comboStep; if (b > boost) { boost = b; bx = f.x + f.facing * 40; by = f.y - f.h * 0.6; } }
   if (boost) { fov *= 1 - 0.13 * boost; cx = lerp(cx, bx, 0.3 * boost); cy = lerp(cy, by, 0.2 * boost); }
   const k = 1 - Math.exp(-fdt * (boost ? 9 : 5.5));
   camS.x = lerp(camS.x, cx * U, k); camS.y = lerp(camS.y, -cy * U, k); camS.fov = lerp(camS.fov, fov, 1 - Math.exp(-fdt * (boost ? 9 : 4)));
