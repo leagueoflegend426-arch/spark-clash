@@ -203,7 +203,8 @@ const subDt = dt / SUBSTEPS;       // sub-step for collision + ledge snapping
 const D2R = Math.PI / 180, TAU = Math.PI * 2;
 const RUN_ACCEL = 4200, MAX_RUN = 520, TRACTION = 0.82;
 const SHORT_HOP = -540, FULL_HOP = -820, FAST_FALL_V = 1150, HOP_TAP_MS = 80, JUMPSQUAT = 5;
-const SPARK_WINDOW = 18, SPARK_VX = 920, SPARK_VY = 820, SPARK_FRAMES = 12, SPARK_DECAY = 0.88;
+const AIRDASH_CD = 42;
+const SPARK_WINDOW = 26, SPARK_VX = 920, SPARK_VY = 820, SPARK_FRAMES = 12, SPARK_DECAY = 0.88;
 const AIR_JUMPS = 3, LEDGE_SNAP = 65, LEDGE_INVULN = 30;
 const UPB_GRAV_OFF = 0.35, UPB_VY = -960, UPB_VX = 480;
 const FLIGHT_TIME = 1.4, FLIGHT_SPEED = 540;
@@ -1542,7 +1543,7 @@ function startAirDodge(f) {
   const dx = dirX(f.inp), dy = dirY(f.inp); f.airDodgeCD = AIRDODGE_CD; f.tumble = false;
   setState(f, 'AIRDODGE');
   if (dx || dy) { const n = nrm(dx, dy); f.vx = n[0] * 700; f.vy = n[1] * 700; } else { f.vx *= 0.25; f.vy = 0; }
-  f.adNeutral = !(dx || dy); f.fastFall = false; SFX.swing(.3);
+  f.adNeutral = !(dx || dy); if (!f.adNeutral) f.airDodgeCD = AIRDASH_CD; f.fastFall = false; SFX.swing(.3);
 }
 // J: one snappy strike per press, chosen by direction. Neutral J only advances its 3-step string on hit
 // (jab → jab2 → jab3 finisher), so whiffed jabs never auto-chain and the finisher always knocks away.
@@ -1780,13 +1781,14 @@ function doSpark(f, dx, dy) {           // Chase-Dodge: Z right after landing a 
   if (!dx && !dy) { const t = nearestFoe(f); if (t) { const n = nrm(t.x - f.x, (t.y - t.h * .5) - (f.y - f.h * .5)); ux = n[0]; uy = Math.abs(n[1]) > 0.35 ? n[1] : 0; } else ux = f.facing; }
   const m = (ux && uy) ? 0.78 : 1, along = Math.max(0, f.vx * ux + f.vy * uy);
   f.sparkVX = ux * SPARK_VX * m + ux * along * 0.9; f.sparkVY = uy * SPARK_VY * m + uy * along * 0.9; killKB(f);   // 90% momentum carried toward the target
-  if (f.canSparkCancel) f.dashIn = 30;                                 // chase-dodge out of a hit = Dash-In: the next un-directed J is Neutral J
+  const cancel = f.canSparkCancel;
+  if (cancel) f.dashIn = 30;                                           // chase-dodge out of a hit = Dash-In: the next un-directed J is Neutral J
   dx = sign(ux); dy = sign(uy);
   if (dx) f.facing = dx;
   f.flightFuel = 0; f.gravityDisabledTimer = 0; f.fastFall = false; f.tumble = false;
   setState(f, 'SPARK'); f.sparkT = SPARK_FRAMES; f.canSparkCancel = false; f.sparkWindow = 0;
   // 2-frame crouch anticipation: the fighter tucks and nearly stops (gravity held), then sparkBurst fires the dash
-  f.sparkAntic = DASH_ANTIC; f.vx *= 0.25; f.vy = f.grounded ? 0 : f.vy * 0.15;
+  f.sparkAntic = cancel ? 1 : DASH_ANTIC; f.vx *= 0.25; f.vy = f.grounded ? 0 : f.vy * 0.15;   // out of a hit: 1-frame tuck, then the burst
   ringFX(f.x, f.y - f.h * 0.5, 40, 10, f.col.glow, 2, 6);            // inward pinch: the coil before the flash
 }
 function sparkBurst(f) {
@@ -1796,6 +1798,7 @@ function sparkBurst(f) {
   const dx = sign(f.vx), dy = sign(f.vy), cy = f.y - f.h * 0.5;
   ringFX(f.x, cy, 8, 70, '#ffffff', 4, 14); ringFX(f.x, cy, 4, 40, f.col.glow, 3, 12);
   sparkFX(f.x, cy, 10, '#ffffff', 520, 16, -dx, -dy, 1.2); pushGhost(f, '#ffffff', 12, 0.65);
+  for (let i = 0; i < 5; i++) { const o = (i - 2) * 9; P({ type: 'line', x: f.x - dx * 10 + (dy ? o : 0), y: cy + (dx ? o : 0), rel: [-dx * (60 + R() * 50) || o * 0.2, -dy * (60 + R() * 50) || o * 0.2], col: i % 2 ? f.col.glow : '#ffffff', w: 3, life: 8, add: true }); }   // speed lines behind the dash
   SFX.spark();
 }
 
@@ -2964,9 +2967,10 @@ function updateFighter(f) {
     case 'AIRDODGE':
       // GRAVITY CANCEL (Brawlhalla): J out of a neutral air dodge gives you a grounded light, hanging in the air
       if (f.adNeutral && f.stateT >= 3 && f.inp.p.atk > 0) { f.gcT = 24; take(f.inp, 'atk'); f.vy = Math.min(f.vy, 0) * 0.2; f.gravityDisabledTimer = 0.24; if (doAttack(f)) { pushGhost(f, '#ffffff', 8, 0.5); break; } }
+      if (!f.adNeutral && f.stateT >= 9 && airActionable(f)) break;          // air dash → aerial / jump (dash-cancel movement)
       f.vx *= 0.9; f.vy *= 0.9;
       if (f.stateT % 3 === 0) pushGhost(f, '#cfe8ff', 10, 0.4);
-      if (f.stateT >= 26) setState(f, 'AIR'); break;
+      if (f.stateT >= (f.adNeutral ? 26 : 18)) setState(f, 'AIR'); break;
     case 'SPOTDODGE': if (f.stateT >= SPOT_FRAMES + 4) setState(f, 'IDLE'); break;
     case 'ROLL':
       f.vx = f.stateT < 18 ? f.rollDir * (60 + 380 * Math.sin(Math.PI * Math.min(1, f.stateT / 18))) : 0;
