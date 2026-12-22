@@ -2614,7 +2614,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   if (!isProj && att && att.move && att.move.confirmed && (hb.g || 0) < att.move.maxG && !hb.carry) {   // confirm heavy: early hits drag the foe along to the final blow
     killKB(v); v.vx = att.vx; v.vy = 0; v.carry = { by: att, ox: clamp(Math.abs(v.x - att.x), 46, 64), oy: 0, t: 14, face: att.facing }; v.hitstun = Math.max(v.hitstun, 14); }
   if (hb.carry && att) { killKB(v); v.vx = att.vx; v.vy = att.vy; v.grounded = false; v.plat = null; v.carry = { by: att, ox: hb.carry[0] * att.ch.scale, oy: hb.carry[1] * att.ch.scale, t: 12, face: att.facing }; v.hitstun = Math.max(v.hitstun, 14); }
-  v.hitFlash = 8; v.lastHitBy = att;
+  v.hitFlash = 6; v.lastHitBy = att;   // short white flash (fades during the hit-stop) so the reaction pose reads
   if (counter) { impactFrame(2); v.hitstun += 16; v.heavyCD = Math.max(v.heavyCD || 0, 40); textFX(v.x, v.y - v.h - 50, 'COUNTER!', '#ffe14d'); P({ type: 'star4', x: px, y: py, size: 54, col: '#ffe14d', life: 8, ang: 0 }); game.shake = Math.max(game.shake, 7); }
   v.flinch = { str: clamp(0.5 + kb / 650, 0.55, 1.25), alt: v.combo > 0 && v.flinch ? -v.flinch.alt : 1, high: py < v.y - v.h * 0.62 };   // reaction strength + alternating side
   if (att) {
@@ -5014,7 +5014,7 @@ function drawFighter3D(f, a) {
   const blink = f.invuln > 0 && f.state !== 'LEDGE' && (game.frame >> 2) % 2;
   if (fade < 1 || blink) { rig.mesh.visible = false; if (gi < f.gpool.length) ghost().show(rig.cur, f.vanish > 0 ? '#2a1240' : '#dff4ff', fade < 1 ? fade : 0.55, f.vanish <= 0); }
   rig.setSil(f.inkPulse > 0 ? (f.inkPulse === 2 ? '#000000' : '#ffffff') : null);
-  rig.mat.uniforms.uFlash.value = f.hitFlash > 3 && !f.inkPulse ? (f.hitFlash - 3) / 5 * 0.9 : 0;
+  rig.mat.uniforms.uFlash.value = f.hitFlash > 2 && !f.inkPulse ? (f.hitFlash - 2) / 4 * 0.9 : 0;
   // (chase-dodge window marker ring removed: no circles on characters)
   // eye-glint streaks: during dashes, chase-dodges and attack wind-ups the eye leaves a razor-sharp trailing glint
   { const m = f.move, wind = m && f.state === 'ATTACK' && f.moveF < sprMoveInfo(m).a0, dash = f.state === 'DASH' || f.state === 'SPARK';
@@ -5387,7 +5387,7 @@ function simCore() {
   }
   game.moon = null;
   // local hitstop: only the attacker and victim of a hit freeze, everyone else keeps moving
-  for (const f of fighters) { f.px = f.x; f.py = f.y; f.frozen = f.hsF > 0; if (f.frozen) f.hsF--; else updateFighter(f); }
+  for (const f of fighters) { f.px = f.x; f.py = f.y; f.frozen = f.hsF > 0; if (f.frozen) { f.hsF--; if (f.hitFlash > 2) f.hitFlash--; } else updateFighter(f); }
   for (let i = 0; i < SUBSTEPS; i++) for (const f of fighters) if (!f.frozen) physicsSub(f, subDt);
   for (const f of fighters) if (!f.frozen) postUpdate(f);
   updateProjs();
