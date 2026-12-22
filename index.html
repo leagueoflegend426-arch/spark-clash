@@ -3407,9 +3407,9 @@ function targetPose(f, out) {
 // the torso leads, arms and weapon lag a hair and overshoot past the end of a swing, then settle (overlapping action /
 // follow-through), knees absorb landings, and a hit makes the victim's limbs whip. Legs are stiff so feet never slide.
 // During the strike beat itself the springs stiffen right up, so contact still lands exactly on the hit frame.
-const SPRING_G = { lean: [52, 0.72], crouch: [60, 0.8], twist: [50, 0.68], hip: [50, 0.7], bend: [46, 0.62], yaw: [60, 0.85], rot: [70, 0.9],
-  fa1: [44, 0.52], fa2: [40, 0.5], ba1: [42, 0.52], ba2: [40, 0.5], wpn: [38, 0.48], wsc: [60, 0.8],
-  fl1: [80, 0.95], fl2: [80, 0.95], bl1: [80, 0.95], bl2: [80, 0.95], fy: [48, 0.6], by: [48, 0.6], wy: [48, 0.6], bw: [48, 0.6] };
+const SPRING_G = { lean: [52, 0.8], crouch: [60, 0.85], twist: [50, 0.78], hip: [50, 0.78], bend: [46, 0.75], yaw: [60, 0.85], rot: [70, 0.9],
+  fa1: [46, 0.74], fa2: [44, 0.74], ba1: [44, 0.74], ba2: [44, 0.74], wpn: [42, 0.72], wsc: [60, 0.85],
+  fl1: [80, 0.95], fl2: [80, 0.95], bl1: [80, 0.95], bl2: [80, 0.95], fy: [50, 0.78], by: [50, 0.78], wy: [50, 0.78], bw: [50, 0.78] };
 function springPose(f, rate) {   // (rate kept for the dead / respawn snap)
   const cur = f.pose, tgt = f.tgt, vel = f.poseV || (f.poseV = {}), m = f.move;
   if (f.state === 'DEAD' || f.state === 'RESPAWN' || !f.poseInit) { smoothPose(cur, tgt, rate); for (const k of PK) vel[k] = 0; f.poseInit = true; return; }
@@ -3640,6 +3640,7 @@ function pushGhost(f, col, life, a = 0.45) { if (!f.J) return; f.ghosts.push({ J
 function postUpdate(f) {
   if (f.state === 'DEAD') { f.ghosts.forEach(g => g.life--); f.ghosts = f.ghosts.filter(g => g.life > 0); return; }
   const rate = targetPose(f, f.tgt);
+  const pp = f.pp || (f.pp = {}); for (const k of PK) pp[k] = pv(f.pose, k);   // previous pose, for render interpolation
   springPose(f, rate);
   if (f.state === 'RUN') f.runPh += Math.abs(f.vx) * dt * 0.045;
   f.J = computeJoints(f, f.x, f.y, f.pose);
@@ -4789,7 +4790,7 @@ class SpriteRig {
   }
   // one fresh painting per simulation frame (none while frozen in hitstop), rotated through LIVE_RING canvases
   liveFor(f) {
-    const key = f.tipFX ? f.tipFX.clock : game.frame, m = f.move;
+    const key = (f.tipFX ? f.tipFX.clock : game.frame) * 8 + (f.renderSub ?? 3), m = f.move;   // repaint for in-between poses too
     // anime koma: the strike beat is drawn on twos — the snapped key pose is held a frame so it reads as one bold silhouette
     const koma = false;   // strikes are painted on ones now — every frame of the swing is drawn
     if (this.le && (key === this.lk || f.frozen || koma)) return this.le;
@@ -4933,8 +4934,13 @@ function drawFighter3D(f, a) {
   if (f.state === 'DEAD') { rig.hide(); for (const g of f.gpool) g.hide(); if (f.orbMesh) f.orbMesh.visible = false; return; }
   const rx = lerp(f.px, f.x, a) + (f.nEx || 0), ry = lerp(f.py, f.y, a) + (f.nEy || 0), ox = rx - f.x, oy = ry - f.y;   // nEx/nEy: online correction smoothing
   let shk = 0; if ((game.hitstop > 0 || f.hsF > 0) && f.state === 'HITSTUN') shk = (R() - .5) * (f.lightHS ? 6 : 7);
+  // smooth motion: the pose is interpolated between the last two simulation frames at the display's own rate
+  // (positions already were) — no more 0-or-2-steps-per-frame stutter in the animation itself
+  const ai = f.frozen || game.hitstop > 0 || !f.pp ? 1 : clamp(a, 0, 1), savedPose = f.pose;
+  if (ai < 1) { const ip = f.ipose || (f.ipose = {}); for (const k of PK) { let p0 = pv(f.pp, k); const p1 = pv(savedPose, k); if (ANGLE_KEYS.has(k)) { while (p1 - p0 > 180) p0 += 360; while (p0 - p1 > 180) p0 -= 360; } ip[k] = lerp(p0, p1, ai); } f.pose = ip; f.renderSub = Math.round(ai * 3); } else f.renderSub = 3;
   const J = computeJoints(f, rx + shk, ry, f.pose);
   rig.update(f, J, ox, oy);                    // current art on the camera-facing quad (continuous live paint during swings)
+  f.pose = savedPose;
   drawTipRibbon(f, a);                         // tipHistory crescents: white-hot flash on Beat 2, tail-first dissolve on Beat 3
   // afterimages + motion-blur trail of the last keyframes
   // afterimages: flat, hard-edged silhouettes that hold, then pop out (no additive glow, no blurry motion-trail ghosts)
@@ -5068,8 +5074,8 @@ function applyCamera() {
   const pu = game.punch || 0;
   let x = camS.x, y = camS.y, fov = camS.fov * (1 - pu * 0.55);
   if (pu > 0.002) { x = lerp(x, game.pX * U, Math.min(0.5, pu * 1.6)); y = lerp(y, -game.pY * U, Math.min(0.5, pu * 1.6)); }
-  const sh = game.shake * U * 0.6; x += (R() - .5) * sh * 0.45; y += (R() - .5) * sh * 0.45;   // less random jitter …
-  const kk = game.kick; if (kk && kk.a > 0.01) { const o = Math.sin(kk.t * 0.9) * Math.exp(-kk.t * 0.28) * kk.a * U; x += kk.x * o; y -= kk.y * o; kk.t++; if (kk.t > 24) kk.a = 0; }   // … more directional kick
+  const sh = game.shake * U * 0.6; x += (R() - .5) * sh * 0.3; y += (R() - .5) * sh * 0.3;   // less random jitter …
+  const kk = game.kick; if (kk && kk.a > 0.01) { const o = (1 - Math.exp(-kk.t * 1.6)) * Math.exp(-kk.t * 0.22) * kk.a * U; x += kk.x * o; y -= kk.y * o; kk.t++; if (kk.t > 26) kk.a = 0; }   // … a smooth directional push that eases back
   camera.fov = fov; camera.updateProjectionMatrix();
   camera.position.set(x, y + CAM_LIFT, CAM_Z); camera.lookAt(x, y, 0);
   cam.x = x / U; cam.y = -y / U; cam.hh = CAM_Z * Math.tan(fov * D2R / 2) / U; cam.hw = cam.hh * camera.aspect; cam.z = H / (2 * cam.hh);
@@ -5905,7 +5911,7 @@ function frame(now) {
   if (window.__scHold) { last = now; return; }          // test hook: freeze the live loop
   let el = (now - last) / 1000; last = now; if (el > 0.25) el = 0.25;
   if (game.slowT > 0 && !(game.hitstop > 0)) { game.slowT -= el; acc += el * 0.3; } else acc += el;   // KO slow-motion (local play)
-  let n = 0; while (acc >= dt && n < 8) { step(); acc -= dt; n++; } if (n === 8) acc = 0;
+  let n = 0; while (acc >= dt - 0.0012 && n < 8) { step(); acc -= dt; n++; } if (n === 8) acc = 0; if (acc < 0) acc = 0;
   if (game.mode === 'select') { camS.x = lerp(camS.x, 0, 0.08); camS.y = lerp(camS.y, -0.55, 0.08); camS.fov = lerp(camS.fov, 17, 0.08); }
   renderFrame(game.mode === 'select' ? previews.filter(Boolean) : fighters, game.hitstop > 0 ? 1 : acc / dt, game.mode === 'select' ? 0 : el);
   if (game.mode !== 'select') updateHUD();
