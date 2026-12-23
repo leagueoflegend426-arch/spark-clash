@@ -618,9 +618,9 @@ function readPad(inp, i) {
 }
 function padPressed(i, k) { const st = padState(i); return st && st[k] && !padPrev[i]['_' + k] ? (padPrev[i]['_' + k] = true) : (st && !st[k] && (padPrev[i]['_' + k] = false), false); }
 function clearInput(inp) { for (const k in inp.p) inp.p[k] = 0; for (const k of ACTIONS) inp[k] = false; }
-function tickInput(inp, hold) {   // hold: keep buffered presses alive (hitstop / J startup)
+function tickInput(inp, hold, froze) {   // hold: keep buffered presses alive (hitstop / J startup)
   const ag = inp.age || (inp.age = {});
-  for (const k in inp.p) { ag[k] = inp.p[k] === BUF ? 0 : (ag[k] === undefined ? 99 : ag[k] + 1); if (!hold && inp.p[k] > 0) inp.p[k]--; }   // frames since each press (99 = consumed)
+  for (const k in inp.p) { ag[k] = inp.p[k] === BUF ? 0 : (ag[k] === undefined ? 99 : froze ? ag[k] : ag[k] + 1); if (!hold && inp.p[k] > 0) inp.p[k]--; }   // frames since each press (99 = consumed)
   if (inp.p.atk === BUF) { const x = dirX(inp), y = dirY(inp); if (!inp.aFresh) { inp.ax = x; inp.ay = y; inp.aFresh = true; } else { inp.ax = x || inp.ax; inp.ay = y || inp.ay; } } else inp.aFresh = false;   // direction held with J
   inp.jumpHeld = inp.jump ? inp.jumpHeld + dt : 0;
 }
@@ -629,7 +629,7 @@ const take = (inp, b) => { if (inp.p[b] > 0) { inp.p[b] = 0; if (inp.age) inp.ag
 // is re-armed, so a slightly early press still lands the cancel instead of being dropped by the ordinary 6-frame buffer
 function cancelBuffer(f) {
   const inp = f.inp, ag = inp.age; if (!ag) return;
-  const atkWin = f.state === 'ATTACK' && f.move && f.move.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF < Math.max(f.move.iasa, f.hitF + COMBO_WINDOW);
+  const atkWin = f.state === 'ATTACK' && f.move && f.move.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF < Math.max(f.move.iasa, f.hitF + stringWin(f));
   if (!atkWin && !f.canSparkCancel) return;
   for (const k of atkWin ? ['atk', 'jump', 'dodge', 'left', 'right'] : ['dodge']) if (inp.p[k] <= 0 && ag[k] !== undefined && ag[k] <= CANCEL_BUF) inp.p[k] = 1;
 }
@@ -774,7 +774,7 @@ const MOVES = {
 // On hit: 45 ms hitstop + sparks + micro-shake, then a clean cancel window (10-frame input buffer) into Jump, Z Chase-Dodge
 // or the next directional J. Moves below are authored on the older 4 / 6 / 7 grid and remapped by buildJ.
 const JN_S = 7, JN_A0 = 8, JN_A1 = 10, JN_T = 32, JN_IASA = 24, JN_HITREC = 5;
-const J_HITSTOP = 0.075, HEAVY_HITSTOP = 0.15, CANCEL_BUF = 10;   // light-hit freeze · Heavy L freeze · hit-cancel input buffer (frames)
+const J_HITSTOP = 0.075, HEAVY_HITSTOP = 0.15, CANCEL_BUF = 12;   // light-hit freeze · Heavy L freeze · hit-cancel input buffer (frames)
 // per-fighter light-attack timing. REND swings a greatsword, so his 3 beats are longer and his blade rides a lagging
 // 3-joint kinematic chain (kin): torso / hips lead the arms by `torso` frames, the blade trails the hands by `blade` frames.
 //   Phase 1 · Coil & Weight Shift   frames 1-8   easeOutCubic: hips + torso twist back first, knees sink into a wide planted
@@ -1166,13 +1166,13 @@ const JSETS = {
 const J_HOLD = { ang: 44, bkb: 200, kbg: 0.3, hs: 1.6, hsMin: 20 };
 // string finisher: a short, floaty pop (long hitstun) — high enough to leave space, low enough that Dash-In → Neutral J
 // (or Up J / a jump-cancelled aerial) still catches them on the way down; kbg keeps it a real launcher at high damage
-const J_FIN = ang => ({ ang, bkb: 250, kbg: 1.1, hs: 1.5 });
+const J_FIN = ang => ({ ang, bkb: 350, kbg: 1.1, hs: 1.4 });
 // Down J = universal vertical combo starter: low knockback 82–86° pop with a fixed 28-frame hitstun (0–75%) — a true
 // follow-up into Jump → Nair / Fair / Uair or Neutral J (the combo-decay still shortens it inside a long combo)
 const J_DOWN = ang => ({ ang, bkb: 470, kbg: 0.5, pop: true, hsFix: 28 });
 const J_TRAJ_CH = {
   KNOCKT: { fj: { ang: 52, bkb: 150, kbg: 0.2, hs: 1.7, hsMin: 20, toCenter: true }, fj2: J_HOLD, fj3: J_FIN(65),   // 3-stage advancing bow string
-    jab: J_HOLD, jab2: J_HOLD, jab3: J_FIN(82), dj: J_DOWN(85) },
+    jab: J_HOLD, jab2: J_HOLD, jab3: { ang: 46, bkb: 540, kbg: 2.1, hsMin: 26 }, dj: J_DOWN(85) },
   REND: { fj: J_HOLD, fj2: J_HOLD, fjm: J_HOLD, fj3: J_FIN(70), dj: J_DOWN(82) },
   NINJA: { fj: J_HOLD, fjm: J_HOLD, fj2: J_FIN(68), dj: J_DOWN(84) },
   EUREKA: { fj: J_HOLD, fjm: J_HOLD, fj2: J_FIN(70), dj: J_DOWN(82) },
@@ -1182,7 +1182,7 @@ const J_TRAJ_CH = {
 const J_TRAJ = {
   jab: { ang: 40, bkb: 170, kbg: 0.3, hsMin: 20 },     // holds them in close melee range
   jab2: { ang: 46, bkb: 190, kbg: 0.4, hsMin: 20 },
-  jab3: { ang: 36, bkb: 380, kbg: 3.0 },    // finisher: knocks away cleanly, ends the string
+  jab3: { ang: 38, bkb: 540, kbg: 2.3, hsMin: 26 },    // finisher: blows them away, full stop at the end of the phrase
   fj: { ang: 28, bkb: 290, kbg: 2.0 },      // carries them forward with your micro-lunge
   uj: { ang: 86, bkb: 430, kbg: 1.1, hsMin: 34 },      // the launcher: always enough stun for a launch chase
   dj: { ang: 84, bkb: 470, kbg: 0.5, pop: true, hsFix: 28 }   // universal vertical starter (see J_DOWN)
@@ -1621,16 +1621,25 @@ function killKB(f) { f.kvx = 0; f.kvy = 0; }
 function refresh(f) { f.jumps = AIR_JUMPS; f.upB = true; f.sideB = true; f.fastFall = false; f.vaultUsed = false; }
 function groundReset(f) { f.airDodgeCD = 0; f.ledgeGrabs = 0; }
 function releaseLedge(f) { if (f.ledge) { if (f.ledge.occ === f) f.ledge.occ = null; f.ledge = null; } }
+const _va = {}, _vb = {};
+function swingVel(m, F) {
+  samplePose(m.kf, F - 1, _va); samplePose(m.kf, F, _vb); const o = {};
+  for (const k of PK) { let d = pv(_vb, k) - pv(_va, k); if (k === 'yaw' || k === 'rot' || Math.abs(d) < 0.01) d = 0; o[k] = clamp(d, -26, 26); } return o;
+}
 function startMove(f, keyOrMove) {
   const m = typeof keyOrMove === 'string' ? getMove(f, keyOrMove) : keyOrMove;
   // aerial swings keep 100% of the player's own jump arc, air drift (A/D) and fast-fall (S): no velocity is overwritten
+  if (m.jStrike && f.inp && f.inp.p) { f.inp.p.left = f.inp.p.right = 0; if (f.inp.age) f.inp.age.left = f.inp.age.right = 99; }   // the direction that aimed this swing is used up: it can't come back as a Dash-In when the hit lands
   const chained = _jAdvance;                                            // comboStep advance
   // prevEndPose: the previous stage's ending weapon / arm / body angles (prevEndAngle) — the next stage starts from them
+  f.poseVel = chained && f.move && f.move.ex ? swingVel(f.move, f.moveF) : null;      // the speed every joint had as the last swing was cut: the next one starts with it
   f.prevEndPose = chained ? Object.assign({}, f.pose) : null;
   if (!m.jStrike) { f.comboType = null; f.comboStep = 0; f.comboWindowTimer = 0; }
   f.move = m; f.jSlide = 0; f.moveUse = (f.moveUse || 0) + 1; f.staleF = undefined; f.moveF = 0; f.hitList.clear(); f.hasHit = false; f.canCancelAttack = f.canJumpCancel = false; f.hitF = 0; f.charge = 0; f.chargeHeld = !!m.charge; f.tumble = false;
   f.state = m.isUpB ? 'UP_SPECIAL' : 'ATTACK'; f.stateT = 0; f.counter = 0;
-  if (chained) { f.moveF = 2; f.chainF0 = 2; }                        // string stages flow: skip the first 3 wind-up frames
+  if (chained) { const fin = f.comboStep > 0 && f.comboStep >= f.maxSteps - 1 && f.grounded; f.moveF = fin ? (FIN_WIND[f.key] || 0) : 2; f.chainF0 = f.moveF; }
+  else if (m.jStrike && !m.air && f.key !== 'REND') f.moveF = 1;                                 // light hands: the opener is a frame quicker
+                         // string stages flow: skip the first 3 wind-up frames
   f.startPose = Object.assign({}, f.pose); f.startF0 = f.moveF;
   if (m.key === 'jab1') { f.jabStep = 1; f.jabT = 30; } else if (m.key === 'jab2') { f.jabStep = 2; f.jabT = 30; } else if (m.key === 'jab3') f.jabStep = 0;
 }
@@ -1650,8 +1659,8 @@ function groundActionable(f, noAtk) {
   if (take(inp, 'jump')) { f.jsKeep = f.state === 'DASH' || f.state === 'SPARK' || (f.state === 'RUN' && Math.abs(f.vx) > MAX_RUN * 0.9); setState(f, 'JUMPSQUAT'); return true; }
   if (take(inp, 'spc')) { doSpecial(f); return true; }
   if (take(inp, 'smash')) { doSmash(f); return true; }
-  if (f.jLock > 0 || f.finLock > 0) inp.p.atk = 0;      // whiff end-lag / finished string: J ignored
-  if (!noAtk && take(inp, 'atk')) { if (doAttack(f)) return true; }
+  const jOff = f.jLock > 0 || f.finLock > 0; if (jOff && Math.max(f.jLock, f.finLock) > BUF) inp.p.atk = 0;      // whiff end-lag / finished string: J ignored, except in the last few frames where it is held for you
+  if (!noAtk && !jOff && take(inp, 'atk')) { if (doAttack(f)) return true; }
   if (take(inp, 'dodge')) {               // unified Z button: A/D + Z = dash / backdash, neutral Z = spot-dodge
     if (dx) startDash(f, dx); else { setState(f, 'SPOTDODGE'); SFX.swing(.25); }
     return true;
@@ -1668,8 +1677,8 @@ function airActionable(f, noAtk) {
   }
   if (take(inp, 'spc')) { doSpecial(f); return true; }
   if (take(inp, 'smash')) { doSmash(f); return true; }
-  if (f.jLock > 0 || f.finLock > 0) inp.p.atk = 0;      // whiff end-lag / finished string: J ignored
-  if (!noAtk && take(inp, 'atk')) { if (doAttack(f)) return true; }
+  const jOff = f.jLock > 0 || f.finLock > 0; if (jOff && Math.max(f.jLock, f.finLock) > BUF) inp.p.atk = 0;      // whiff end-lag / finished string: J ignored, except in the last few frames where it is held for you
+  if (!noAtk && !jOff && take(inp, 'atk')) { if (doAttack(f)) return true; }
   if (inp.p.dodge > 0 && f.airDodgeCD <= 0) { take(inp, 'dodge'); startAirDodge(f); return true; }
   return false;
 }
@@ -1740,6 +1749,23 @@ const COMBO_SEQ = {
   SARISSAE_U: { nlight: ['jab', 'jab3'], slight: ['fj', 'fjm', 'fj2'] }                 // elbow → spinning hook → flying knee (72°)
 };
 const HIT_WEIGHT = { REND: 1.4, SARISSAE: 1.1, KNOCKT: 1.05, EUREKA: 1, NINJA: 0.85 }, GAP = { REND: 6, SARISSAE: 5, KNOCKT: 5, EUREKA: 4, NINJA: 4 };
+// ---------- THE STRING: one phrase, not three separate swings ----------
+//  rhythm   the middle hit comes straight out of the first (quick), the last one takes a real breath before it lands: da-da — DUM
+//  spacing  every fighter has a sweet spot; each hit knocks the foe back onto it and the next step-in closes exactly that gap
+//  grip     while the string can still go on the foe is held; when it lapses they keep only the stun the hit itself earned
+//  inputs   any J pressed after the swing starts carries over, and there are STR_WIN frames after each hit to press the next one
+const STR_WIN = 24, FIN_BEAT = 12, FIN_WIND = { REND: -3, SARISSAE: -2, KNOCKT: -2, EUREKA: -2, NINJA: -2 };
+const SWEET = { REND: 82, SARISSAE: 84, KNOCKT: 74, NINJA: 72, EUREKA: 62, SARISSAE_U: 56 };
+const sweetSpot = f => (SWEET[moveProfile(f).jid] || 58) * f.ch.scale;
+const isStr = f => f.comboType === 'nlight' || f.comboType === 'slight';
+const stringWin = f => isStr(f) && f.comboStep < f.maxSteps - 1 ? STR_WIN : COMBO_WINDOW;
+// which way each blow drives the body: the victim's reaction, the sparks and the camera all follow the weapon
+const REACT = {
+  REND: { jab: 'up', jab2: 'down', jab3: 'spin', fj2: 'down', fjm: 'up', fj3: 'down', fj: 'thrust' }, KNOCKT: { jab: 'up', jab2: 'down', jab3: 'thrust', fj: 'up', fj2: 'spin', fj3: 'thrust' },
+  EUREKA: { jab: 'thrust', jab2: 'up', jab3: 'spin', fj: 'thrust', fjm: 'spin', fj2: 'spin' }, NINJA: { jab: 'up', jab2: 'down', jab3: 'spin', fj: 'up', fjm: 'up', fj2: 'spin' },
+  SARISSAE: { jab: 'thrust', jab2: 'down', jab3: 'up', fj: 'thrust', fjm: 'up', fj3: 'up' }, SARISSAE_U: { jab: 'thrust', jab3: 'spin', fj: 'thrust', fjm: 'spin', fj2: 'up' }
+};
+const REACT_DIR = { up: [0.5, -0.87], down: [0.5, 0.87], thrust: [1, 0], spin: [0.97, -0.24] };
 const COMBO_WINDOW = 16, J_WHIFF_LAG = 18, STAGE_GAP = 4;   // STAGE_GAP: frames a landed stage holds its follow-through before the next stage may start
 function comboSeq(f, type) {
   const t = COMBO_SEQ[moveProfile(f).jid] || COMBO_SEQ.KNOCKT;
@@ -1748,7 +1774,7 @@ function comboSeq(f, type) {
 }
 function inJString(f) { return f.state === 'ATTACK' && f.move && f.move.jStrike && f.comboType; }
 // still inside the stage's lock (startup → active → recovery until IASA / the end of the hit window): no fresh J here
-function jStringLocked(f) { return inJString(f) && f.moveF < Math.max(f.move.iasa, f.hasHit ? f.hitF + COMBO_WINDOW : 0); }
+function jStringLocked(f) { return inJString(f) && f.moveF < Math.max(f.move.iasa, f.hasHit ? f.hitF + stringWin(f) : 0); }
 let _jAdvance = false;
 // may J advance the running string right now?
 function canAdvanceString(f) {
@@ -1807,9 +1833,10 @@ function jHitCancel(f) {
     }
     if (canAdvanceString(f)) { if (f.moveF < f.hitF + (GAP[f.key] || STAGE_GAP)) return false;   // J buffered: the strike reads, then the next stage fires
       take(inp, 'atk'); doAttack(f); return true; }
+    if (inp.age) for (const k of ['left', 'right']) if (inp.p[k] > 0 && inp.age[k] < 4) { inp.p[k] = 0; inp.age[k] = 99; }      // the direction was part of that J, not a Dash-In
     inp.p.atk = 0;                                       // final stage: J does nothing (Dash / Jump / L / K continue the combo)
   }
-  if (f.grounded && (inp.p.left > 0 || inp.p.right > 0)) {             // Dash-In: a fresh A/D tap dashes instantly (no crouch)
+  if (f.grounded && (inp.p.left > 0 || inp.p.right > 0) && !(f.move && f.move.jStrike && inp.age && Math.min(inp.p.left > 0 ? inp.age.left : 99, inp.p.right > 0 ? inp.age.right : 99) < 3)) {   // (3 frames to see if a J comes with it)  Dash-In: a fresh A/D tap dashes instantly (no crouch)
     const d = inp.p.right > 0 && (inp.right || !inp.left) ? 1 : -1; take(inp, 'left'); take(inp, 'right');
     startDash(f, d, true); f.dashIn = 24; return true;
   }
@@ -1818,7 +1845,7 @@ function jHitCancel(f) {
 function jNoOvershoot(f) {
   const s = f.ch.scale, m = f.move;
   if (m.nearEdge === undefined) { let e = Infinity; for (const h of m.hb) if (h.x > 0) e = Math.min(e, h.x - h.r * 0.4); m.nearEdge = e === Infinity ? 0 : e; }
-  const stop = Math.max(24 * s, m.nearEdge); let maxV = Infinity;   // stop where the blade's sweet spot lands on them
+  const stop = Math.max(24 * s, m.nearEdge, m.ex && f.grounded && isStr(f) ? sweetSpot(f) * 0.84 : 0); let maxV = Infinity;   // stop where the blade's sweet spot lands on them
   for (const v of fighters) {
     if (!isFoe(f, v) || !canBeHit(v)) continue;
     const d = (v.x - f.x) * f.facing;
@@ -1826,6 +1853,11 @@ function jNoOvershoot(f) {
     maxV = Math.min(maxV, Math.max(0, (d - stop) * 60 + Math.max(0, v.vx * f.facing)));
   }
   if (f.vx * f.facing > maxV) f.vx = f.facing * maxV;
+}
+// the step into the next hit: covers exactly the distance to the sweet spot in the 3 frames before contact
+function stringStep(f) {
+  const v = f.comboStep > 0 && isStr(f) ? vicOf(f) : null; if (!v || (v.x - f.x) * f.facing < 0) return false;
+  f.vx = f.facing * clamp(((v.x - f.x) * f.facing - sweetSpot(f) + 12) / (3 * dt), -80, 760); f.jSlide = 0; f.carryF = 4; return true;
 }
 function jStrikeFrame(f, m) {
   const F = f.moveF, s = f.ch.scale;
@@ -2733,7 +2765,7 @@ function shieldBlock(att, v, hb, face, isProj) {
   addMeter(v, hb.dmg * 0.7); if (att) addMeter(att, hb.dmg * 0.5);
   v.shieldHP -= hb.dmg * 1.6; v.shieldStun = Math.round(4 + hb.dmg * 0.7); v.vx = face * (60 + hb.dmg * 14);
   if (v.shieldHP <= 0) { shieldBreak(v, isProj ? null : att); return; }
-  if (att && !isProj) { att.hasHit = true; att.hitF = att.moveF; att.vx -= face * hb.dmg * 8; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; } }
+  if (att && !isProj) { att.hasHit = true; att.hitF = att.moveF; att.vx -= face * hb.dmg * 8; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = stringWin(att); att.jLock = 0; } }
   ringFX(v.x, v.y - v.h * .5, 30, 50, '#bff6ff', 3, 8); freeze([v, isProj ? null : att], 0.03); SFX.block();
 }
 function staleMul(att, hb, isProj) {      // move staling: last 6 landed moves, -12% per repeat
@@ -2794,21 +2826,26 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   v.snapHit = 1; v.flinch = { str: clamp(0.5 + kb / 650, 0.55, 1.25), alt: v.combo > 0 && v.flinch ? -v.flinch.alt : 1, high: py < v.y - v.h * 0.62 };   // reaction strength + alternating side
   if (att) {
     att.hitClock = game.frame;
-    if (!isProj) { att.hasHit = true; att.hitF = att.moveF; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; if (att.heavyCD > 0) att.heavyCD = Math.max(0, att.heavyCD - LIGHT_CD_REFUND); if (att.airDodgeCD > 0) att.airDodgeCD = Math.max(0, att.airDodgeCD - 40); } }   // unlocked on the exact hit frame
+    if (!isProj) { att.hasHit = true; att.hitF = att.moveF; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = stringWin(att); att.jLock = 0; if (att.heavyCD > 0) att.heavyCD = Math.max(0, att.heavyCD - LIGHT_CD_REFUND); if (att.airDodgeCD > 0) att.airDodgeCD = Math.max(0, att.airDodgeCD - 40); } }   // unlocked on the exact hit frame
     if (!isProj && att.move && att.move.jStrike && att.grounded) {        // lunge / slide momentum transfers into the hit: never carry past the target
       const vf = (v.vx + (v.kvx || 0)) * att.facing; if (att.vx * att.facing > vf + 90) att.vx = att.facing * Math.max(0, vf + 90); att.jSlide = 0; }
     // forward-carrying strings: every landed stage of a Neutral / Forward J string drives attacker AND victim across the
     // stage together (attacker 260, victim 240) with a gentle spacing lock, so the next stage is always in reach
     if (!isProj && att.move && att.move.jStrike && att.grounded && (att.comboType === 'slight' || att.comboType === 'nlight')) {
-      if (att.comboStep < att.maxSteps - 1) { att.vx = att.facing * 380; att.carryF = 18; }   // the finisher doesn't drive through (keeps the follow-up spacing)
-      if (att.comboStep < att.maxSteps - 1 && v.state === 'HITSTUN') {
-        const sc = att.ch.scale; v.kvx = 0; v.vx = att.facing * 420; v.skidT = 10;
-        v.jCarry = { by: att, ox: clamp(Math.abs(v.x - att.x), 46 * sc, 66 * sc), t: 26, face: att.facing };
-      }
+      if (att.comboStep < att.maxSteps - 1) {             // plant, and knock them back onto the sweet spot
+        att.vx = att.facing * 70; att.carryF = 0;
+        if (v.state === 'HITSTUN') {
+          v.kvx = 0; v.vx = 0; v.skidT = 9; v.jCarry = { by: att, ox: sweetSpot(att), t: 60, face: att.facing, type: att.comboType, step: att.comboStep, use: att.moveUse, stun: v.hitstun };
+          if (I.n < 12) v.hitstun = Math.max(v.hitstun, STR_WIN + 13);
+        }
+      } else { att.vx = att.facing * 90; att.carryF = 0; }
     }
     if (att.state !== 'HITSTUN' && att.state !== 'DEAD') { att.canSparkCancel = true; att.sparkWindow = SPARK_WINDOW; }
   }
   comboHit(att, v, hb, dmg, px, py, isProj, I);
+  v.finP = att && !isProj && att.move && att.move.jStrike && isStr(att) && att.maxSteps > 1 && att.comboStep >= att.maxSteps - 1 ? 1 : 0;
+  const rk = att && !isProj && att.move && att.move.jStrike && isStr(att) ? (REACT[moveProfile(att).jid] || {})[att.move.key] : null;
+  if (rk) { v.facing = -att.facing; v.flinch.kind = rk; v.flinch.str = 0.85 + 0.15 * att.comboStep; if (att.comboStep < att.maxSteps - 1) { lx = REACT_DIR[rk][0] * face; ly = REACT_DIR[rk][1]; } }
   // feedback — Tier 2 (lethal trajectory) › Tier 1 (heavy smash) › ordinary hit
   const strong = !!hb.smash, ang = Math.atan2(ly, lx);
   const lethal = game.mode === 'fight' && !v.preview && !game.moon && (willKill(v, 1) || willKill(v, 1.1));   // lethal, or within 10% of it
@@ -2829,7 +2866,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   const heavyBlade = att && !isProj && att.key === 'REND' && !att.swordOut ? 1.6 : 1;      // Rend's greatsword lands with extra weight
   if (att && !isProj && att.move && att.move.jStrike) {     // light J connects: meaty 45 ms freeze on both fighters, impact sparks, micro-shake
     const st = att.comboType ? att.comboStep : 0, fin = att.comboType && att.maxSteps > 1 && st >= att.maxSteps - 1;
-    const wt = HIT_WEIGHT[att.key] || 1; freeze([v, att], (fin ? 0.15 : J_HITSTOP + 0.01 + st * 0.025) * wt); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1; v.hsMax = v.hsF; v.hsDir = [lx, ly];
+    const wt = HIT_WEIGHT[att.key] || 1; freeze([v, att], (fin ? 0.165 : 0.068 + st * 0.018) * wt); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1; v.hsMax = v.hsF; v.hsDir = [lx, ly];
     camKick(lx, ly, fin ? 16 : 5 + st * 3);
     if (fin) { game.punch = 0.09; game.pX = px; game.pY = py; P({ type: 'slashcut', x: px, y: py, ang: ang - 0.55, len: 260, life: 9 }); SFX.subWarm(110, 34, 0.55, 0.28); }
     if (att.comboType && att.maxSteps > 1) {          // sequence readout: 1 → 2 → 3 HIT!
@@ -3077,7 +3114,7 @@ function updateOrb(f) {
 //  Every value that matters lives in plain numeric fighter fields, so online snapshots carry all of it.
 // =====================================================================
 const BAR = 100, METER_MAX = 300, DRIVE_COST = 100, BURST_COST = 200;
-const COMBAT0 = { slowF: 0, critT: 0, armorT: 0, pdT: 0, clashT: 0, clashN: 0, clashW: -1, clashCD: 0, routeM: 0, lastVic: -1, cHits: 0, cDmg: 0, cVar: 0, cT: 0, comboBy: -1, gb: 0, gbUsed: false, driven: 0, techT: 0, pullT: 0, grabV: -1, ultHold: 0 };
+const COMBAT0 = { finP: 0, slowF: 0, critT: 0, armorT: 0, pdT: 0, clashT: 0, clashN: 0, clashW: -1, clashCD: 0, routeM: 0, lastVic: -1, cHits: 0, cDmg: 0, cVar: 0, cT: 0, comboBy: -1, gb: 0, gbUsed: false, driven: 0, techT: 0, pullT: 0, grabV: -1, ultHold: 0 };
 const RBIT = { nlight: 1, slight: 2, ulight: 4, dlight: 8, nair: 16, fair: 32, bair: 64, uair: 128, dair: 256, chase: 512 };
 const SPARK_BLOCKED = new Set(['HITSTUN', 'PARRIED', 'DIZZY', 'DEAD', 'RESPAWN', 'LEDGE', 'LEDGE_CLIMB', 'KNOCKDOWN', 'TECH', 'ROLL', 'CLASH', 'SPOTDODGE', 'AIRDODGE', 'JUMPSQUAT']);
 const GRAB_FROM = new Set(['IDLE', 'RUN', 'CROUCH', 'DASH', 'LAND', 'SHIELD']);
@@ -3132,7 +3169,8 @@ function routeFor(f) {
     return ['nair', 'fair', 'uair', 'dair'].find(free) || null;           // plain J walks through the links you have left
   }
   let t = dy < 0 ? 'ulight' : dy > 0 ? 'dlight' : null;
-  if (!t && f.comboStep >= f.maxSteps - 1) t = dx ? 'slight' : 'nlight';     // string finished: the other string is still open
+  if (!t && f.comboStep >= f.maxSteps - 1) t = dx ? 'slight' : f.comboType === 'nlight' || f.moveF < f.hitF + FIN_BEAT ? null : 'nlight';      // mashing J ends on the finisher; a direction (or a J after the beat) starts a new phrase
+     // string finished: the other string is still open
   return t && t !== f.comboType && !(f.routeM & RBIT[t]) ? t : null;
 }
 function startRoute(f, t) {
@@ -3148,7 +3186,7 @@ function startRoute(f, t) {
   }
   if (v) v.hitstun = Math.max(v.hitstun, v.combo < 12 ? 11 : 6);            // a clean branch is a true combo; each route only opens once, so it still ends
   if (air) { f.dropT = Math.max(f.dropT, 14); if (v) v.dropT = Math.max(v.dropT, 14); }   // aerial links ignore platforms
-  _jAdvance = true; startMove(f, seq[0]); _jAdvance = false;
+  f.comboStep = 0; f.maxSteps = seq.length; _jAdvance = true; startMove(f, seq[0]); _jAdvance = false;
   f.comboType = air ? 'air' : t; f.comboSeq = seq; f.maxSteps = seq.length; f.comboStep = 0; f.comboWindowTimer = 0; f.jSlide = 0;
   pushGhost(f, f.col.glow, 10, 0.5);
 }
@@ -3589,16 +3627,16 @@ function updateFighter(f) {
         if (--c.t <= 0 || a.state === 'HITSTUN' || a.state === 'DEAD' || !(a.state === 'ATTACK' || a.state === 'UP_SPECIAL')) f.carry = null;
         else { f.x = lerp(f.x, a.x + c.face * c.ox, 0.5); f.y = lerp(f.y, a.y - c.oy, 0.5); f.vx = a.vx; f.vy = a.vy; killKB(f); f.gravityDisabledTimer = dt * 2; }
       }
-      if (f.jCarry) {   // string carry: slides along with the attacker at 240, spring-locked to a fixed gap in front of them
-        const c = f.jCarry, a = c.by;
-        if (--c.t <= 0 || !(a.state === 'ATTACK' && a.move && a.move.jStrike) || f.carry) f.jCarry = null;
-        else { const tx = a.x + c.face * c.ox, sp = 240 + 180 * clamp((f.skidT || 0) / 10, 0, 1); f.vx = c.face * sp + clamp((tx - f.x) * 8, -220, 220);
-          if (f.skidT > 0) { f.skidT--; if (f.grounded && f.skidT % 2 === 0) dustFX(f.x - c.face * 6, f.y, 1, 0.5, undefined, -c.face); } }   // skid dust under the feet
+      if (f.jCarry) {   // string grip: shoved back onto the attacker's sweet spot, then held there while the string can still go on
+        const c = f.jCarry, a = c.by; c.stun--;
+        if (--c.t <= 0 || !(a.state === 'ATTACK' && a.move && a.move.jStrike && a.comboType === c.type && (a.moveUse === c.use ? a.comboWindowTimer > 0 : a.comboStep === c.step + 1 && !a.hasHit)) || f.carry) { f.jCarry = null; f.hitstun = Math.min(f.hitstun, Math.max(1, c.stun)); }
+        else if (f.skidT > 0) { const gap = (a.x + c.face * c.ox - f.x) * c.face; f.vx = c.face * clamp(gap * 15, -140, 460) + a.vx * 0.5; f.skidT--; if (f.grounded && f.skidT % 3 === 0 && gap > 4) dustFX(f.x - c.face * 6, f.y, 1, 0.5, undefined, -c.face); }
+        else f.vx *= 0.7;
       }
       if (take(inp, 'dodge')) f.techBuf = 10;               // tech: Z within 10 frames of impact
       f.hitstun--;
       if (!f.grounded && f.launchSpd > 900 && game.frame % 2 === 0) P({ type: 'smoke', x: f.x, y: f.y - f.h * .5, vx: 0, vy: 0, size: 7, col: 'rgba(255,255,255,1)', life: 14 });
-      if (f.hitstun <= 0) { f.tumble = f.launchSpd > 850 && !f.grounded; f.combo = 0; setState(f, f.grounded ? 'IDLE' : 'AIR'); }
+      if (f.hitstun <= 0) { if (f.finP) { f.finP = 0; f.invuln = Math.max(f.invuln, 14); } f.tumble = f.launchSpd > 850 && !f.grounded; f.combo = 0; setState(f, f.grounded ? 'IDLE' : 'AIR'); }
       break;
     case 'CLASH': updateClash(f); break;
     case 'PARRIED': f.hitstun--; if (f.hitstun <= 0) setState(f, f.grounded ? 'IDLE' : 'AIR'); break;
@@ -3637,7 +3675,8 @@ function updateMove(f) {
   if (m.bRev && f.moveF <= 4) { const dx = dirX(inp); if (dx === -f.facing) { f.facing = dx; f.vx = -f.vx; m.bRev = false; } }
   if (f.grounded && f.moveF === (m.ex ? m.jA0 - 3 : m.jStrike ? m.jA0 : 1)) {          // J: step / lunge / slide / hop timed to the strike frame (Beat 2)
     // additive impulses only (player.vx += facing * impulse): the step-in rides on top of whatever momentum the player already has
-    if (m.slide) { const fw = f.vx * f.facing; f.vx += f.facing * Math.max(m.slide * 0.3, m.slide - Math.max(0, fw)); }
+    if (stringStep(f)) { /* measured step */ }
+    else if (m.slide) { const fw = f.vx * f.facing; f.vx += f.facing * Math.max(m.slide * 0.3, m.slide - Math.max(0, fw)); }
     else if (m.lunge) f.vx += f.facing * m.lunge;
     else if (m.jStrike && !m.lift) f.vx += f.facing * 150 * f.ch.scale;   // weight-transfer step: the body surges in as the hips whip (ground friction grips it)
     if (m.lift) { f.grounded = false; f.plat = null; f.y -= 1; f.vy = Math.min(f.vy, 0) - m.lift; }
@@ -3668,7 +3707,7 @@ function updateMove(f) {
   if (m.grapple) { grappleTick(f); return; }
   if (!f.grounded && !m.dive) checkFastFall(f);
   // light attacks: cancel-on-hit window opens on frame 6 once the strike has connected
-  if (m.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF < Math.max(m.iasa, f.hitF + COMBO_WINDOW)) { if (jHitCancel(f)) return; }   // (no walk-out here: holding A/D can't restart Stage 1)
+  if (m.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF < Math.max(m.iasa, f.hitF + stringWin(f))) { if (jHitCancel(f)) return; }   // (no walk-out here: holding A/D can't restart Stage 1)
   // zero-lag hit-confirm links / IASA
   else if (m.smash && f.hasHit && f.moveF > f.hitF + 4 && f.moveF < (m.hitIasa || 0) && (inp.p.spc > 0 || inp.p.jump > 0)) {   // HEAVY → SPECIAL / JUMP route on hit
     if (f.grounded ? groundActionable(f) : airActionable(f)) return;
@@ -3954,8 +3993,8 @@ function targetPose(f, out) {
     if (m.poseHook) m.poseHook(f, out);
     if (f.chargeHeld && F === m.charge) { out.lean += (R() - .5) * 4; out.crouch += 0.05; }
     if (F < bl && f.startPose) {                          // flow out of the previous pose into the coil
-      const t = clamp((F - F0) / (bl - F0), 0, 1), e = 1 - (1 - t) * (1 - t);
-      for (const q of PK) { let a = pv(f.startPose, q); const b = pv(out, q); if (ANGLE_KEYS.has(q)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } out[q] = lerp(a, b, e); }
+      const n = F - F0, t = clamp(n / (bl - F0), 0, 1), V = f.poseVel, e = V ? t * t * (3 - 2 * t) : 1 - (1 - t) * (1 - t), go = V ? 2.2 * (1 - Math.exp(-n / 2.2)) : 0;     // a chained swing: the last one's momentum runs out as the new coil takes over
+      for (const q of PK) { let a = pv(f.startPose, q); const b = pv(out, q); if (ANGLE_KEYS.has(q)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } out[q] = lerp(a + (V ? V[q] * go : 0), b, e); }
     }
     return 1;
   }
@@ -4013,11 +4052,16 @@ function targetPose(f, out) {
       // arms thrown back, knees buckle — then the body springs back toward a braced stance over the hitstun
       // jackknife reaction (AFQM): a body blow folds them forward over it, a high blow snaps the head and chest back;
       // knees buckle together, arms fly, the side alternates hit to hit — then they spring back over the hitstun
-      const fl = f.flinch || { str: 0.6, alt: 1, high: false }, imp = fl.str * Math.exp(-f.stateT / 6), wob = Math.sin(f.stateT * 0.9) * 0.15 * imp;
+      const fl = f.flinch || { str: 0.6, alt: 1, high: false }, imp = fl.str * Math.exp(-f.stateT / (fl.kind ? 9 : 6)), wob = Math.sin(f.stateT * 0.9) * 0.15 * imp;
       out.bend = fl.alt * (18 * imp + wob * 20); out.twist = -fl.alt * (0.8 * imp); out.hip = fl.alt * 0.5 * imp;
-      if (fl.high) { out.lean = -10 - 42 * imp; out.fa1 = lerp(40, -120, imp); out.fa2 = lerp(70, 30, imp); out.ba1 = lerp(-30, -160, imp); out.ba2 = lerp(60, 20, imp); }
+      if (fl.kind === 'up') { out.lean = -6 - 40 * imp; out.twist = -0.5 * imp; out.bend = 6 * imp; out.fa1 = lerp(40, 128, imp); out.fa2 = lerp(70, 40, imp); out.ba1 = lerp(-30, -118, imp); out.ba2 = lerp(60, 24, imp); }          // chin up, chest open, lifted off the heels
+      else if (fl.kind === 'down') { out.lean = 4 + 46 * imp; out.twist = 0.5 * imp; out.bend = -6 * imp; out.fa1 = lerp(40, 22, imp); out.fa2 = lerp(70, 40, imp); out.ba1 = lerp(-30, -62, imp); out.ba2 = lerp(60, 20, imp); }     // driven down, folded over
+      else if (fl.kind === 'thrust') { out.ox = -15 * imp; out.lean = 2 + 34 * imp; out.twist = 0.15 * imp; out.bend = 0; out.fa1 = lerp(40, 104, imp); out.fa2 = lerp(70, 10, imp); out.ba1 = lerp(-30, 92, imp); out.ba2 = lerp(60, 14, imp); }     // hips punched back, arms thrown forward
+      else if (fl.kind === 'spin') { out.lean = -4 - 14 * imp; out.twist = -1.25 * imp; out.hip = -0.7 * imp; out.bend = 16 * imp; out.fa1 = lerp(40, -70, imp); out.fa2 = lerp(70, 30, imp); out.ba1 = lerp(-30, 96, imp); out.ba2 = lerp(60, 30, imp); }   // whipped round with the swing
+      else if (fl.high) { out.lean = -10 - 42 * imp; out.fa1 = lerp(40, -120, imp); out.fa2 = lerp(70, 30, imp); out.ba1 = lerp(-30, -160, imp); out.ba2 = lerp(60, 20, imp); }
       else { out.lean = -4 + 38 * imp; out.fa1 = lerp(40, 150, imp); out.fa2 = lerp(70, 50, imp); out.ba1 = lerp(-30, 120, imp); out.ba2 = lerp(60, 60, imp); }
-      if (f.grounded) { out.crouch = 0.14 + 0.3 * imp; out.fl1 = 30 + 18 * imp; out.fl2 = -56 - 30 * imp; out.bl1 = -34 + 22 * imp; out.bl2 = -20 - 34 * imp; }
+      if (f.grounded && fl.kind === 'up') { out.crouch = 0.05; out.fl1 = 26 + 10 * imp; out.fl2 = -30 - 10 * imp; out.bl1 = -30; out.bl2 = -8; }
+      else if (f.grounded) { out.crouch = 0.14 + 0.3 * imp; out.fl1 = 30 + 18 * imp; out.fl2 = -56 - 30 * imp; out.bl1 = -34 + 22 * imp; out.bl2 = -20 - 34 * imp; }
       else { out.crouch = 0; out.fl1 = 24 + 40 * imp; out.fl2 = -70 - 30 * imp; out.bl1 = -30 + 20 * imp; out.bl2 = -60; }
       if (f.ch.wlen) out.wpn = (f.key === 'KNOCKT' ? 60 : -46) - out.fa1 - out.fa2;      // the weapon hangs behind them instead of windmilling through the attacker
       return f.stateT < 2 ? 0.95 : 0.4;
@@ -6041,7 +6085,7 @@ function simCore() {
   checkHits();
   for (const f of fighters) if (f.snapHit) { f.snapHit = 0; if (f.state === 'HITSTUN') { targetPose(f, f.tgt); const vel = f.poseV || (f.poseV = {}); for (const k of PK) { let a = pv(f.pose, k); const b = pv(f.tgt, k); if (ANGLE_KEYS.has(k)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } f.pose[k] = lerp(a, b, 0.85); vel[k] = 0; } f.J = computeJoints(f, f.x, f.y, f.pose); } }   // recoil shows during the freeze, not after it
   updateParticles();
-  for (const f of fighters) tickInput(f.inp, f.frozen || (f.state === 'ATTACK' && f.move && f.move.jStrike && f.moveF <= f.move.jA1));
+  for (const f of fighters) tickInput(f.inp, f.frozen || (f.state === 'ATTACK' && f.move && f.move.jStrike && f.moveF <= f.move.jA1), f.frozen);
   game.shake *= 0.86; if (game.shake < 0.3) game.shake = 0;
   game.punch = (game.punch || 0) * 0.86;
 }
