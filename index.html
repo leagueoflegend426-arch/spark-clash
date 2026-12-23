@@ -93,7 +93,7 @@ canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 #cutin.on .tx{animation:ctx .95s both cubic-bezier(.1,.9,.2,1)}
 @keyframes ctx{0%{translate:70vw}30%{translate:0}84%{translate:-1vw;opacity:1}100%{translate:-7vw;opacity:0}}
 #cutName{font-size:clamp(26px,5.6vw,82px);line-height:1;color:#fff;-webkit-text-stroke:11px #07050d;paint-order:stroke fill}
-#cutSub{font-size:clamp(13px,1.6vw,22px);color:var(--c);margin-top:12px;-webkit-text-stroke:6px #07050d;paint-order:stroke fill}
+#cutSub{font-size:clamp(13px,1.6vw,22px);color:#fff;margin-top:12px;-webkit-text-stroke:6px #07050d;paint-order:stroke fill}
 #cutin.flip #cutImg{left:auto;right:-4%;scale:-1 1}#cutin.flip .tx{right:auto;left:9%;text-align:left}
 #clash{position:fixed;left:50%;top:15%;transform:translateX(-50%);width:min(560px,86vw);z-index:5;pointer-events:none;text-align:center;font-family:"Arial Black",Impact,sans-serif;font-weight:900;-webkit-text-stroke:5px #0a0812;paint-order:stroke fill}
 #clash .m{font-size:30px;color:var(--gold);animation:mash .16s infinite alternate}
@@ -497,13 +497,13 @@ const SND = {
 //  (every sound goes through SFX.master, so the Master Volume slider and mute apply)
 // =====================================================================
 const chime = (freqs, pk, dur, gap = 0.045) => SFX.bell(freqs, pk, dur, 0, gap);
-const embersFX = (x, y, n, lx = 0) => { for (let i = 0; i < n; i++) P({ type: 'flame', x: x + (R() - .5) * 16, y: y + (R() - .5) * 16, vx: (R() - .5) * 180 + lx * 140, vy: -60 - R() * 220, g: -90, size: 3 + R() * 4, col: R() < .5 ? '#ff3a1a' : '#ffb03a', life: 20 + R() * 16 | 0, add: true, drag: 0.95 }); };
-const featherFX = (x, y, n, col = '#ffd86a') => { for (let i = 0; i < n; i++) P({ type: 'feather', x: x + (R() - .5) * 20, y: y + (R() - .5) * 20, vx: (R() - .5) * 220, vy: -110 - R() * 130, g: 170, drag: 0.93, size: 7 + R() * 4, col, ang: R() * TAU, spin: (R() - .5) * 0.25, life: 34 + R() * 20 | 0 }); };
-const petalFX = (x, y, n) => { for (let i = 0; i < n; i++) P({ type: 'feather', x: x + (R() - .5) * 26, y: y + (R() - .5) * 26, vx: (R() - .5) * 160, vy: -60 - R() * 100, g: 90, drag: 0.95, size: 5 + R() * 3, col: R() < .5 ? '#b07aff' : '#e2c2ff', ang: R() * TAU, spin: (R() - .5) * 0.3, life: 32 + R() * 22 | 0 }); };
-const twinkleFX = (x, y, n, cols = ['#9fd0ff', '#eef4ff']) => { for (let i = 0; i < n; i++) { const a = R() * TAU, v = 90 + R() * 260; P({ type: 'twinkle', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, drag: 0.9, size: 5 + R() * 6, col: cols[i % cols.length], ang: R() * TAU, spin: 0.15, life: 22 + R() * 14 | 0 }); } };
+const embersFX = (x, y, n, lx = 0) => { n = Math.ceil(n * 0.4); for (let i = 0; i < n; i++) P({ type: 'flame', x: x + (R() - .5) * 16, y: y + (R() - .5) * 16, vx: (R() - .5) * 180 + lx * 140, vy: -60 - R() * 220, g: -90, size: 3 + R() * 4, col: R() < .5 ? '#ff3a1a' : '#ffb03a', life: 20 + R() * 16 | 0, add: true, drag: 0.95 }); };
+const featherFX = (x, y, n, col = '#ffd86a') => { n = Math.ceil(n * 0.45); for (let i = 0; i < n; i++) P({ type: 'feather', x: x + (R() - .5) * 20, y: y + (R() - .5) * 20, vx: (R() - .5) * 220, vy: -110 - R() * 130, g: 170, drag: 0.93, size: 7 + R() * 4, col, ang: R() * TAU, spin: (R() - .5) * 0.25, life: 34 + R() * 20 | 0 }); };
+const petalFX = (x, y, n) => { n = Math.ceil(n * 0.45); for (let i = 0; i < n; i++) P({ type: 'feather', x: x + (R() - .5) * 26, y: y + (R() - .5) * 26, vx: (R() - .5) * 160, vy: -60 - R() * 100, g: 90, drag: 0.95, size: 5 + R() * 3, col: R() < .5 ? '#b07aff' : '#e2c2ff', ang: R() * TAU, spin: (R() - .5) * 0.3, life: 32 + R() * 22 | 0 }); };
+const twinkleFX = (x, y, n, cols = ['#9fd0ff', '#eef4ff']) => { n = Math.ceil(n * 0.45); for (let i = 0; i < n; i++) { const a = R() * TAU, v = 90 + R() * 260; P({ type: 'twinkle', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, drag: 0.9, size: 5 + R() * 6, col: cols[i % cols.length], ang: R() * TAU, spin: 0.15, life: 22 + R() * 14 | 0 }); } };
 const shatterFX = (x, y, n) => {           // dark-red ground-shatter chunks + dust
-  for (let i = 0; i < n; i++) P({ type: 'shard', x: x + (R() - .5) * 60, y: y - 4, vx: (R() - .5) * 460, vy: -180 - R() * 380, g: 1700, size: 4 + R() * 6, col: R() < .5 ? '#5a0d14' : '#8a1a22', ang: R() * TAU, spin: (R() - .5) * 0.5, life: 28 + R() * 14 | 0 });
-  dustFX(x, y, 8, 1.4, 'rgba(110,30,36,1)');
+  for (let i = 0; i < n; i++) P({ type: 'shard', x: x + (R() - .5) * 60, y: y - 4, vx: (R() - .5) * 460, vy: -180 - R() * 380, g: 1700, size: 4 + R() * 6, col: R() < .5 ? '#7a2c06' : '#c24a0c', ang: R() * TAU, spin: (R() - .5) * 0.5, life: 28 + R() * 14 | 0 });
+  dustFX(x, y, 8, 1.4, 'rgba(140,70,30,1)');
 };
 const KIT = {
   REND: {        // heavy greatsword: low-mid iron cleave, sub-bass slam, crimson embers
@@ -640,29 +640,29 @@ const dirY = inp => (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
 //  FIGHTERS — roster data
 // =====================================================================
 const CHARS = {
-  REND: { name: 'REND', title: 'Crimson Greatsword', scale: 1.1, weight: 118, grav: 2750, fall: 780, airAccel: 1900, airMax: 320, airJump: -720,
-    col: { main: '#323748', dark: '#1b1d28', trim: '#8a90a8', skin: '#d8b49a', accent: '#c3122f', glow: '#ff3550', hair: '#121218', eye: '#ff4a5c' },
-    alt: { main: '#4a3a2a', dark: '#2a2018', trim: '#c9a75a', skin: '#d8b49a', accent: '#e0b22e', glow: '#ffd24a', hair: '#121218', eye: '#ffd24a' },
+  REND: { name: 'BRAMM', title: 'Cinder Vanguard', scale: 1.1, weight: 118, grav: 2750, fall: 780, airAccel: 1900, airMax: 320, airJump: -720,
+    col: { main: '#46507a', dark: '#232843', trim: '#dfe4f0', skin: '#dfe4f0', accent: '#ff6a13', glow: '#ff8a2b', hair: '#ff6a13', eye: '#ff8a2b' },
+    alt: { main: '#5a6b4a', dark: '#2a3424', trim: '#efe6cf', skin: '#efe6cf', accent: '#e8b11c', glow: '#ffd24a', hair: '#e8b11c', eye: '#ffd24a', steel2: '#c4b88f' },
     weapon: 'greatsword', set: 'W', reach: 1.3, dmg: 1.2, spd: 1.12, wlen: 114, torsoW: 1.25,
     stance: { lean: 4, crouch: .2, fa1: 20, fa2: 55, ba1: 30, ba2: 45, fl1: 26, fl2: -26, bl1: -24, bl2: -10, wpn: -15, rot: 0 } },
-  KNOCKT: { name: 'KNOCKT', title: 'Golden-Winged Archer', scale: 0.98, weight: 86, grav: 2450, fall: 640, airAccel: 2300, airMax: 380, airJump: -760,
-    col: { main: '#2f5e49', dark: '#1a3529', trim: '#d3a94e', skin: '#e2c2a4', accent: '#f2c14e', glow: '#ffd76a', hair: '#3a2a1a', eye: '#ffe48a' },
-    alt: { main: '#5a2f4e', dark: '#341a2c', trim: '#d3a94e', skin: '#e2c2a4', accent: '#ff9ad5', glow: '#ffc4ec', hair: '#3a2a1a', eye: '#ffd0f0' },
+  KNOCKT: { name: 'SORREL', title: 'Sunwing Archer', scale: 0.98, weight: 86, grav: 2450, fall: 640, airAccel: 2300, airMax: 380, airJump: -760,
+    col: { main: '#d14a78', dark: '#5f1638', trim: '#fff0e2', skin: '#f0bd92', accent: '#ffbe0b', glow: '#ffdb5c', hair: '#ffbe0b', eye: '#3a0f22' },
+    alt: { main: '#2a7f9e', dark: '#103a4c', trim: '#fff0e2', skin: '#f0bd92', accent: '#ff9a4a', glow: '#ffc48a', hair: '#ff9a4a', eye: '#10222a' },
     weapon: 'bow', set: 'W', reach: 1.0, dmg: 0.95, spd: 0.95, wlen: 40, torsoW: 0.95,
     stance: { lean: 3, crouch: .08, fa1: 25, fa2: 60, ba1: -25, ba2: 35, fl1: 16, fl2: -18, bl1: -12, bl2: -12, wpn: 95, rot: 0 } },
-  EUREKA: { name: 'EUREKA', title: 'Seer of the Cyan Eye', scale: 0.96, weight: 94, grav: 2600, fall: 700, airAccel: 2200, airMax: 370, airJump: -760,
-    col: { main: '#e9eef5', dark: '#a2b2c8', trim: '#22c7d8', skin: '#f0d2bd', accent: '#1fd6e6', glow: '#6ff6ff', hair: '#e85d8a', eye: '#2ee8ff' },
-    alt: { main: '#2b2f45', dark: '#181a28', trim: '#b98bff', skin: '#f0d2bd', accent: '#b98bff', glow: '#d6b8ff', hair: '#f2f2f2', eye: '#c9a6ff' },
+  EUREKA: { name: 'LUMEN', title: 'Comet Dancer', scale: 0.96, weight: 94, grav: 2600, fall: 700, airAccel: 2200, airMax: 370, airJump: -760,
+    col: { main: '#fbf3e4', dark: '#23406b', trim: '#12b5c9', skin: '#d99a72', accent: '#12b5c9', glow: '#4fe6f5', hair: '#2b3a78', eye: '#1c2348' },
+    alt: { main: '#3a3560', dark: '#1c1838', trim: '#b98bff', skin: '#d99a72', accent: '#b98bff', glow: '#d6b8ff', hair: '#f4eee2', eye: '#1c1838' },
     weapon: null, set: 'M', reach: 1.0, dmg: 1.0, spd: 0.92, wlen: 0, torsoW: 0.9,
     stance: { lean: 6, crouch: .12, fa1: 55, fa2: 100, ba1: 35, ba2: 105, fl1: 20, fl2: -22, bl1: -16, bl2: -12, wpn: 0, rot: 0 } },
-  NINJA: { name: 'NINJA', title: 'Violet Moon Shadow', scale: 0.97, weight: 90, grav: 2900, fall: 860, airAccel: 2400, airMax: 390, airJump: -780,
-    col: { main: '#24213a', dark: '#100f1a', trim: '#6c4aa6', skin: '#c9a58d', accent: '#d61f45', glow: '#b45cff', hair: '#0e0d16', eye: '#ff3366', scarf: '#8a3cff' },
-    alt: { main: '#d9dbe6', dark: '#9a9db0', trim: '#4a6cff', skin: '#c9a58d', accent: '#2a5bff', glow: '#7fb0ff', hair: '#0e0d16', eye: '#2a5bff', scarf: '#5b7bff' },
+  NINJA: { name: 'VESPER', title: 'Dusk Duelist', scale: 0.97, weight: 90, grav: 2900, fall: 860, airAccel: 2400, airMax: 390, airJump: -780,
+    col: { main: '#6a3fb5', dark: '#2a1650', trim: '#d9c4ff', skin: '#6a3fb5', accent: '#c06bff', glow: '#b84dff', hair: '#2a1650', eye: '#ffffff', scarf: '#c06bff' },
+    alt: { main: '#c9cfe2', dark: '#3a4370', trim: '#5b7bff', skin: '#c9cfe2', accent: '#5b7bff', glow: '#7fb0ff', hair: '#3a4370', eye: '#ffffff', scarf: '#5b7bff', hat: '#39427a', hat2: '#2a3160' },
     weapon: 'katana', set: 'W', reach: 0.85, dmg: 0.88, spd: 0.8, wlen: 62, torsoW: 0.92,
     stance: { lean: 22, crouch: .38, fa1: 55, fa2: 55, ba1: -40, ba2: 70, fl1: 30, fl2: -30, bl1: -20, bl2: -15, wpn: -25, rot: 0 } },
-  SARISSAE: { name: 'SARISSAE', title: 'Sapphire Spear Fighter', scale: 1.02, weight: 100, grav: 2650, fall: 740, airAccel: 2050, airMax: 350, airJump: -740,
-    col: { main: '#2f58a8', dark: '#1b3266', trim: '#e6ebf5', skin: '#e2bc98', accent: '#7fc8ff', glow: '#bfe4ff', hair: '#2a1c14', eye: '#1a1a24' },
-    alt: { main: '#8a2f3c', dark: '#4e1a22', trim: '#f0d9a8', skin: '#e2bc98', accent: '#ff9a6a', glow: '#ffc2a8', hair: '#a8542a', eye: '#1a1a24' },
+  SARISSAE: { name: 'MARISOL', title: 'Tidelance', scale: 1.02, weight: 100, grav: 2650, fall: 740, airAccel: 2050, airMax: 350, airJump: -740,
+    col: { main: '#2f6fe0', dark: '#132f70', trim: '#f6f8ff', skin: '#b97a52', accent: '#ff6b5e', glow: '#6fb4ff', hair: '#ff6b5e', eye: '#14204a' },
+    alt: { main: '#b0344a', dark: '#4e1220', trim: '#fff0da', skin: '#b97a52', accent: '#35c2a5', glow: '#ffa08a', hair: '#35c2a5', eye: '#3a0f1a' },
     weapon: 'spear', set: 'W', reach: 1.5, dmg: 1.0, spd: 1.04, wlen: 130, torsoW: 1.0,
     stance: { lean: 5, crouch: .14, fa1: 40, fa2: 55, ba1: -15, ba2: 50, fl1: 22, fl2: -22, bl1: -18, bl2: -12, wpn: 25, rot: 0 } },
 };
@@ -1378,12 +1378,13 @@ function P(o) { if (o.type === 'ring' || o.type === 'ellipse') return noCircle(o
   if (p.max === undefined) p.max = p.life; parts.push(p); if (parts.length > 1200) parts.splice(0, parts.length - 1200); return p; }
 function ringFX(x, y, r0, r1, col, w, life, add = true) { P({ type: 'ring', x, y, r0, r1, col, w, life, add }); }
 function sparkFX(x, y, n, col, spd, len, dx = 0, dy = 0, spread = TAU) {
+  n = Math.min(10, Math.ceil(n * 0.45)); len *= 1.5;
   for (let i = 0; i < n; i++) {
     const a = (dx || dy) ? Math.atan2(dy, dx) + (R() - .5) * spread : R() * TAU; const v = spd * (0.45 + R() * 0.8);
     P({ type: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: len * (0.6 + R() * 0.6), col, life: 10 + R() * 9 | 0, drag: 0.86, add: true });
   }
 }
-function dustFX(x, y, n, spread = 1, col = 'rgba(226,214,240,1)', dir = 0) { for (let i = 0; i < n; i++) P({ type: 'dust', x: x + (R() - .5) * 16 * spread, y: y - 3, vx: (R() - .5) * 170 * spread - dir * R() * 180, vy: -R() * 70 - 12, size: 5 + R() * 7, col, life: 20 + R() * 14 | 0, drag: 0.9 }); }
+function dustFX(x, y, n, spread = 1, col = 'rgba(226,214,240,1)', dir = 0) { n = Math.ceil(n * 0.6); for (let i = 0; i < n; i++) P({ type: 'dust', x: x + (R() - .5) * 16 * spread, y: y - 3, vx: (R() - .5) * 170 * spread - dir * R() * 180, vy: -R() * 70 - 12, size: 5 + R() * 7, col, life: 20 + R() * 14 | 0, drag: 0.9 }); }
 function smokeFX(x, y, n, col, spd = 120, size = 10) { for (let i = 0; i < n; i++) { const a = R() * TAU, v = spd * (0.3 + R()); P({ type: 'smoke', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, size: size * (0.6 + R() * 0.8), col, life: 22 + R() * 16 | 0, drag: 0.9 }); } }
 function textFX(x, y, txt, col) { P({ type: 'text', x, y, txt, col, life: 46 }); }
 
@@ -1746,7 +1747,7 @@ function jStrikeFrame(f, m) {
   }
   if (m.thrust && !m.spline && F === m.jA0) {                        // REND: sharp horizontal thrust wedge around the tip-first lunge
     const h = f.J.fHand, ang = f.facing > 0 ? 0 : Math.PI;
-    P({ type: 'cone', x: h[0], y: h[1], ang, len: 175 * s, w: 30 * s, col: '#c8102e', life: 10, add: false });
+    P({ type: 'cone', x: h[0], y: h[1], ang, len: 175 * s, w: 30 * s, col: '#e2560c', life: 10, add: false });
     P({ type: 'cone', x: h[0] + f.facing * 10 * s, y: h[1], ang, len: 150 * s, w: 12 * s, col: '#f4f6fb', life: 8, add: true });
   }
   if (m.speed && F >= m.jS && F <= m.jA1) {               // Ninja: violet speedlines streaming off the sprint-lunge
@@ -2256,7 +2257,7 @@ const K = (fr, o) => [fr, o];
 const xF = (f, d) => f.x + f.facing * d * f.ch.scale;
 const yU = (f, d) => f.y - d * f.ch.scale;
 function crescentFX(x, y, ang, len, bulge, thick, c1, c2, life = 14) { P({ type: 'crescent', x, y, ang, len, bulge, thick, c1, c2, life }); }
-function shardsFX(x, y, n, col) { for (let i = 0; i < n; i++) { const a = -Math.PI * R(), v = 200 + R() * 420; P({ type: 'shard', x: x + (R() - .5) * 40, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 1600, size: 2 + R() * 4, col, life: 28 + R() * 14 | 0, spin: (R() - .5) * 0.6 }); } }
+function shardsFX(x, y, n, col) { n = Math.ceil(n * 0.6); for (let i = 0; i < n; i++) { const a = -Math.PI * R(), v = 200 + R() * 420; P({ type: 'shard', x: x + (R() - .5) * 40, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 1600, size: 2 + R() * 4, col, life: 28 + R() * 14 | 0, spin: (R() - .5) * 0.6 }); } }
 function crackFX(x, y, col) { for (const d of [-1, 1]) for (let k = 0; k < 3; k++) { const pts = [[x, y]]; let px = x, py = y; for (let i = 0; i < 5; i++) { px += d * (10 + R() * 18); py += (R() - .5) * 8 + (k - 1) * 2; pts.push([px, py]); } P({ type: 'crack', x, y, pts, col, life: 30 }); } }
 function markAlong(f, x1, y1, x2, y2, r) {
   const out = [], L = Math.hypot(x2 - x1, y2 - y1), n = Math.max(1, Math.ceil(L / r));
@@ -2282,7 +2283,7 @@ const SIGS = {
           if (fr === 16) {
             const s = f.ch.scale;
             spawnProj({ type: 'cleave', owner: f, x: xF(f, 70), y: yU(f, 40), vx: f.facing * 1150, r: 34 * s, life: 16, dmg: 4, ang: 22, bkb: 380, kbg: 6.5, dir: f.facing });   // blade 17 + wave 4 = 21%
-            crescentFX(xF(f, 50), yU(f, 40), f.facing > 0 ? 0 : Math.PI, 150 * s, 56 * s, 34 * s, '#ff2a45', 'rgba(255,60,80,0)', 16);
+            crescentFX(xF(f, 50), yU(f, 40), f.facing > 0 ? 0 : Math.PI, 150 * s, 56 * s, 34 * s, '#ff6a13', 'rgba(255,120,30,0)', 16);
             P({ type: 'ellipse', x: f.x, y: yU(f, 38), r0: 30, r1: 150 * s, sq: 0.22, col: f.col.glow, w: 6, life: 14, add: true });
             game.shake = Math.max(game.shake, 6);
           }
@@ -2295,7 +2296,7 @@ const SIGS = {
           K(14, { crouch: .3, lean: 4, twist: -0.2, fa1: -205, fa2: 0 }), K(17, { crouch: 0, lean: -12, twist: 0.6, fa1: -292, fa2: 0, fl1: 18, bl1: -30 }), K(21, { crouch: 0, lean: -16, twist: 0.9, fa1: -372, fa2: 0, fl1: 18, bl1: -30 }), K(50, { fa1: -335 })],
         hb: [HB(f, 13, 15, -34, -92, 34, 6, 95, 300, 2, 0), HB(f, 15, 19, 8, -120, 42, 17, 88, 440, 9.4, 1, SM), HB(f, 18, 21, 54, -94, 34, 17, 84, 440, 9.4, 1, SM)],
         onFrame(f, fr) {
-          if (fr === 16) { const s = f.ch.scale; crescentFX(f.x, yU(f, 100), -Math.PI / 2, 170 * s, 60 * s, 36 * s, '#ff2a45', 'rgba(255,40,80,0)', 16); sparkFX(f.x, yU(f, 120), 10, f.col.glow, 600, 18, 0, -1, 1.2); game.shake = Math.max(game.shake, 5); }
+          if (fr === 16) { const s = f.ch.scale; crescentFX(f.x, yU(f, 100), -Math.PI / 2, 170 * s, 60 * s, 36 * s, '#ff6a13', 'rgba(255,40,80,0)', 16); sparkFX(f.x, yU(f, 120), 10, f.col.glow, 600, 18, 0, -1, 1.2); game.shake = Math.max(game.shake, 5); }
         } });
     },
     down(f) { // Whirlwind Sweep — drops low and spins 360° with the blade extended
@@ -2579,9 +2580,8 @@ function willKill(v, mul) {
 // AFQM impact frame: the whole screen flips to its negative for 2 frames, then a 1-frame white flash
 function impactFrame(n = 2) { if (window.__scHold) return; game.impactUntil = Math.max(game.impactUntil || 0, performance.now() + n * 16.7); }
 function inkImpact(att, v, px, py, ang) {
-  for (const x of [att, v]) if (x) x.inkPulse = 2;
   P({ type: 'slashcut', x: px, y: py, ang: ang - 0.55, len: 320, life: 10 });
-  for (let i = 0; i < 14; i++) { const a = i / 14 * TAU + (R() - .5) * 0.25; P({ type: 'inkline', x: px, y: py, ang: a, r0: 16 + R() * 10, r1: 62 + R() * 46, w: 3 + R() * 4, life: 9 }); }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + ang; P({ type: 'line', x: px + Math.cos(a) * 26, y: py + Math.sin(a) * 26, x2: px + Math.cos(a) * 92, y2: py + Math.sin(a) * 92, col: '#ffffff', w: 6, life: 8, add: false }); }
   ringFX(px, py, 4, 40, '#ffffff', 3, 7);
 }
 // Tier 2 — Fire Force "Crimson Moon": freeze the screen, black silhouettes against an eclipsed crimson moon
@@ -2670,7 +2670,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
     killKB(v); v.vx = att.vx; v.vy = 0; v.carry = { by: att, ox: clamp(Math.abs(v.x - att.x), 46, 64), oy: 0, t: 14, face: att.facing }; v.hitstun = Math.max(v.hitstun, 14); }
   if (hb.carry && att) { killKB(v); v.vx = att.vx; v.vy = att.vy; v.grounded = false; v.plat = null; v.carry = { by: att, ox: hb.carry[0] * att.ch.scale, oy: hb.carry[1] * att.ch.scale, t: 12, face: att.facing }; v.hitstun = Math.max(v.hitstun, 14); }
   v.hitFlash = 6; v.lastHitBy = att;   // short white flash (fades during the hit-stop) so the reaction pose reads
-  if (counter) { impactFrame(2); v.hitstun += 16; v.heavyCD = Math.max(v.heavyCD || 0, 40); textFX(v.x, v.y - v.h - 50, 'COUNTER!', '#ffe14d'); P({ type: 'star4', x: px, y: py, size: 54, col: '#ffe14d', life: 8, ang: 0 }); game.shake = Math.max(game.shake, 7); }
+  if (counter) { v.hitstun += 16; v.heavyCD = Math.max(v.heavyCD || 0, 40); textFX(v.x, v.y - v.h - 50, 'COUNTER!', '#ffe14d'); P({ type: 'star4', x: px, y: py, size: 54, col: '#ffe14d', life: 8, ang: 0 }); game.shake = Math.max(game.shake, 7); }
   v.flinch = { str: clamp(0.5 + kb / 650, 0.55, 1.25), alt: v.combo > 0 && v.flinch ? -v.flinch.alt : 1, high: py < v.y - v.h * 0.62 };   // reaction strength + alternating side
   if (att) {
     att.hitClock = game.frame;
@@ -2694,12 +2694,9 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   const lethal = game.mode === 'fight' && !v.preview && !game.moon && (willKill(v, 1) || willKill(v, 1.1));   // lethal, or within 10% of it
   const col = att ? att.col.glow : '#fff';
   // hit: NO circle marker — a 2-frame sharp 4-point star, star shards flung along the knockback, ink speedlines fanned along it
-  { const sc = (att && SLASH_COL[att.key]) || '#ffffff', sz = (strong ? 46 : 26) + dmg * 1.6, a0 = Math.atan2(ly, lx);
-    P({ type: 'star4', x: px, y: py, size: sz, col: sc, life: 2, ang: a0 + Math.PI / 4 }); P({ type: 'star4', x: px, y: py, size: sz * 0.62, col: '#ffffff', life: 2, ang: a0 });
-    for (let i = 0; i < (strong ? 5 : 3); i++) { const a = a0 + (R() - .5) * 0.5, sp = 520 + R() * 420; P({ type: 'star4', x: px, y: py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, drag: 0.86, size: 7 + R() * 7, col: i % 2 ? '#ffffff' : sc, life: 6, ang: a }); }
-    for (let i = 0; i < 8; i++) { const a = a0 + (i - 3.5) * 0.16 + (R() - .5) * 0.08, r0 = 18 + R() * 10, r1 = r0 + 46 + R() * 60; P({ type: 'line', x: px + Math.cos(a) * r0, y: py + Math.sin(a) * r0, x2: px + Math.cos(a) * r1, y2: py + Math.sin(a) * r1, col: '#05040a', w: 2.2, life: 5, add: false }); } }
-  sparkFX(px, py, 6 + (dmg | 0), col, 380 + dmg * 30, 10 + dmg, lx, ly, 1.6);
-  sparkFX(px, py, 4, '#ffffff', 300, 12, lx, ly, 1.0);
+  { const sc = (att && SLASH_COL[att.key]) || '#ffffff', sz = (strong ? 58 : 32) + dmg * 1.6, a0 = Math.atan2(ly, lx);
+    P({ type: 'star4', x: px, y: py, size: sz, col: sc, life: 5, ang: a0 + Math.PI / 4 }); P({ type: 'star4', x: px, y: py, size: sz * 0.6, col: '#ffffff', life: 4, ang: a0 + Math.PI / 4 });
+    for (let i = 0; i < (strong ? 5 : 3); i++) { const n = strong ? 5 : 3, a = a0 + (i - (n - 1) / 2) * 0.34, r0 = 24, r1 = r0 + (strong ? 96 : 52) * (1 - Math.abs(i - (n - 1) / 2) * 0.22); P({ type: 'line', x: px + Math.cos(a) * r0, y: py + Math.sin(a) * r0, x2: px + Math.cos(a) * r1, y2: py + Math.sin(a) * r1, col: i % 2 ? '#ffffff' : sc, w: strong ? 7 : 5, life: 7, add: false }); } }
   charHit(att, dmg, px, py, lx, ly, !lethal && !strong);                // signature impact sound + particles per fighter
   if (att && att.key === 'REND' && (strong || (!isProj && att.move && (att.move.key === 'dair' || att.move.key === 'fair')))) shatterFX(px, v.grounded ? v.y : py + 20, 8);
   if (lethal) { crimsonMoon(isProj ? null : att, v, px, py, ang); return; }
@@ -2714,14 +2711,13 @@ function applyHit(att, v, hb, px, py, face, isProj) {
     const st = att.comboType ? att.comboStep : 0, fin = att.comboType && att.maxSteps > 1 && st >= att.maxSteps - 1;
     freeze([v, att], fin ? 0.14 : J_HITSTOP + st * 0.025); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1; v.hsMax = v.hsF; v.hsDir = [lx, ly];
     camKick(lx, ly, fin ? 16 : 5 + st * 3);
-    if (fin) { game.punch = 0.09; game.pX = px; game.pY = py; inkImpact(att, v, px, py, ang); impactFrame(2); SFX.subWarm(110, 34, 0.55, 0.28); }
+    if (fin) { game.punch = 0.09; game.pX = px; game.pY = py; P({ type: 'slashcut', x: px, y: py, ang: ang - 0.55, len: 260, life: 9 }); SFX.subWarm(110, 34, 0.55, 0.28); }
     if (att.comboType && att.maxSteps > 1) {          // sequence readout: 1 → 2 → 3 HIT!
       const n = att.cHits || st + 1, old = v.hitTxt;
       if (old && old.tag === v.hitTag) old.life = 0;      // one counter that ticks up, not a pile of labels
       const tp = P({ type: 'text', x: v.x, y: v.y - v.h - 30, txt: n + (fin ? ' HIT!' : ' HIT'), col: fin ? att.col.glow : '#ffffff', life: fin ? 50 : 30 });
       v.hitTag = (v.hitTag || 0) + 1; tp.tag = v.hitTag; v.hitTxt = tp; SFX.punch(0.25 + st * 0.2);
     }
-    sparkFX(px, py, 5, '#ffffff', 520, 14, lx, ly, 0.9); P({ type: 'twinkle', x: px, y: py, size: 16 + dmg, col: '#ffffff', life: 6, ang: R() * TAU });
   }
   else { freeze([v, isProj ? null : att], clamp(0.018 + dmg * 0.0028, 0.02, 0.055) * heavyBlade); game.shake = Math.max(game.shake, 2 + dmg * 0.35 * heavyBlade); v.lightHS = 0; }
 }
@@ -2990,7 +2986,7 @@ function hitInfo(att, v, hb, isProj) {
 }
 function comboHit(att, v, hb, dmg, px, py, isProj, I) {
   if (I.punish) { textFX(v.x, v.y - v.h - 54, 'PUNISH!', '#ff9a4a'); P({ type: 'star4', x: px, y: py, size: 48, col: '#ff9a4a', life: 7, ang: 0.4 }); }
-  if (I.crit) { textFX(v.x, v.y - v.h - 74, 'CRITICAL!', '#d9a8ff'); impactFrame(2); inkImpact(att, v, px, py, 0); }
+  if (I.crit) { textFX(v.x, v.y - v.h - 74, 'CRITICAL!', '#d9a8ff'); inkImpact(att, v, px, py, 0); }
   if (!att) return;
   if (!hb.ult) addMeter(att, (dmg * 1.6 + 2) * (I.rep ? 0.4 : 1) * (v.driven ? 0 : 1)); addMeter(v, dmg * 0.8);
   if (I.n === 0 || v.comboBy !== att.slot || att.cHits === 0) { att.cHits = 1; att.cDmg = dmg; att.cVar = 1; } else { att.cHits++; att.cDmg += dmg; if (!I.rep) att.cVar++; }
@@ -3202,8 +3198,8 @@ function updateClash(f) {
 //  They ignore shields and armour, but a dodge timed to the approach beats every one of them.
 // =====================================================================
 const ULT_INFO = {
-  REND: ['CRIMSON ECLIPSE', 'Greatsword · Final Judgement'], KNOCKT: ['HEAVENFALL VOLLEY', 'Golden Wings · Last Arrow'], EUREKA: ['ASTRAL SINGULARITY', 'Cyan Eye · Collapse'],
-  NINJA: ['THOUSAND MOON CUTS', 'Violet Shadow · Silent Draw'], SARISSAE: ['SAPPHIRE DRAGONFALL', 'Gungnir · Heaven to Earth']
+  REND: ['CINDER ECLIPSE', 'Greatsword · Last Ember'], KNOCKT: ['HEAVENFALL VOLLEY', 'Golden Wings · Last Arrow'], EUREKA: ['ASTRAL SINGULARITY', 'Little Planet · Collapse'],
+  NINJA: ['THOUSAND MOON CUTS', 'Violet Shadow · Silent Draw'], SARISSAE: ['SAPPHIRE TIDEFALL', 'Tidelance · Sky to Sea']
 };
 const C0 = 40;
 function ultimate(f) {
@@ -3266,11 +3262,11 @@ const ULTS = {
       cine(f, t, u) {
         const e = u.vs[0]; if (!e) return; const v = e.v, s = f.ch.scale, side = u.gr ? clamp(e.x - f.facing * 58 * s, STAGE.left, STAGE.right) : e.x - f.facing * 58 * s;
         if (t < 40) f.x = lerp(f.x, side, 0.3);
-        const i = hit.indexOf(t); if (i >= 0) { for (const q of u.vs) ultTick(f, q, 2.6, i % 2 ? -2.4 : -0.7); SND.rendCleave(1); SND.rendSlam(0.4); crescentFX(v.x, v.y - v.h * .5, i % 2 ? 2.5 : 0.5, 230 * s, 60 * s, 34 * s, '#ff173d', 'rgba(255,40,60,0)', 12); }
+        const i = hit.indexOf(t); if (i >= 0) { for (const q of u.vs) ultTick(f, q, 2.6, i % 2 ? -2.4 : -0.7); SND.rendCleave(1); SND.rendSlam(0.4); crescentFX(v.x, v.y - v.h * .5, i % 2 ? 2.5 : 0.5, 230 * s, 60 * s, 34 * s, '#ff6a13', 'rgba(255,120,30,0)', 12); }
         if (t === 40) { for (const q of u.vs) q.y -= 6; SFX.windup(); }
         if (t >= 40 && t < 58) { f.grounded = false; f.plat = null; f.y = u.y - 190 * Math.sin(Math.min(1, (t - 40) / 14) * Math.PI / 2); if (t % 2) { embersFX(f.x, f.y - f.h * 1.1, 3); pushGhost(f, f.col.glow, 8, 0.4); } }
         if (t >= 58 && t < 62) f.y = lerp(u.y - 190, u.y, (t - 57) / 5);
-        if (t === 62) { f.y = u.y; f.grounded = u.gr; f.plat = u.plat; pillarFX(v.x, u.by, '#ff173d', 90); impactFrame(3); SFX.boom(); SFX.shatter(); game.punch = 0.2; game.pX = v.x; game.pY = v.y; }
+        if (t === 62) { f.y = u.y; f.grounded = u.gr; f.plat = u.plat; pillarFX(v.x, u.by, '#ff6a13', 90); impactFrame(3); SFX.boom(); SFX.shatter(); game.punch = 0.2; game.pX = v.x; game.pY = v.y; }
       } });
   },
   // he takes the sky, pins the ground under a rain of light, then looses one last arrow
@@ -3501,6 +3497,7 @@ function updateFighter(f) {
 
 // ink embers shed off the swept arc: one a frame over the first 5 frames of each hit window (4–6 per swing), crimson / signature and white
 function slashEmbers(f, m) {
+  if (f.moveF & 3) return;                                   // one ember every fourth frame, not a cloud
   if (!f.J || f.vanish > 0 || !m.hb) return;
   let on = false; for (const h of m.hb) if (f.moveF >= h.f0 && f.moveF < h.f0 + 5 && f.moveF <= h.f1 + 1) { on = true; break; }
   if (!on) return;
@@ -4154,7 +4151,7 @@ function drawTipRibbon(f, a) {
 // cutting edge outside, signature colour inside, a thin black ink line on the inner edge, plus thin black ink speed-streaks.
 // After the strike it holds at full strength for SPLINE_LINGER frames while the tail retracts crisply forward to the tip —
 // it never fades or smudges.
-const SPLINE_N = 24, SPLINE_LINGER = 12;
+const SPLINE_N = 24, SPLINE_LINGER = 9;
 const crP = (a, b, c, d, t) => { const t2 = t * t, t3 = t2 * t; return 0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3); };
 function splineAt(pts, key, cum, L, u) {          // Catmull-Rom through pts[*][key], evaluated at arc-length fraction u
   const n = pts.length, d = clamp(u, 0, 1) * L; let i = 0; while (i < n - 2 && cum[i + 1] < d) i++;
@@ -4179,18 +4176,15 @@ function drawSplineSlash(st, age) {
     if (nx * hx + ny * hy < 0) { nx = -nx; ny = -ny; }                  // the normal points in toward the hilt / body
     const radial = Math.abs(tg[0] * hy - tg[1] * hx) / hl;           // 1 = sweeping swing, 0 = tip-first thrust
     const kk = clamp((radial - 0.2) / 0.35, 0, 1);
-    const Wmax = lerp(22 * s, clamp(hl * 0.5, 16 * s, 46 * s), kk) * (st.light ? 1.35 : 1), w = Wmax * Math.pow(Math.sin(Math.PI * t), 0.7);   // lights: bold Brawlhalla-size crescents
+    const Wmax = lerp(22 * s, clamp(hl * 0.5, 16 * s, 46 * s), kk) * (st.light ? 1.12 : 1), w = Wmax * Math.pow(Math.sin(Math.PI * Math.pow(t, 1.5)), 0.8);   // needle tail, full body near the leading tip
     const off = 0.5 * (1 - kk);                                          // thrusts: band centred on the tip path; swings: hangs inward
     const r = _rows[q], ox = P[0] - nx * w * off, oy = P[1] - ny * w * off, ink = Math.min(w * 0.12, 1.6 * s);
-    r.o[0] = ox; r.o[1] = oy; r.m[0] = ox + nx * w * 0.24; r.m[1] = oy + ny * w * 0.24;
+    r.o[0] = ox; r.o[1] = oy; r.m[0] = ox + nx * w * 0.42; r.m[1] = oy + ny * w * 0.42;
     r.i[0] = ox + nx * w; r.i[1] = oy + ny * w; r.i2[0] = r.i[0] + nx * ink; r.i2[1] = r.i[1] + ny * ink;
   }
   PL.slash.add(_rows, st.col);
-  // razor-thin black ink speed-streaks riding inside the crescent
-  for (let q = 5; q < SPLINE_N - 6; q += 4) { const a = _rows[q], b = _rows[q + 3], f0 = 0.55, f1 = 0.82;
-    for (const f of [f0, f1]) dStreak(lerp(a.o[0], a.i[0], f), lerp(a.o[1], a.i[1], f), lerp(b.o[0], b.i[0], f), lerp(b.o[1], b.i[1], f), 1.3 * s, '#05040a', 1, false, -0.011); }
 }
-function pushGhost(f, col, life, a = 0.45) { if (!f.J) return; f.ghosts.push({ J: f.J, col, life, max: life, a, face: f.facing }); if (f.ghosts.length > 6) f.ghosts.shift(); }
+function pushGhost(f, col, life, a = 0.45) { if (!f.J) return; f.ghosts.push({ J: f.J, col, life, max: life, a, face: f.facing }); if (f.ghosts.length > 4) f.ghosts.shift(); }
 
 function postUpdate(f) {
   if (f.state === 'DEAD') { f.ghosts.forEach(g => g.life--); f.ghosts = f.ghosts.filter(g => g.life > 0); return; }
@@ -4466,7 +4460,7 @@ class IPool {
     geo.setAttribute('iColor', new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3));
     geo.setAttribute('iAlpha', new THREE.InstancedBufferAttribute(new Float32Array(max), 1));
     const mat = new THREE.ShaderMaterial({
-      uniforms: { map: { value: tex } }, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide,
+      uniforms: { map: { value: tex } }, transparent: true, depthWrite: false, depthTest: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide,
       vertexShader: 'attribute vec3 iColor; attribute float iAlpha; varying vec3 vC; varying float vA; varying vec2 vUv; void main(){ vUv = uv; vC = iColor; vA = iAlpha; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
       fragmentShader: 'uniform sampler2D map; varying vec3 vC; varying float vA; varying vec2 vUv; void main(){ vec4 t = texture2D(map, vUv); float e = smoothstep(0.4, 0.6, t.a); if (vA < 0.16 || e < 0.01) discard; gl_FragColor = vec4(vC * t.rgb, e * min(1.0, vA * 1.7)); }'   // hard edges: no semi-transparent mush, shapes pop out
     });
@@ -4492,7 +4486,7 @@ class SweepPool {
     const g = this.geo = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('aC', new THREE.BufferAttribute(this.col, 3)); g.setAttribute('aA', new THREE.BufferAttribute(this.al, 1));
     const idx = []; for (let k = 0; k < max; k++) for (let i = 0; i < seg - 1; i++) { const a = (k * seg + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: 'attribute vec3 aC; attribute float aA; varying vec3 vC; varying float vA; void main(){ vC = aC; vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'varying vec3 vC; varying float vA; void main(){ if (vA < 0.3) discard; gl_FragColor = vec4(vC, 1.0); }' });   // hard-edged: cut, never smudged
     mat.blending = THREE.NormalBlending;
@@ -4532,7 +4526,7 @@ class RibbonPool {
     const g = this.geo = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('aC', new THREE.BufferAttribute(this.col, 3)); g.setAttribute('aA', new THREE.BufferAttribute(this.al, 1));
     const idx = []; for (let k = 0; k < max; k++) for (let i = 0; i < seg - 1; i++) { const a = (k * seg + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx);
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
       vertexShader: 'attribute vec3 aC; attribute float aA; varying vec3 vC; varying float vA; void main(){ vC = aC; vA = aA; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'varying vec3 vC; varying float vA; void main(){ gl_FragColor = vec4(vC * vA, vA); }' });
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 12.5; scene.add(this.mesh);
@@ -4564,7 +4558,7 @@ class RibbonPool {
 // Razor-sharp manga slash crescents (every fighter): three HARD bands across the width, no gradients and no transparency —
 // a pure white (#ffffff) outer cutting edge, a saturated signature-colour inner crescent and a razor-thin black ink line on
 // the inside edge. Drawn just behind the fighter quad so the sweep wraps around the body. One pooled geometry, one draw call.
-const SLASH_COL = { REND: '#ff173d', EUREKA: '#00f0ff', NINJA: '#b84dff', KNOCKT: '#ffbe0b', SARISSAE: '#2979ff' };
+const SLASH_COL = { REND: '#ff6a13', EUREKA: '#12c8dc', NINJA: '#b84dff', KNOCKT: '#ffb400', SARISSAE: '#2979ff' };
 class SlashPool {
   constructor(max = 16, seg = 24) {
     this.max = max; this.seg = seg; this.n = 0; const V = 6;                // per row: white o, white m | colour m, colour i | ink i, ink i2
@@ -4572,7 +4566,7 @@ class SlashPool {
     const g = this.geo = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); g.setAttribute('aC', new THREE.BufferAttribute(this.col, 3));
     const idx = []; for (let k = 0; k < max; k++) for (let i = 0; i < seg - 1; i++) for (const c of [0, 2, 4]) { const a = (k * seg + i) * V + c, b = a + V; idx.push(a, a + 1, b, a + 1, b + 1, b); } g.setIndex(idx);
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
       vertexShader: 'attribute vec3 aC; varying vec3 vC; void main(){ vC = aC; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
       fragmentShader: 'varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.0); }' });
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 7.95; scene.add(this.mesh);
@@ -4584,7 +4578,7 @@ class SlashPool {
     if (this.n >= this.max || rows.length < 2) return;
     const S = this.seg, V = 6, c = rgbOf(col); let v = this.n * S * V;
     for (let q = 0; q < S; q++) {
-      const r = rows[Math.min(rows.length - 1, q)], pts = [r.o, r.m, r.m, r.i, r.i, r.i2], cs = [this.cW, this.cW, c, c, this.cK, this.cK];
+      const r = rows[Math.min(rows.length - 1, q)], pts = [r.o, r.m, r.m, r.i, r.i, r.i2], cs = [this.cW, this.cW, c, c, c, c];
       for (let k = 0; k < V; k++, v++) { const j = v * 3; this.pos[j] = pts[k][0] * U; this.pos[j + 1] = -pts[k][1] * U; this.pos[j + 2] = z; this.col[j] = cs[k][0]; this.col[j + 1] = cs[k][1]; this.col[j + 2] = cs[k][2]; }
     }
     this.n++;
@@ -4618,11 +4612,11 @@ function gcache(k, fn) { return GEO[k] || (GEO[k] = fn()); }
 function featherGeo() { const s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.5, 0.14, 1, 0.02); s.quadraticCurveTo(0.55, -0.06, 0, 0); return new THREE.ShapeGeometry(s, 8); }
 const SPH = new THREE.SphereGeometry(1, 18, 12), SPH_LO = new THREE.SphereGeometry(1, 10, 8), BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(1, 1, 1, 12), CONE = new THREE.ConeGeometry(1, 1, 14);
 const LOOK = {
-  REND: { upper: 'main', fore: 'trim', thigh: 'main', shin: 'main', boot: 'dark', hand: 'trim', neck: 'dark', build: { pf: 7.2, pb: 7.6, wf: 6.4, wb: 6.6, cf: 9.2, cb: 8.2, sf: 6.6, sb: 7.2 }, pauldron: true, kneePlate: true },
-  KNOCKT: { upper: 'main', fore: 'main', thigh: 'dark', shin: 'dark', boot: 'hair', hand: 'skin', neck: 'skin', build: { pf: 5.8, pb: 6.4, wf: 4.8, wb: 5.2, cf: 7.4, cb: 6.8, sf: 5.4, sb: 5.8 } },
-  EUREKA: { upper: 'main', fore: 'skin', thigh: 'skin', shin: 'main', boot: 'trim', hand: 'skin', neck: 'skin', build: { pf: 6.0, pb: 6.8, wf: 4.2, wb: 4.6, cf: 7.2, cb: 5.8, sf: 4.8, sb: 5.2 } },
-  NINJA: { upper: 'main', fore: 'main', thigh: 'main', shin: 'main', boot: 'dark', hand: 'dark', neck: 'main', build: { pf: 5.8, pb: 6.2, wf: 4.6, wb: 5.0, cf: 7.4, cb: 6.8, sf: 5.4, sb: 5.8 } },
-  SARISSAE: { upper: 'skin', fore: 'skin', thigh: 'skin', shin: 'trim', boot: 'dark', hand: 'skin', neck: 'skin', build: { pf: 6.0, pb: 6.8, wf: 4.4, wb: 4.8, cf: 7.4, cb: 6.0, sf: 5.0, sb: 5.4 }, kneePlate: true },
+  REND: { upper: 'main', fore: 'trim', thigh: 'main', shin: 'trim', boot: 'dark', hand: 'dark', neck: 'dark', build: { pf: 6.4, pb: 6.8, wf: 6.0, wb: 6.2, cf: 9.4, cb: 8.6, sf: 7.0, sb: 7.4 }, pauldron: true },
+  KNOCKT: { upper: 'main', fore: 'trim', thigh: 'main', shin: 'main', boot: 'accent', hand: 'skin', neck: 'skin', build: { pf: 5.4, pb: 5.8, wf: 4.4, wb: 4.8, cf: 7.2, cb: 6.6, sf: 5.2, sb: 5.6 } },
+  EUREKA: { upper: 'skin', fore: 'skin', thigh: 'trim', shin: 'trim', boot: 'hair', hand: 'skin', neck: 'skin', belt: 'hair', build: { pf: 5.8, pb: 6.2, wf: 4.2, wb: 4.5, cf: 6.8, cb: 5.8, sf: 4.8, sb: 5.2 } },
+  NINJA: { upper: 'main', fore: 'trim', thigh: 'main', shin: 'main', boot: 'dark', hand: 'dark', neck: 'main', belt: 'trim', build: { pf: 5.4, pb: 5.8, wf: 4.4, wb: 4.7, cf: 7.2, cb: 6.6, sf: 5.2, sb: 5.6 } },
+  SARISSAE: { upper: 'skin', fore: 'skin', thigh: 'skin', shin: 'trim', boot: 'trim', hand: 'skin', neck: 'skin', belt: 'accent', build: { pf: 5.6, pb: 6.0, wf: 4.3, wb: 4.6, cf: 7.0, cb: 6.0, sf: 5.0, sb: 5.4 } },
 };
 // point in the head's local frame (+x = forward, y = down), rotated with the head tilt (used by the cloth sim)
 function headPt(J, lx, ly) { const t = J.tilt * J.face, F = J.face, x = lx * F; return [J.head[0] + x * Math.cos(t) - ly * Math.sin(t), J.head[1] + x * Math.sin(t) + ly * Math.cos(t)]; }
@@ -4636,8 +4630,8 @@ const _v = new THREE.Vector3();
 //  through are separate held keyframes; strike keyframes carry their slash smear (white core, signature-colour edge)
 //  inside the artwork. The quad flips scale.x with facing and squashes / stretches on jumps, strikes and landings.
 // =====================================================================
-const SPR_N = 512, SPR_K = 1.5, SPR_CX = 256, SPR_CY = 384, SPR_MAX = 96;   // canvas px per sim px · feet origin on the canvas
-const SPR_INK = '#0a0a0f', SHADE_TO = '#1d1238';
+const SPR_N = 768, SPR_K = 2.25, SPR_CX = 384, SPR_CY = 576, SPR_MAX = 60;   // canvas px per sim px · feet origin on the canvas
+const SPR_INK = '#17121f', SHADE_TO = '#1d1238';
 const hexRGB = h => { const n = parseInt(h.slice(1, 7), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const mixHex = (a, b, t) => { const A = hexRGB(a), B = hexRGB(b); return '#' + A.map((v, i) => Math.round(lerp(v, B[i], t)).toString(16).padStart(2, '0')).join(''); };
 const celShade = c => mixHex(c, SHADE_TO, 0.42), celBack = c => mixHex(c, SHADE_TO, 0.24);
@@ -4649,14 +4643,7 @@ const INK_CORE = '#09090e', INK_LIT = '#17171f';
 const hexSat = c => { const [r, g, b] = hexRGB(c).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b); return mx === 0 ? 0 : (mx - mn) / mx; };
 const hexLum = c => { const [r, g, b] = hexRGB(c); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
 const INK_PAL = new WeakMap();
-function inkPal(c) {
-  let o = INK_PAL.get(c); if (o) return o;
-  o = Object.assign({}, c, { main: INK_LIT, dark: INK_CORE, skin: INK_LIT });
-  if (hexSat(c.trim) < 0.45) o.trim = '#262633';                    // dull trims (steel, cloth) go ink; vivid trims stay
-  if (c.scarf === undefined) o.scarf = c.accent;
-  if (hexLum(c.eye) < 0.25) o.eye = c.glow;                          // dark irises become glowing slits
-  INK_PAL.set(c, o); return o;
-}
+function inkPal(c) { let o = INK_PAL.get(c); if (!o) INK_PAL.set(c, o = Object.assign({ hat: '#ecdfc4', hat2: '#cdb994', steel2: '#a9b3ca' }, c)); return o; }
 const PZ = { ink: SPR_INK, iw: 2.6 };                       // current ink colour / width while painting
 const LIT = [0.5, -0.86], RIM = [-0.8, -0.6];                // key light from the upper front, rim light from behind
 function smoothPath(pts) {                                   // closed quadratic Bézier through the midpoints
@@ -4709,61 +4696,7 @@ function inkLine(g, pts, w = 1.3, col = PZ.ink) { g.beginPath(); g.moveTo(pts[0]
 function glowFill(g, path, col, blur, core) { g.save(); g.lineJoin = 'miter'; g.lineWidth = Math.min(3.2, 1 + blur * 0.2); g.strokeStyle = col; g.stroke(path); g.fillStyle = col; g.fill(path); g.restore(); if (core) { g.save(); g.clip(path); g.translate(0, 0.6); g.fillStyle = core; g.fill(path); g.restore(); } }
 
 // ---------- weapons (canvas space: grip at h, blade along unit d, m = canvas px per unscaled sim px) ----------
-function paintWeapon(g, kind, h, d, m, C, o = {}) {
-  const n = [-d[1], d[0]], at = (t, w) => [h[0] + d[0] * t * m + n[0] * w * m, h[1] + d[1] * t * m + n[1] * w * m];
-  switch (kind) {
-    case 'greatsword': {      // massive dark-iron blade, crimson edges and a glowing crimson fuller
-      cel(g, smoothPath(limbPts(at(-11, 0), at(8, 0), 2.6 * m, 2.6 * m)), '#2a2024', { sw: 1.2 });
-      for (let t = -8; t < 7; t += 3.4) inkLine(g, [at(t, -2.4), at(t + 2.2, 2.4)], 1);
-      cel(g, smoothPath(ellPts(...at(-12.8, 0), 3.6 * m, 3.6 * m, 10)), C.trim, { rim: '#ffffff', ra: 0.5 });
-      const blade = polyPath([at(10, -9.6), at(58, -9.2), at(86, -8.4), at(104, 0), at(86, 8.4), at(58, 9.2), at(10, 9.6)]);
-      g.save(); g.clip(blade); g.fillStyle = '#2c303d'; g.fill(blade);
-      g.fillStyle = '#4b5164'; g.fill(polyPath([at(10, 0), at(104, 0), at(86, 8.4), at(58, 9.2), at(10, 9.6)]));     // lit bevel
-      g.fillStyle = '#6a7186'; g.fill(polyPath([at(10, 6.6), at(58, 6.4), at(86, 5.4), at(100, 1.2), at(86, 8.4), at(58, 9.2), at(10, 9.6)]));
-      g.restore();
-      g.save(); g.lineWidth = 2; g.strokeStyle = '#ffffff';                                   // razor white cutting edges
-      g.beginPath(); g.moveTo(...at(12, 9.1)); g.lineTo(...at(58, 8.7)); g.lineTo(...at(86, 7.9)); g.lineTo(...at(103, 0.4)); g.stroke();
-      g.beginPath(); g.moveTo(...at(12, -9.1)); g.lineTo(...at(58, -8.7)); g.lineTo(...at(86, -7.9)); g.lineTo(...at(103, -0.4)); g.stroke();
-      g.lineWidth = 2.6; g.strokeStyle = C.accent; g.beginPath(); g.moveTo(...at(18, 0)); g.lineTo(...at(74, 0)); g.stroke();
-      g.lineWidth = 0.9; g.strokeStyle = '#ffd0d6'; g.beginPath(); g.moveTo(...at(20, 0)); g.lineTo(...at(72, 0)); g.stroke(); g.restore();
-      g.lineWidth = PZ.iw; g.strokeStyle = PZ.ink; g.stroke(blade);
-      cel(g, smoothPath([at(6.5, -15.5), at(9.5, -16), at(11, -12), at(11, 12), at(9.5, 16), at(6.5, 15.5), at(7.5, 0)]), C.trim, { rim: '#ffffff', ra: 0.6, sw: 1.6 });
-      glowFill(g, smoothPath(ellPts(...at(9, 0), 2.1 * m, 2.1 * m, 8)), C.glow, 8, C.accent);
-      break;
-    }
-    case 'katana': case 'waki': {
-      const len = kind === 'katana' ? 46 : 28, c = 0.05 * len;
-      cel(g, smoothPath(limbPts(at(-11, 0), at(2, 0), 1.7 * m, 1.6 * m)), C.dark, { sw: 1 });
-      for (let t = -9; t < 1; t += 2.6) inkLine(g, [at(t, -1.6), at(t + 1.3, 1.6)], 0.9, C.trim);
-      cel(g, smoothPath(limbPts(at(2.4, -4.2), at(2.4, 4.2), 1.5 * m, 1.5 * m)), C.trim, { sw: 1 });
-      const bl = smoothPath([at(3, -1.8), at(3 + len * 0.5, -1.7 + c * 0.6), at(3 + len * 0.92, -1.3 + c), at(3 + len, c * 1.25), at(3 + len * 0.88, 1.4 + c), at(3 + len * 0.5, 1.8 + c * 0.6), at(3, 1.9)]);
-      cel(g, bl, '#e6eaf3', { shade: '#98a0b6', sw: 1.4, rim: '#ffffff', ra: 0.9, ink: 2 });
-      inkLine(g, [at(5, 0.9), at(3 + len * 0.5, 1.0 + c * 0.6), at(3 + len * 0.9, 0.8 + c)], 0.8, '#bfe0ff');
-      break;
-    }
-    case 'spear': {
-      cel(g, smoothPath(limbPts(at(-46, 0), at(95, 0), 1.6 * m, 1.6 * m)), '#dfe4ee', { shade: '#8d96ab', sw: 1.4, rim: '#ffffff' });
-      for (const t of [-4, 6]) inkLine(g, [at(t, -1.7), at(t, 1.7)], 1.1);
-      cel(g, smoothPath(ellPts(...at(-46, 0), 2.7 * m, 2.7 * m, 10)), C.trim, { sw: 1.2 });
-      for (const sx of [-1, 1]) cel(g, polyPath([at(87, sx * 1.6), at(80, sx * 4.6), at(76, sx * 3.0), at(84, sx * 1.4)]), C.accent, { sw: 1, ink: 1.4 });
-      const hd = polyPath([at(92, -2.4), at(99, -5.4), at(112, -3.4), at(122, 0), at(112, 3.4), at(99, 5.4), at(92, 2.4)]);
-      cel(g, hd, '#eef2f8', { shade: '#9aa6bf', sw: 1.6, rim: '#ffffff' });
-      inkLine(g, [at(96, 0), at(119, 0)], 1.4, C.accent);
-      break;
-    }
-    case 'bow': {           // golden recurve bow centred on the grip, bowed along o.wn, string to the tips (or pulled to o.pull)
-      const L = 34 * m, wn = o.wn, A = [h[0] + d[0] * L - wn[0] * 8 * m, h[1] + d[1] * L - wn[1] * 8 * m], B = [h[0] - d[0] * L - wn[0] * 8 * m, h[1] - d[1] * L - wn[1] * 8 * m], Cc = [h[0] + wn[0] * 8 * m, h[1] + wn[1] * 8 * m];
-      const sp = o.pull || [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
-      inkLine(g, [A, sp, B], 2.6); inkLine(g, [A, sp, B], 1.1, '#f6efd6');
-      const arc = () => { g.beginPath(); g.moveTo(A[0], A[1]); g.quadraticCurveTo(Cc[0], Cc[1], B[0], B[1]); };
-      g.lineCap = 'round'; arc(); g.lineWidth = 7.2; g.strokeStyle = PZ.ink; g.stroke(); arc(); g.lineWidth = 4.4; g.strokeStyle = C.trim; g.stroke();
-      g.save(); g.translate(-RIM[0] * -1.1, -RIM[1] * -1.1); arc(); g.lineWidth = 1.4; g.strokeStyle = C.glow; g.stroke(); g.restore();
-      for (const T of [A, B]) { g.beginPath(); g.arc(T[0], T[1], 2.6, 0, TAU); g.fillStyle = C.accent; g.fill(); g.lineWidth = 1.4; g.strokeStyle = PZ.ink; g.stroke(); }
-      if (o.pull && o.arrowTo) { inkLine(g, [o.pull, o.arrowTo], 3); inkLine(g, [o.pull, o.arrowTo], 1.4, '#fff3c0'); g.beginPath(); g.arc(o.arrowTo[0], o.arrowTo[1], 2.6, 0, TAU); g.fillStyle = C.glow; g.fill(); g.lineWidth = 1.2; g.strokeStyle = PZ.ink; g.stroke(); }
-      break;
-    }
-  }
-}
+
 
 // ---------- slash smears (painted first, behind the fighter) ----------
 function paintSmear(g, sm, P) {
@@ -4823,152 +4756,139 @@ function paintCloth(g, pts0, w0, w1, base, o = {}) {
 }
 
 // ---------- heads (local frame: +x forward, y down, unit = head radius) ----------
-function paintHead(g, f, J, r) {
-  const C = inkPal(f.col), Q = pts => pts.map(([x, y]) => [x * r, y * r]), E = (cx, cy, rx, ry, n = 16) => ellPts(cx * r, cy * r, rx * r, ry * r, n);
-  const animeEye = (x, y, iris, lid) => {     // ink face: a crisp, angular glowing eye-slit (signature colour, white-hot core)
-    const slit = polyPath(Q([[x - 0.22, y + 0.02 + lid], [x + 0.06, y - 0.1], [x + 0.32, y - 0.16], [x + 0.24, y + 0.06], [x - 0.04, y + 0.1]]));
-    g.fillStyle = C.eye; g.fill(slit); g.lineWidth = 1.2; g.strokeStyle = C.eye; g.stroke(slit);
-    inkLine(g, Q([[x - 0.1, y + 0.02], [x + 0.26, y - 0.08]]), 1.3, '#ffffff');
-  };
-  const face = () => cel(g, smoothPath(Q([[-0.62, -0.7], [0.3, -0.95], [0.95, -0.38], [1.03, 0.22], [0.8, 0.7], [0.46, 0.93], [-0.1, 0.8], [-0.55, 0.38]])), C.skin, { rim: C.glow, ra: 0.5 });
-  switch (f.key) {
-    case 'REND': {           // dark-iron helm, swept crimson crest, burning crimson visor
-      cel(g, polyPath(Q([[-0.35, -0.85], [-1.4, -1.45], [-2.3, -1.3], [-1.1, -0.65], [-0.75, -0.15]])), C.accent, { rim: C.glow });
-      cel(g, smoothPath(E(-0.05, -0.05, 1.14, 1.1)), C.main, { rim: C.trim });
-      cel(g, smoothPath(Q([[0.05, 0.08], [1.06, 0.12], [1.0, 0.56], [0.56, 0.98], [-0.14, 0.86], [-0.32, 0.38]])), C.trim, { rim: '#ffffff', ra: 0.5, sw: 2 });
-      cel(g, polyPath(Q([[0.12, -0.52], [1.12, -0.38], [1.12, 0.12], [0.18, 0.08]])), C.dark, { sw: 1.5, ink: 1.6 });
-      glowFill(g, polyPath(Q([[0.3, -0.22], [1.15, -0.17], [1.12, 0.0], [0.34, 0.0]])), C.eye, 12, C.glow);
-      inkLine(g, Q([[0.42, -0.11], [1.08, -0.09]]), 0.9, '#ffffff');
-      for (const y of [0.32, 0.5]) inkLine(g, Q([[0.62, y], [0.95, y - 0.04]]), 1.1);
-      break;
-    }
-    case 'KNOCKT': {         // green hood with gold trim over a shadowed face and glowing eyes
-      face();
-      g.save(); g.clip(smoothPath(Q([[-0.62, -0.7], [0.3, -0.95], [0.95, -0.38], [1.03, 0.22], [0.8, 0.7], [0.46, 0.93], [-0.1, 0.8], [-0.55, 0.38]]))); g.globalAlpha = 0.45; g.fillStyle = SHADE_TO; g.fillRect(-2 * r, -2 * r, 4 * r, 1.95 * r); g.restore();
-      glowFill(g, polyPath(Q([[0.4, -0.06], [0.9, -0.04], [0.86, 0.08], [0.44, 0.06]])), C.eye, 9, '#fff6c8');
-      cel(g, smoothPath(Q([[1.05, -0.5], [0.6, -1.08], [-0.3, -1.28], [-1.15, -0.85], [-1.35, 0.1], [-0.95, 0.88], [-0.38, 1.12], [-0.08, 0.6], [0.12, -0.08], [0.55, -0.3]])), C.main, { rim: C.glow, ra: 0.6 });
-      g.lineCap = 'round'; inkLine(g, Q([[1.02, -0.47], [0.5, -0.3], [0.1, -0.06], [-0.1, 0.55], [-0.36, 1.08]]), 3.4); inkLine(g, Q([[1.02, -0.47], [0.5, -0.3], [0.1, -0.06], [-0.1, 0.55], [-0.36, 1.08]]), 1.8, C.trim);
-      break;
-    }
-    case 'EUREKA': {         // pink hair, sharp bangs, big cyan anime eye, ribbon bows
-      cel(g, smoothPath(Q([[0.5, -0.98], [-0.25, -1.22], [-1.05, -0.85], [-1.32, -0.1], [-1.1, 0.7], [-0.55, 1.0], [-0.1, 0.42]])), C.hair, { rim: C.glow, ra: 0.6 });
-      face();
-      cel(g, polyPath(Q([[-0.6, -0.95], [0.2, -1.18], [0.92, -0.78], [1.14, -0.2], [0.86, -0.32], [0.96, 0.12], [0.62, -0.2], [0.5, 0.18], [0.3, -0.28], [0.04, 0.04], [-0.12, -0.38], [-0.5, -0.22]])), C.hair, { rim: '#ffd0e0', ra: 0.7, sw: 2 });
-      animeEye(0.58, 0.06, C.eye, 0.02); inkLine(g, Q([[0.72, 0.62], [0.84, 0.6]]), 1.2);
-      for (const y of [-0.82, -0.5]) cel(g, polyPath(Q([[-0.9, y], [-1.4, y - 0.32], [-1.38, y + 0.2]])), C.accent, { sw: 1, ink: 1.4 });
-      break;
-    }
-    case 'NINJA': {          // masked shinobi hood, dark eye band, burning eye slit
-      cel(g, polyPath(Q([[-0.55, -0.88], [-2.0, -1.0], [-0.95, -0.15]])), C.main, { rim: C.trim });
-      cel(g, smoothPath(E(-0.02, 0, 1.1, 1.08)), C.main, { rim: C.trim });
-      cel(g, polyPath(Q([[-0.25, -0.4], [1.1, -0.36], [1.09, 0.1], [-0.25, 0.12]])), C.dark, { sw: 1, ink: 1.5 });
-      glowFill(g, polyPath(Q([[0.42, -0.17], [1.07, -0.24], [1.04, -0.07], [0.46, -0.03]])), C.eye, 12, '#ffd0dc');
-      for (const y of [0.38, 0.58]) inkLine(g, Q([[0.3, y], [0.95, y + 0.06]]), 1);
-      break;
-    }
-    case 'SARISSAE': {       // flowing hair, winged valkyrie helm, blue anime eye
-      cel(g, smoothPath(Q([[0.2, -0.95], [-0.62, -1.06], [-1.22, -0.55], [-1.32, 0.32], [-1.02, 1.2], [-0.55, 1.38], [-0.4, 0.62], [0.0, 0.2]])), C.hair, { rim: C.glow, ra: 0.5 });
-      face(); animeEye(0.6, 0.08, C.eye, 0.06); inkLine(g, Q([[0.74, 0.62], [0.86, 0.6]]), 1.2);
-      for (const [k, sc] of [[0, 1], [1, 0.78]]) cel(g, polyPath(Q([[-0.1 - k * 0.2, -0.72], [-0.7 - k * 0.2, -1.65 * sc], [-1.25, -1.62 * sc], [-0.98, -1.28 * sc], [-1.48, -1.25 * sc], [-0.88, -0.86], [-0.32, -0.5]])), k ? mixHex(C.trim, '#9fb4d8', 0.4) : C.trim, { shade: mixHex(C.trim, C.accent, 0.55), sw: 2, rim: '#ffffff' });
-      cel(g, smoothPath(Q([[1.02, -0.5], [0.76, -0.98], [0.0, -1.22], [-0.76, -1.0], [-1.06, -0.44], [-0.55, -0.38], [0.1, -0.55], [0.76, -0.38]])), C.trim, { shade: mixHex(C.trim, '#5a6a90', 0.5), rim: '#ffffff', sw: 2.4 });
-      cel(g, polyPath(Q([[0.78, -0.52], [1.0, -0.52], [0.92, 0.06], [0.8, 0.02]])), C.trim, { sw: 1, ink: 1.4 });
-      glowFill(g, smoothPath(E(0.25, -0.62, 0.11, 0.11, 8)), C.accent, 8, C.glow);
-      break;
-    }
-  }
-}
+
 
 // ---------- the whole fighter (J computed at the canvas origin, facing right) ----------
+// =====================================================================
+//  CLEAN FLAT ART
+//  Each fighter is a stack of flat shapes. Pass 1 inks every shape's outline, pass 2 lays the flat colours on top, so the only
+//  dark line left is ONE contour around the whole silhouette: no seams, rims, straps or hatching inside the body. Limbs are
+//  single tapered curves that flow through the joint. Overlapping parts are told apart by a thin line in the fighter's own
+//  shadow tone, and the far arm and leg are one step darker.
+// =====================================================================
+const mix2 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+function flowLimb(A, B, C, w0, w1, w2, b1 = 0.12, b2 = 0.16, hem = 0) {      // hem: flat cut end (flared trousers)
+  const Q1 = mix2(A, B, 0.66), Q2 = mix2(B, C, 0.34), pts = [], n = 4;
+  for (let i = 0; i < n; i++) pts.push([...mix2(A, Q1, i / n), i / n * 0.42]);
+  for (let i = 0; i <= 6; i++) { const t = i / 6, a = mix2(Q1, B, t), b = mix2(B, Q2, t); pts.push([...mix2(a, b, t), lerp(0.42, 0.6, t)]); }
+  for (let i = 1; i <= n; i++) pts.push([...mix2(Q2, C, i / n), lerp(0.6, 1, i / n)]);
+  const wid = u => u < 0.5 ? lerp(w0, w1, u * 2) * (1 + b1 * Math.sin(Math.PI * u * 2)) : lerp(w1, w2, u * 2 - 1) * (1 + b2 * Math.sin(Math.PI * Math.pow(u * 2 - 1, 0.7)));
+  const L = [], Rr = [], N = pts.length; let t0, t1;
+  for (let i = 0; i < N; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(N - 1, i + 1)], t = nrm(b[0] - a[0], b[1] - a[1]), w = wid(pts[i][2]); if (!i) t0 = t; t1 = t; L.push([pts[i][0] - t[1] * w, pts[i][1] + t[0] * w]); Rr.push([pts[i][0] + t[1] * w, pts[i][1] - t[0] * w]); }
+  const cap = (p, t, w, s) => [1, 2, 3].map(i => { const a = i / 4 * Math.PI, c = Math.cos(a) * s, q = Math.sin(a) * s; return [p[0] + (-t[1] * c + t[0] * q) * w, p[1] + (t[0] * c + t[1] * q) * w]; });
+  const e = L[N - 1], q = Rr[N - 1], fw = p => [p[0] + t1[0] * hem, p[1] + t1[1] * hem];
+  return smoothPath([...L, ...(hem ? [fw(e), fw(e), fw(mix2(e, q, .5)), fw(q), fw(q)] : cap(C, t1, w2, 1)), ...Rr.reverse(), ...cap(A, t0, w0, -1)]);
+}
+const disc = (x, y, r, ry = r) => { const p = new Path2D(); p.ellipse(x, y, r, ry, 0, 0, TAU); return p; };
+const linePath = pts => { const p = new Path2D(); p.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) p.lineTo(...pts[i]); return p; };
+// shapes: { p: Path2D, c: colour, w: stroke width (a line instead of a fill), sep: separation line colour, det: inner detail (no outline) }
+function paintShapes(g, S, ink, ow) {
+  g.lineJoin = g.lineCap = 'round'; g.strokeStyle = g.fillStyle = ink;
+  for (const s of S) if (!s.det) { g.lineWidth = ow * 2 + (s.w || 0); g.stroke(s.p); if (!s.w) g.fill(s.p); }
+  for (const s of S) {
+    if (s.sep) { g.strokeStyle = s.sep; g.lineWidth = ow * 0.95 + (s.w || 0); g.stroke(s.p); }
+    if (s.w) { g.strokeStyle = s.c; g.lineWidth = s.w; g.stroke(s.p); } else { g.fillStyle = s.c; g.fill(s.p); }
+    if (s.clip) { g.save(); g.clip(s.p); for (const q of s.clip) { if (q.w) { g.strokeStyle = q.c; g.lineWidth = q.w; g.stroke(q.p); } else { g.fillStyle = q.c; g.fill(q.p); } } g.restore(); }
+  }
+}
+function weaponShapes(kind, h, d, m, C, o = {}) {
+  const n = [-d[1], d[0]], at = (t, w) => [h[0] + d[0] * t * m + n[0] * w * m, h[1] + d[1] * t * m + n[1] * w * m], steel = '#e9edf6', shade = '#a9b3ca', S = [];
+  const bar = (a, b, w, c, x = {}) => S.push(Object.assign({ p: linePath([at(a, 0), at(b, 0)]), c, w: w * m }, x));
+  if (kind === 'greatsword') {          // one broad slab with a slanted tip, half lit, half shaded
+    bar(-15, 8, 4.4, C.dark); S.push({ p: disc(...at(-16, 0), 3.4 * m), c: C.accent });
+    S.push({ p: polyPath([at(9, -8.5), at(92, -8.5), at(108, 7), at(105, 8.5), at(9, 8.5)]), c: steel, sep: '#4a5270', clip: [{ p: polyPath([at(9, -9), at(93, -9), at(101, 0), at(9, 0)]), c: shade }, { p: linePath([at(20, 0), at(74, 0)]), c: C.accent, w: 3 * m }] });
+    S.push({ p: linePath([at(9, -12), at(9, 12)]), c: C.accent, w: 5 * m });
+  } else if (kind === 'katana' || kind === 'waki') {   // slim curved blade
+    const L = kind === 'katana' ? 50 : 32, c = 0.07 * L;
+    bar(-10, 2, 3.4, C.dark); S.push({ p: smoothPath([at(3, -1.9), at(3 + L * .5, -1.9 + c * .5), at(3 + L * .93, -1.2 + c), at(3 + L, c * 1.3), at(3 + L * .85, 1.7 + c), at(3 + L * .5, 2 + c * .5), at(3, 2)]), c: steel, sep: '#4a4668' });
+    S.push({ p: linePath([at(3, -4), at(3, 4)]), c: C.trim, w: 2.6 * m });
+  } else if (kind === 'spear') {        // white shaft, long leaf blade
+    bar(-46, 96, 3, '#f3f5fb'); S.push({ p: disc(...at(-47, 0), 2.6 * m), c: C.accent });
+    S.push({ p: polyPath([at(90, 0), at(98, -6.2), at(125, 0), at(98, 6.2)]), c: steel, sep: '#33406e', clip: [{ p: polyPath([at(90, 0), at(98, -8), at(126, 0)]), c: C.glow }] });
+    bar(86, 92, 6, C.accent);
+  } else if (kind === 'bow') {
+    const L = 35 * m, wn = o.wn, A = [h[0] + d[0] * L - wn[0] * 9 * m, h[1] + d[1] * L - wn[1] * 9 * m], B = [h[0] - d[0] * L - wn[0] * 9 * m, h[1] - d[1] * L - wn[1] * 9 * m], Q = [h[0] + wn[0] * 10 * m, h[1] + wn[1] * 10 * m];
+    const arc = new Path2D(); arc.moveTo(...A); arc.quadraticCurveTo(...Q, ...B);
+    S.push({ p: linePath([A, o.pull || mix2(A, B, .5), B]), c: '#fff6da', w: 0.9 * m }, { p: arc, c: C.accent, w: 3.6 * m });
+    if (o.pull && o.arrowTo) S.push({ p: linePath([o.pull, o.arrowTo]), c: '#fff6da', w: 1.6 * m }, { p: disc(...o.arrowTo, 2.6 * m), c: C.glow });
+  }
+  return S;
+}
+function paintWeapon(g, kind, h, d, m, C, o = {}) { paintShapes(g, weaponShapes(kind, h, d, m, C, o), PZ.ink, 1.5 * m); }
+function clothShape(pts0, w0, w1, o = {}) {          // cape / ribbon / braid: one smooth tapered curve with a round or pointed end
+  const n = pts0.length, ph = o.ph || 0, amp = o.wave || 0, L = [], Rr = [];
+  const pts = pts0.map((p, i) => { if (!amp || !i) return p; const a = pts0[i - 1], t = nrm(p[0] - a[0], p[1] - a[1]), u = i / (n - 1), k = Math.sin(u * TAU * 0.9 + ph) * amp * u; return [p[0] - t[1] * k, p[1] + t[0] * k]; });
+  for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], t = nrm(b[0] - a[0], b[1] - a[1]), u = i / (n - 1), w = o.point ? w0 * Math.pow(1 - u, 0.6) + 0.4 + w1 * Math.sin(Math.PI * u) : lerp(w0, w1, Math.pow(u, 0.8)); L.push([pts[i][0] - t[1] * w, pts[i][1] + t[0] * w]); Rr.push([pts[i][0] + t[1] * w, pts[i][1] - t[0] * w]); }
+  return smoothPath([L[0], ...L, L[n - 1], ...Rr.slice().reverse(), Rr[0]]);
+}
+// ---------- heads: local frame, +x forward, y down, unit = head radius ----------
+function headShapes(f, C, T, u) {
+  const sm = (pts, c, x) => Object.assign({ p: smoothPath(pts.map(T)), c }, x), po = (pts, c, x) => Object.assign({ p: polyPath(pts.map(T)), c }, x), ln = (pts, c, w) => ({ p: linePath(pts.map(T)), c, w: w * u, det: true });
+  const face = sm([[-.75, -.7], [.2, -1], [.95, -.5], [1, .2], [.62, .9], [-.1, .95], [-.72, .45]], C.skin), eye = (x, y) => sm([[x - .1, y - .3], [x + .14, y - .3], [x + .2, y], [x + .1, y + .28], [x - .1, y + .24]], C.eye, { det: true });
+  switch (f.key) {
+    case 'REND': return [sm([[-.4, -.8], [-1.3, -1.55], [-2.2, -1.1], [-1.7, -.5], [-.8, -.2]], C.accent),
+      sm([[-.95, -.95], [-.4, -1.12], [.4, -1.12], [1.02, -.9], [1.06, 0], [1, .6], [.6, 1.05], [-.5, 1.05], [-1.02, .6], [-1.08, -.2]], C.trim, { sep: C.dark, clip: [{ p: smoothPath([[-1.5, -1.4], [-.55, -1.2], [-.45, .2], [.1, 1.3], [-1.5, 1.3]].map(T)), c: C.steel2 }] }),
+      po([[-.05, -.32], [1.2, -.26], [1.2, .14], [-.05, .1]], C.dark, { det: true }), po([[.28, -.2], [1.14, -.15], [1.14, .02], [.28, 0]], C.glow, { det: true }), ln([[.55, .38], [.55, .78]], C.dark, .13), ln([[.82, .38], [.82, .7]], C.dark, .13)];
+    case 'KNOCKT': return [sm([[-.3, -.9], [-1.1, -1.95], [-1.75, -1.75], [-1.3, -.8], [-.8, -.3]], C.accent), sm([[-.6, -.6], [-1.75, -1.05], [-2, -.6], [-1.2, -.1], [-.8, .1]], C.glow),
+      face, sm([[1.7, -.18], [1.0, -.82], [.1, -1.22], [-.75, -1], [-1.14, -.25], [-1.02, .6], [-.62, .82], [-.42, .2], [.05, -.22], [.8, -.18]], C.main, { sep: C.dark }), sm([[1.74, -.16], [1.2, -.66], [.82, -.4], [.95, -.14]], C.accent, { det: true }), eye(.52, .2)];
+    case 'EUREKA': return [{ p: disc(...T([-1.02, -1.0]), .62 * u), c: C.hair }, sm([[.2, -1.12], [-.7, -1.05], [-1.15, -.3], [-1.0, .7], [-.5, .95], [-.2, .2]], C.hair), face,
+      sm([[1.02, -.3], [.78, -.98], [.05, -1.26], [-.8, -1.02], [-1.12, -.3], [-.86, .3], [-.5, .1], [-.2, -.42], [.4, -.55]], C.hair, { sep: C.dark }), ln([[-.72, -.42], [-1.0, -.72]], C.accent, .24), eye(.5, .16)];
+    case 'NINJA': return [sm([[-.8, -.6], [.2, -.95], [.92, -.4], [.95, .25], [.55, .95], [-.2, .95], [-.8, .45]], C.dark), po([[.3, .12], [.86, .04], [.82, .3], [.36, .32]], C.eye, { det: true }),
+      sm([[-2.0, .12], [-1.3, -.42], [-.18, -1.62], [.12, -1.62], [1.2, -.6], [2.05, -.16], [1.3, -.02], [0, .1], [-1.2, .24]], C.hat, { sep: C.dark, clip: [{ p: smoothPath([[-2.2, .3], [-1.3, -.42], [-.25, -1.7], [-.3, .3]].map(T)), c: C.hat2 }, { p: linePath([[-1.6, -.02], [0, -.28], [1.6, -.26]].map(T)), c: C.accent, w: .2 * u }] })];
+    case 'SARISSAE': return [sm([[.5, -.9], [.05, -1.95], [-.9, -2.05], [-1.75, -1.35], [-1.55, -.5], [-.8, -.3]], C.accent), face,
+      sm([[1.12, -.25], [.8, -.95], [0, -1.2], [-.8, -.95], [-1.14, -.2], [-1.0, .62], [-.55, .72], [-.35, .1], [.1, -.35], [.75, -.3]], C.trim, { sep: C.dark }), eye(.52, .16)];
+  }
+  return [face];
+}
+// ---------- the whole fighter (J computed at the canvas origin, facing right) ----------
+const LIMB = {      // half-widths: [hip, knee, ankle], [shoulder, elbow, wrist], hand, foot, head radius
+  REND: { leg: [6.4, 4.4, 3.6], arm: [4.6, 3.6, 3.2], hand: 4.1, foot: 4.2, head: 8.8 }, KNOCKT: { leg: [5.2, 3.3, 2.1], arm: [3.4, 2.5, 1.9], hand: 3, foot: 3.1, head: 9 },
+  EUREKA: { leg: [5.4, 3.8, 6.6], arm: [3.3, 2.5, 2], hand: 3.1, foot: 3, head: 9.2 }, NINJA: { leg: [5.4, 3.5, 2.3], arm: [3.5, 2.6, 2.1], hand: 3.1, foot: 3.1, head: 8.6 },
+  SARISSAE: { leg: [5.4, 3.6, 2.7], arm: [3.5, 2.6, 2.1], hand: 3.1, foot: 3.5, head: 9 }
+};
 function paintFighter(g, f, J, o) {
-  const K = SPR_K, s = J.s, m = K * s, C = inkPal(f.col), key = f.key, lk = LOOK[key], L = J.L;
-  const P = p => [SPR_CX + p[0] * K, SPR_CY + p[1] * K];
-  PZ.ink = o.ink; PZ.iw = 2.6; g.lineJoin = 'round'; g.lineCap = 'round';
-  const col = n => C[n] || C.main, lw = 0.85 + 0.25 * f.ch.torsoW, zf = (...ks) => ks.reduce((a, k) => a + L[k][2], 0) / ks.length;
-  const parts = [], add = (z, fn) => parts.push({ z, fn });
-  for (const sm of o.smears) add(-1e4, () => paintSmear(g, sm, P));
-  // speed lines (dash / spark / run) and wind-up tension lines
-  if (o.speed) add(-9e3, () => { g.save(); g.globalAlpha = 0.85; for (let i = 0; i < 5; i++) { const y = J.hip[1] - (6 + i * 12) * s, x0 = -(14 + (i % 2) * 10) * s; inkLine(g, [P([x0, y]), P([x0 - (30 + (i * 17) % 28) * s, y])], i % 2 ? 1.2 : 2, i % 2 ? o.trail : PZ.ink); } g.restore(); });
-  // cloth / hair chains (settled Verlet), wings
-  const ch = o.chains;
-  const cloth = (i, z, base, w0, w1, opt) => { if (!ch[i]) return; const pts = ch[i].p.map(p => P([p.x, p.y])); add(z, () => paintCloth(g, pts, w0 * m, w1 * m, base, opt)); };
+  const K = SPR_K, s = J.s, m = K * s, C = inkPal(f.col), key = f.key, lk = LOOK[key], L = J.L, W = LIMB[key] || LIMB.KNOCKT, ow = 1.55 * K * Math.sqrt(s);
+  const P = p => [SPR_CX + p[0] * K, SPR_CY + p[1] * K], S = [], col = n => C[n] || C.main, dim = c => mixHex(c, C.dark, 0.34);
+  const add = (z, list) => { for (const q of list) S.push(Object.assign(q, { z })); }, zf = (...ks) => ks.reduce((a, k) => a + L[k][2], 0) / ks.length;
+  PZ.ink = o.ink; const ch = o.chains, cp = i => ch[i] && ch[i].p.map(p => P([p.x, p.y])), cloth = (i, z, c, w0, w1, opt, sep) => { const pts = cp(i); if (pts) add(z, [{ p: clothShape(pts, w0 * m, w1 * m, Object.assign({ ph: o.ph }, opt)), c, sep }]); };
   switch (key) {
-    case 'REND': cloth(0, -60, C.accent, 4.8, 13.5, { jag: 4, jagL: 9 * m, shade: '#6e0718', rim: C.glow, folds: true, ph: o.ph, wave: 4 * m }); break;
-    case 'KNOCKT': cloth(0, -55, C.main, 7, 4, { shade: C.dark, rim: C.glow, tip: 6 * m, folds: true, wave: 3 * m, ph: o.ph }); cloth(1, -52, C.main, 3.4, 1.2, { shade: C.dark, tip: 4 * m, wave: 2 * m, ph: 1 + o.ph }); break;
-    case 'EUREKA': cloth(0, -24, C.accent, 3.4, 1.4, { rim: C.glow, tip: 3 * m, wave: 3.5 * m, ph: o.ph }); cloth(1, -22, C.accent, 3.4, 1.4, { rim: C.glow, tip: 3 * m, wave: 3.5 * m, ph: 1.6 + o.ph }); break;
-    case 'NINJA': cloth(0, -34, C.scarf, 3.8, 1.6, { rim: C.glow, tip: 6 * m, ph: 1.3 + o.ph, wave: 6 * m, folds: true }); cloth(1, -32, mixHex(C.scarf, '#ffffff', 0.12), 3.2, 1.3, { rim: C.glow, tip: 6 * m, ph: 2.6 + o.ph, wave: 5 * m }); break;
-    case 'SARISSAE': cloth(0, -16, C.hair, 5.6, 1.6, { rim: C.glow, tip: 4 * m, folds: true, wave: 3 * m, ph: o.ph }); break;
+    case 'REND': cloth(0, -60, C.accent, 5.5, 13, { wave: 3 * m }); break;
+    case 'KNOCKT': cloth(0, -55, C.trim, 4.5, 3.4, { wave: 2.4 * m }); break;
+    case 'EUREKA': cloth(0, -24, C.accent, 2.4, 1.2, { wave: 3 * m, point: true }); cloth(1, -26, mixHex(C.accent, C.dark, .3), 2.4, 1.2, { wave: 3 * m, ph: 1.6 + o.ph, point: true }); break;
+    case 'NINJA': cloth(0, -34, C.accent, 3.2, 1.8, { wave: 4 * m, point: true }); cloth(1, -36, mixHex(C.accent, C.dark, .35), 3, 1.6, { wave: 4 * m, ph: 2 + o.ph, point: true }); break;
+    case 'SARISSAE': cloth(0, -16, C.accent, 4.2, 2.4, { wave: 2 * m, point: true }); break;
   }
-  if (key === 'KNOCKT') add(-70, () => {
+  if (key === 'KNOCKT') {                 // wings: four long clean feathers, folded into a short cloak at rest
     const open = o.wing ? 1 : 0, flap = o.wing === 2 ? 0.35 : o.wing === 3 ? -0.35 : 0, an = P([lerp(J.chest[0], J.hip[0], 0.2) - 4 * s, lerp(J.chest[1], J.hip[1], 0.2)]);
-    for (const layer of [1, 0]) for (let i = 0; i < 7; i++) {
-      const fold = 160 + i * 7, spread = lerp(190 + i * 22, 150 + i * 14, open ? 0.6 : 0) + (layer ? -10 : 0);
-      const a = (lerp(fold, spread, open) + flap * 40 * (1 - i / 8)) * D2R, Lf = lerp(14 + i * 1.5, 66 - i * 5, open) * m, wd = (3.4 - i * 0.2) * m * (0.7 + open * 0.5);
-      const d = [Math.sin(a), Math.cos(a)], tip = [an[0] + d[0] * Lf, an[1] + d[1] * Lf];
-      cel(g, smoothPath(limbPts(an, tip, wd * 0.5, wd * 0.25, 0.9, 0.55)), layer ? '#b8862e' : (i % 2 ? C.accent : C.glow), { sw: 1.4, ink: 1.4, shade: layer ? '#7d5a1e' : C.trim });
-    }
-  });
-  if (key === 'KNOCKT') add(-9.6, () => { const a = P(lerp2(J.chest, J.hip, 0.15)), d = nrm(J.chest[0] - J.hip[0], J.chest[1] - J.hip[1]), b = [a[0] - 7 * m + d[0] * 12 * m, a[1] + d[1] * 12 * m], c0 = [a[0] - 4 * m - d[0] * 8 * m, a[1] - d[1] * 8 * m];
-    for (let i = 0; i < 3; i++) cel(g, polyPath([[b[0] - 3 + i * 3, b[1]], [b[0] - 6 + i * 3, b[1] - 8], [b[0] + i * 3, b[1] - 5]]), i % 2 ? C.accent : '#fff3c0', { sw: 0.8, ink: 1.2 });
-    cel(g, smoothPath(limbPts(c0, b, 3 * m, 3.4 * m)), '#5a3b22', { rim: C.glow, ra: 0.4 }); });
-  // legs
-  for (const sd of ['b', 'f']) {
-    const back = sd === 'b', tone = c => back ? celBack(c) : c;
-    add(zf(sd + 'Hip', sd + 'Knee', sd + 'Foot'), () => {
-      const H = P(J[sd + 'Hip']), Kn = P(J[sd + 'Knee']), Ft = P(J[sd + 'Foot']), fd = [L[sd + 'FootD'][0], L[sd + 'FootD'][1]];
-      const leg = smoothPath(limb2Pts(H, Kn, Ft, 5.6 * m * lw, 3.7 * m * lw, 2.3 * m * lw, 0.22, 0.3));
-      cel(g, leg, tone(col(lk.thigh)), { rim: C.glow, ra: 0.6 });
-      if (lk.shin !== lk.thigh) { g.save(); g.clip(leg); const sh = smoothPath(limbPts(Kn, Ft, 4.4 * m * lw, 3 * m * lw, 0.3)); cel(g, sh, tone(col(lk.shin)), { rim: C.glow, ra: 0.6, ink: 1.4 }); g.restore(); g.lineWidth = PZ.iw; g.strokeStyle = PZ.ink; g.stroke(leg); }
-      cel(g, smoothPath(limbPts([Ft[0] - fd[0] * 2.8 * m, Ft[1] - fd[1] * 2.8 * m], [Ft[0] + fd[0] * 7.2 * m, Ft[1] + fd[1] * 7.2 * m], 3.4 * m, 2.3 * m, 0.15, 0.3)), tone(col(lk.boot)), { sw: 2, rim: C.glow, ra: 0.4 });
-      if (lk.kneePlate) cel(g, smoothPath(ellPts(Kn[0] + 1 * m, Kn[1], 3.6 * m, 3.2 * m, 10)), tone(C.trim), { sw: 1.6, rim: '#ffffff', ra: 0.5 });
-    });
+    for (let i = 3; i >= 0; i--) { const a = (lerp(196 + i * 9, 158 + i * 27, open) + flap * 42 * (1 - i / 6)) * D2R, Lf = lerp(17 + i * 4, 76 - i * 10, open) * m, w = lerp(3, 7.4 - i, open) * m, q = [Math.sin(a), Math.cos(a)], n = [-q[1], q[0]], at = (t, k) => [an[0] + q[0] * t * Lf + n[0] * k * w, an[1] + q[1] * t * Lf + n[1] * k * w];
+      add(-70 - i, [{ p: smoothPath([at(0, .3), at(.4, 1), at(.8, .9), at(1.02, 0), at(.75, -.7), at(.3, -.6), at(0, -.3)]), c: i % 2 ? C.accent : C.glow, sep: '#b98412' }]); }
   }
-  // torso (+ costume), neck
-  add(0, () => {
-    const hp = P(J.hip), cp = P(J.chest), u = nrm(cp[0] - hp[0], cp[1] - hp[1]), n = [-u[1], u[0]], Lt = Math.hypot(cp[0] - hp[0], cp[1] - hp[1]);
-    const b = lk.build, tw = f.ch.torsoW * m, wide = 1 + 0.22 * Math.min(1, Math.abs(J.tw));
-    const pt = (t, w) => [hp[0] + u[0] * t * Lt + n[0] * w, hp[1] + u[1] * t * Lt + n[1] * w];
-    cel(g, smoothPath(limbPts(P(J.neck), P(J.head), 2.9 * m, 2.5 * m)), col(lk.neck), { sw: 1.6 });
-    const tor = smoothPath([pt(-0.2, 0), pt(-0.12, b.pf * 0.75 * tw), pt(0.05, b.pf * tw), pt(0.42, b.wf * tw), pt(0.72, b.cf * tw * wide), pt(0.95, b.sf * tw * wide * 0.95), pt(1.1, 2.6 * m),
-      pt(1.1, -2.6 * m), pt(0.95, -b.sb * tw * wide), pt(0.7, -b.cb * tw * wide), pt(0.42, -b.wb * tw), pt(0.05, -b.pb * tw), pt(-0.14, -b.pb * 0.75 * tw)]);
-    cel(g, tor, C.main, { rim: key === 'REND' ? C.trim : C.glow, ra: 0.7 });
-    const band = (t0, t1, c, ink = true) => { g.save(); g.clip(tor); const p = polyPath([pt(t0, 40 * m), pt(t1, 40 * m), pt(t1, -40 * m), pt(t0, -40 * m)]); cel(g, p, c, { sw: 1.6, ink: 0 }); g.restore(); if (ink) { for (const t of [t0, t1]) inkLine(g, [pt(t, b.pf * tw * 0.98), pt(t, -b.pb * tw * 0.98)], 1.4); } };
-    const clipLine = (pts, w, c) => { g.save(); g.clip(tor); inkLine(g, pts, w, c); g.restore(); };
-    switch (key) {
-      case 'REND': band(0.0, 0.13, C.accent); clipLine([pt(0.32, -b.wb * tw), pt(0.32, b.wf * tw)], 1.2); clipLine([pt(0.5, -b.wb * tw), pt(0.5, b.wf * tw)], 1.2);
-        g.save(); g.clip(tor); cel(g, smoothPath([pt(0.58, b.cf * tw * wide * 1.05), pt(0.92, b.sf * tw * wide), pt(0.95, 0), pt(0.62, -b.cb * tw * 0.2)]), C.trim, { sw: 1.4, ink: 1.4, rim: '#ffffff', ra: 0.5 }); g.restore(); break;
-      case 'KNOCKT': band(0.02, 0.12, C.trim); clipLine([pt(1.0, -b.sb * tw), pt(0.05, b.pf * tw)], 3, '#3d2816'); break;
-      case 'EUREKA': band(0.04, 0.16, C.accent); clipLine([pt(1.02, -b.sb * tw * 0.6), pt(0.45, b.wf * tw * 0.4), pt(0.16, b.pf * tw)], 2.4, C.trim); break;
-      case 'NINJA': band(0.02, 0.18, C.trim); clipLine([pt(0.98, b.sf * tw), pt(0.2, -b.pb * tw)], 2, C.dark); break;
-      case 'SARISSAE': band(0.02, 0.11, C.trim); clipLine([pt(0.62, b.cf * tw * 0.9), pt(0.7, 0), pt(0.62, -b.cb * tw * 0.4)], 1.2); break;
-    }
-  });
-  if (key === 'EUREKA' || key === 'SARISSAE') add(zf('fHip') + 1, () => {        // gi skirt / pteruges over the thighs
-    const hp = P(J.hip), cp = P(J.chest), u = nrm(cp[0] - hp[0], cp[1] - hp[1]), n = [-u[1], u[0]], b = lk.build, tw = f.ch.torsoW * m;
-    const pt = (t, w) => [hp[0] + u[0] * t * 25 * m + n[0] * w, hp[1] + u[1] * t * 25 * m + n[1] * w];
-    if (key === 'EUREKA') { const sk = smoothPath([pt(0.18, (b.wf + 0.6) * tw), pt(-0.18, (b.pf + 2.5) * tw), pt(-0.52, (b.pf + 5) * tw), pt(-0.56, -(b.pb + 6) * tw), pt(-0.2, -(b.pb + 2.6) * tw), pt(0.18, -(b.wb + 0.6) * tw)]);
-      cel(g, sk, C.main, { shade: C.dark, rim: C.glow, ra: 0.5 }); for (const k of [-0.5, 0.1, 0.6]) inkLine(g, [pt(-0.08, (k * 6) * tw), pt(-0.5, (k * 9) * tw)], 1.1); inkLine(g, [pt(-0.52, (b.pf + 4.6) * tw), pt(-0.55, -(b.pb + 5.6) * tw)], 2, C.trim); }
-    else for (let i = 0; i < 5; i++) { const w0 = lerp(-(b.pb + 1) * tw, (b.pf + 1) * tw, i / 4), wd = 2.4 * tw; cel(g, polyPath([pt(0.14, w0 - wd), pt(0.14, w0 + wd), pt(-0.42, w0 * 1.2 + wd), pt(-0.42, w0 * 1.2 - wd)]), i % 2 ? C.trim : mixHex(C.trim, C.accent, 0.3), { sw: 1.4, ink: 1.6 }); }
-  });
-  // head (+ mantle / scarf wrap)
-  add(0.5, () => { const hc = P(J.head), r = 7.6 * m * 1.05; g.save(); g.translate(hc[0], hc[1]); g.rotate(J.tilt); paintHead(g, f, J, r); g.restore(); });
-  if (key === 'REND' || key === 'NINJA') add(0.6, () => { const nk = P(J.neck), sh = P(lerp2(J.bShoulder, J.fShoulder, 0.5)), u = nrm(nk[0] - sh[0], nk[1] - sh[1]), n = [-u[1], u[0]], w = (key === 'REND' ? 8.5 : 5.5) * m;
-    const at = (a, b) => [sh[0] + u[0] * a + n[0] * b, sh[1] + u[1] * a + n[1] * b];
-    cel(g, smoothPath([at(-2 * m, w), at(5 * m, w * 0.7), at(7 * m, 0), at(5 * m, -w * 0.9), at(-3 * m, -w * 1.1), at(-6 * m, 0)]), key === 'REND' ? C.accent : C.scarf, { rim: C.glow, sw: 2 }); });
-  // arms (+ weapons held in that hand)
+  // unarmed strikes smear the striking limb: it stretches toward the blow and the fist / foot swells for a frame or two
+  const lim = (sd, a) => (o.limb && o.limb.src === sd + a ? o.limb.k : 0);
   for (const sd of ['b', 'f']) {
-    const back = sd === 'b', tone = c => back ? celBack(c) : c;
-    add(zf(sd + 'Shoulder', sd + 'Elbow', sd + 'Hand'), () => {
-      const S = P(J[sd + 'Shoulder']), El = P(J[sd + 'Elbow']), Hd = P(J[sd + 'Hand']);
-      const arm = smoothPath(limb2Pts(S, El, Hd, 3.9 * m * lw, 2.8 * m * lw, 1.95 * m * lw, 0.28, 0.2));
-      cel(g, arm, tone(col(lk.upper)), { rim: C.glow, ra: 0.6 });
-      if (lk.fore !== lk.upper) { g.save(); g.clip(arm); cel(g, smoothPath(limbPts(El, Hd, 3.6 * m * lw, 2.6 * m * lw, 0.2)), tone(col(lk.fore)), { rim: C.glow, ra: 0.6, ink: 1.4 }); g.restore(); g.lineWidth = PZ.iw; g.strokeStyle = PZ.ink; g.stroke(arm); }
-      if (lk.pauldron) { const d = nrm(El[0] - S[0], El[1] - S[1]); cel(g, smoothPath([[S[0] - d[1] * 8 * m, S[1] + d[0] * 8 * m], [S[0] - d[0] * 6 * m, S[1] - d[1] * 6 * m], [S[0] + d[1] * 8 * m, S[1] - d[0] * 8 * m], [S[0] + d[0] * 7 * m + d[1] * 6 * m, S[1] + d[1] * 7 * m - d[0] * 6 * m], [S[0] + d[0] * 8 * m, S[1] + d[1] * 8 * m], [S[0] + d[0] * 7 * m - d[1] * 6 * m, S[1] + d[1] * 7 * m + d[0] * 6 * m]]), tone(C.trim), { rim: '#ffffff', ra: 0.6, sw: 2.6 }); inkLine(g, [[S[0] + d[0] * 3 * m - d[1] * 6 * m, S[1] + d[1] * 3 * m + d[0] * 6 * m], [S[0] + d[0] * 3 * m + d[1] * 6 * m, S[1] + d[1] * 3 * m - d[0] * 6 * m]], 1.2); }
-      const W = o.weapons[sd]; if (W) paintWeapon(g, W.kind, Hd, W.d, m, C, W);
-      cel(g, smoothPath(ellPts(Hd[0], Hd[1], 3.2 * m * lw, 2.8 * m * lw, 10)), tone(col(lk.hand)), { sw: 1.4 });
-    });
+    const back = sd === 'b', t = c => back ? dim(c) : c, H = P(J[sd + 'Hip']), Kn = P(J[sd + 'Knee']); let Ft = P(J[sd + 'Foot']); const k = lim(sd, 'f'); if (k) Ft = [Kn[0] + (Ft[0] - Kn[0]) * (1 + .3 * k), Kn[1] + (Ft[1] - Kn[1]) * (1 + .3 * k)];
+    const fd = [L[sd + 'FootD'][0], L[sd + 'FootD'][1]], z = zf(sd + 'Hip', sd + 'Knee', sd + 'Foot'), fr = W.foot * (1 + .35 * k) * m, sep = back ? null : C.dark, foot = { p: flowLimb([Ft[0] - fd[0] * 2.4 * m, Ft[1] - fd[1] * 2.4 * m], [Ft[0] + fd[0] * 3 * m, Ft[1] + fd[1] * 3 * m], [Ft[0] + fd[0] * 7.6 * m, Ft[1] + fd[1] * 7.6 * m], fr, fr * .92, fr * .62, 0, 0), c: t(col(lk.boot)), sep }, leg = { p: flowLimb(H, Kn, Ft, W.leg[0] * m, W.leg[1] * m, W.leg[2] * m, .1, key === 'EUREKA' ? -.12 : .3, key === 'EUREKA' ? 1.2 * m : 0), c: t(col(lk.thigh)), sep };
+    if (lk.shin !== lk.thigh) leg.clip = [{ p: flowLimb(mix2(Kn, Ft, .28), mix2(Kn, Ft, .6), [Ft[0] + (Ft[0] - Kn[0]) * .3, Ft[1] + (Ft[1] - Kn[1]) * .3], 7 * m, 7 * m, 7 * m), c: t(col(lk.shin)) }];
+    add(z, key === 'EUREKA' ? [foot, leg] : [leg, foot]);
   }
-  if (o.tension) add(1e4, () => { for (const t of o.tension) { const p = P(t.p), d = t.d, n = [-d[1], d[0]]; for (const sg of [-1, 1]) for (let k = -1; k <= 1; k++) { const a = [p[0] + d[0] * k * 6 + n[0] * sg * 8, p[1] + d[1] * k * 6 + n[1] * sg * 8], b = [a[0] + n[0] * sg * (7 - Math.abs(k) * 2), a[1] + n[1] * sg * (7 - Math.abs(k) * 2)]; inkLine(g, [a, b], 2.4); inkLine(g, [a, b], 0.9, '#ffffff'); } } });
-  parts.sort((a, b) => a.z - b.z); for (const p of parts) p.fn();
+  const hp = P(J.hip), cpt = P(J.chest), u = nrm(cpt[0] - hp[0], cpt[1] - hp[1]), n = [-u[1], u[0]], Lt = Math.hypot(cpt[0] - hp[0], cpt[1] - hp[1]), b = lk.build, tw = f.ch.torsoW * m, wide = 1 + 0.2 * Math.min(1, Math.abs(J.tw)), pt = (t, w) => [hp[0] + u[0] * t * Lt + n[0] * w, hp[1] + u[1] * t * Lt + n[1] * w];
+  const tor = smoothPath([pt(-.24, 0), pt(-.16, b.pf * .8 * tw), pt(.06, b.pf * tw), pt(.42, b.wf * tw), pt(.76, b.cf * tw * wide), pt(1, b.sf * tw * wide * .9), pt(1.1, 2.2 * m), pt(1.1, -2.2 * m), pt(1, -b.sb * tw * wide * .95), pt(.74, -b.cb * tw * wide), pt(.42, -b.wb * tw), pt(.05, -b.pb * tw), pt(-.17, -b.pb * .8 * tw)]);
+  const bandP = (a, c) => polyPath([pt(a, 40 * m), pt(c, 40 * m), pt(c, -40 * m), pt(a, -40 * m)]), shadeP = smoothPath([pt(-.4, -2 * m), pt(.4, -b.wb * .25 * tw), pt(1.2, -b.cb * .35 * tw), pt(1.2, -40 * m), pt(-.4, -40 * m)]);
+  add(-.2, [{ p: flowLimb(P(J.chest), P(J.neck), P(J.head), 3.2 * m, 3 * m, 2.8 * m, 0, 0), c: dim(col(lk.neck)) }]);
+  add(0, [{ p: tor, c: col(lk.top || 'main'), sep: C.dark, clip: [{ p: shadeP, c: dim(col(lk.top || 'main')) }, { p: bandP(.02, .17), c: col(lk.belt || 'accent') }] }]);
+  if (key === 'SARISSAE') { const k = .52, a = mix2(P(J.fHip), P(J.fKnee), k), c = mix2(P(J.bHip), P(J.bKnee), k); add(zf('fHip') + 1, [{ p: smoothPath([pt(.16, 5.4 * tw), pt(.04, 6.6 * tw), [a[0] + 7.5 * m, a[1]], [a[0], a[1] + 3 * m], [(a[0] + c[0]) / 2, Math.max(a[1], c[1])], [c[0], c[1] + 3 * m], [c[0] - 7 * m, c[1]], pt(.04, -6.8 * tw), pt(.16, -5.6 * tw)]), c: C.trim, sep: C.dark }]); }
+  const hr = W.head * m, nk = P(J.neck), hc0 = P(J.head), up = nrm(hc0[0] - nk[0], hc0[1] - nk[1]), hc = [hc0[0] + up[0] * 1.6 * m, hc0[1] + up[1] * 1.6 * m], ct = Math.cos(J.tilt), st = Math.sin(J.tilt);
+  add(.5, headShapes(f, C, p => [hc[0] + (p[0] * ct - p[1] * st) * hr, hc[1] + (p[0] * st + p[1] * ct) * hr], hr));
+  if (key === 'REND' || key === 'KNOCKT' || key === 'NINJA') { const sh = P(mix2(J.bShoulder, J.fShoulder, .5)), q = [-up[1], up[0]], w = (key === 'REND' ? 8 : 5.6) * m, at = (a, c) => [sh[0] + up[0] * a * m + q[0] * c, sh[1] + up[1] * a * m + q[1] * c]; add(.6, [{ p: smoothPath([at(-3, w), at(3.4, w * .8), at(5.4, 0), at(3.4, -w * .9), at(-3, -w * 1.1), at(-5.6, 0)]), c: key === 'KNOCKT' ? C.trim : C.accent, sep: C.dark }]); }
+  for (const sd of ['b', 'f']) {
+    const back = sd === 'b', t = c => back ? dim(c) : c, A = P(J[sd + 'Shoulder']), El = P(J[sd + 'Elbow']); let Hd = P(J[sd + 'Hand']); const k = lim(sd, 'h'); if (k) Hd = [El[0] + (Hd[0] - El[0]) * (1 + .34 * k), El[1] + (Hd[1] - El[1]) * (1 + .34 * k)];
+    const z = zf(sd + 'Shoulder', sd + 'Elbow', sd + 'Hand'), sep = back ? null : C.dark, arm = { p: flowLimb(A, El, Hd, W.arm[0] * m, W.arm[1] * m, W.arm[2] * (1 + .4 * k) * m), c: t(col(lk.upper)), sep }, list = [arm];
+    if (lk.fore !== lk.upper) arm.clip = [{ p: flowLimb(mix2(A, El, .92), mix2(El, Hd, .4), [Hd[0] + (Hd[0] - El[0]) * .2, Hd[1] + (Hd[1] - El[1]) * .2], 6 * m, 6 * m, 6 * m), c: t(col(lk.fore)) }];
+    if (lk.pauldron) { const d = nrm(El[0] - A[0], El[1] - A[1]); list.push({ p: disc(A[0] + d[0] * 1.6 * m, A[1] + d[1] * 1.6 * m, 7 * m), c: t(C.trim), sep: C.dark }); }
+    const w = o.weapons[sd]; if (w) list.push(...weaponShapes(w.kind, Hd, w.d, m, C, w));
+    list.push({ p: disc(Hd[0], Hd[1], W.hand * (1 + .45 * k) * m), c: t(col(lk.hand)), sep: C.dark }); add(z, list);
+  }
+  S.forEach((q, i) => { q.i = i; }); S.sort((a, c) => a.z - c.z || a.i - c.i); paintShapes(g, S, o.ink, ow);
 }
 const lerp2 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 
@@ -5179,10 +5099,9 @@ function sprPaintLive(g, f, ink) {
     return { p: c.p.map(q => { const dx = (q.x - p0.x) * Jw.face, dy = q.y - p0.y; return { x: an.ax + dx * cr + dy * sr, y: an.ay - dx * sr + dy * cr }; }) };
   }) : sprChains(f, fk, J, SPR_WIND.idle);
   const pull = atk && f.key === 'KNOCKT' && sprBowPull(m, F), weapons = sprWeapons(f, J, pull);
-  const a0 = atk ? sprMoveInfo(m).a0 : 0, coil = atk && a0 && F < a0;
-  const tension = coil ? (Jl => { const w = f.ch.wlen && !(f.key === 'REND' && f.swordOut) && !(f.key === 'SARISSAE' && !f.spearHeld); return [w ? { p: weaponTip(f, Jl), d: nrm(Jl.wdir[0], Jl.wdir[1]) } : { p: Jl.fHand, d: nrm(Jl.fHand[0] - Jl.fElbow[0], Jl.fHand[1] - Jl.fElbow[1]) }]; })(J) : null;
-  const speed = (f.state === 'DASH' && f.stateT >= DASH_ANTIC) || (f.state === 'SPARK' && !f.sparkAntic);
-  paintFighter(g, f, J, { ink, smears: [], chains, weapons, wing: sprWing(f), tension, speed, trail: f.trailCol, ph: (f.tipFX ? f.tipFX.clock : game.frame) * 0.22 });
+  const a0 = atk ? sprMoveInfo(m).a0 : 0;
+  let limb = null; if (atk && F >= a0 - 1 && F <= a0 + 3 && !(m.ult || m.flight)) { const src = tipSrcOf(f, m); if (src !== 'w' && src !== 'w2') limb = { src, k: F <= a0 + 1 ? 1 : 0.45 }; }
+  paintFighter(g, f, J, { ink, smears: [], chains, weapons, wing: sprWing(f), limb, trail: f.trailCol, ph: (f.tipFX ? f.tipFX.clock : game.frame) * 0.22 });
   const t = weapons.f && weapons.f.kind !== 'bow' ? weaponTip(fk, J) : J.fHand;
   return { hipY: J.hip[1], tip: [SPR_CX + t[0] * SPR_K, SPR_CY + t[1] * SPR_K] };
 }
@@ -5224,7 +5143,7 @@ function sprSmearEntries(f, m, w, grounded) {
 }
 const SPR_SMN = new Map();
 function smearMat() {
-  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false,
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false,
     uniforms: { map: { value: null }, uOp: { value: 1 }, uProg: { value: -1 }, uRev: { value: 1 }, uKind: { value: 0 }, uP: { value: new THREE.Vector2() }, uD: { value: new THREE.Vector2(1, 0) }, uA0: { value: 0 }, uSpan: { value: 90 }, uLen: { value: 1 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform sampler2D map; uniform float uOp, uProg, uRev, uKind, uA0, uSpan, uLen; uniform vec2 uP, uD; varying vec2 vUv;
@@ -5278,14 +5197,15 @@ function sprMatrix(out, x, y, z, face, sqx, sqy, rot, hipY, lx, ly) {
 }
 const SPR_GEO = (() => { const w = SPR_N / SPR_K * U, g = new THREE.PlaneGeometry(w, w); g.translate((SPR_N / 2 - SPR_CX) / SPR_K * U, (SPR_CY - SPR_N / 2) / SPR_K * U, 0); return g; })();
 function sprMat() {
-  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false,
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false,
     uniforms: { map: { value: null }, uOp: { value: 1 }, uSil: { value: 0 }, uFlash: { value: 0 }, uTint: { value: new THREE.Color() }, uTintK: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform sampler2D map; uniform float uOp, uSil, uFlash, uTintK; uniform vec3 uTint; varying vec2 vUv;
     void main(){
       vec4 t = texture2D(map, vUv); vec3 c = t.rgb; float a = t.a;
       if (uSil > 0.5) { a = step(0.5, a); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = uSil > 1.5 ? vec3(0.0) : vec3(smoothstep(0.012, 0.03, l)); }   // Tier-1 B&W pulse / Crimson Moon black
-      c = mix(c, vec3(1.0), uFlash); c = mix(c, uTint, uTintK); a *= uOp;
+      c = mix(c, vec3(1.0), uFlash * step(0.02, dot(c, vec3(0.2126, 0.7152, 0.0722))));   // the hit flash turns the body white but keeps its outline
+      c = mix(c, uTint, uTintK); a *= uOp;
       if (a < 0.01) discard;
       gl_FragColor = vec4(c, a);
       #include <colorspace_fragment>
@@ -5472,17 +5392,22 @@ function mkShuriken() {
 }
 function mkBird(col, acc) { const g = new THREE.Group(); const b = withInk(new THREE.Mesh(SPH, toon('#fff6d8', col, 0.8))); b.scale.set(0.09, 0.045, 0.05); const wg = []; for (const k of [-1, 1]) { const w = new THREE.Mesh(gcache('feather', featherGeo), toon(acc, col, 0.8)); w.material.side = THREE.DoubleSide; w.scale.set(0.2, 0.5, 1); w.rotation.z = k * 1.3; g.add(w); wg.push(w); } g.add(b); g.userData.w = wg; return g; }
 function mkBomb(col) { const g = new THREE.Group(); const b = withInk(new THREE.Mesh(SPH, toon('#3a2d1c', col, 0.4))); b.scale.setScalar(0.09); const f = new THREE.Mesh(SPH_LO, basic('#ff5a3a')); f.scale.setScalar(0.03); f.position.y = 0.1; g.add(b, f); g.userData.fuse = f; return g; }
-function mkOrb(col, acc) { const g = new THREE.Group(); const b = withInk(new THREE.Mesh(SPH, toon('#f4fdff', col, 1.0))); b.scale.setScalar(0.09); const ir = new THREE.Mesh(gcache('orbIris', () => new THREE.CircleGeometry(0.05, 20)), basic(acc)); const pu = new THREE.Mesh(gcache('orbPup', () => new THREE.CircleGeometry(0.022, 16)), basic('#05141a')); ir.position.z = 0.092; pu.position.z = 0.094; const ring = new THREE.Mesh(gcache('orbRing', () => new THREE.TorusGeometry(0.16, 0.006, 6, 40)), basic(col)); ring.visible = false; /* orbit ring hidden: no circles around fighters */ g.add(b, ir, pu, ring); g.userData = { ir, pu, ring }; return g; }
+function mkOrb(col, acc) {        // a small ringed planet with a bright spot that looks where she is aiming
+  const g = new THREE.Group(), b = withInk(new THREE.Mesh(SPH, basic('#ffd45c'))); b.scale.setScalar(0.085);
+  const ir = new THREE.Mesh(gcache('orbSpot', () => new THREE.CircleGeometry(0.03, 20)), basic('#fff6d8')), pu = new THREE.Mesh(gcache('orbSpot2', () => new THREE.CircleGeometry(0.0001, 8)), basic('#fff6d8')); ir.position.z = pu.position.z = 0.092;
+  const ring = new THREE.Mesh(gcache('orbRing2', () => new THREE.TorusGeometry(0.14, 0.011, 8, 48)), basic(acc)); ring.rotation.set(1.18, 0.35, 0); g.add(b, ir, pu, ring); g.userData = { ir, pu, ring };
+  g.traverse(o => { if (o.isMesh) { const ink = o.material === INK; o.material = o.material.clone(); o.material.transparent = true; o.renderOrder = ink ? 8.9 : 9; } }); return g;      // drawn with the fighters, not with the stage
+}
 const weaponProtoCache = {};
 function weaponProto(f) {   // a stand-alone painted copy of the fighter's weapon for the thrown sword / spear (grip at the origin, blade along +Y)
   const ck = f.slot + f.key; if (weaponProtoCache[ck]) return weaponProtoCache[ck];
-  const k = 2.4, m = k * f.ch.scale, spear = f.key === 'SARISSAE', lo = spear ? -50 : -17, hi = spear ? 124 : 106, half = spear ? 9 : 19;
+  const k = 2.4, m = k * f.ch.scale, spear = f.key === 'SARISSAE', lo = spear ? -54 : -24, hi = spear ? 130 : 114, half = spear ? 9 : 19;
   const c = document.createElement('canvas'); c.width = Math.ceil(half * 2 * m) + 8; c.height = Math.ceil((hi - lo) * m) + 8;
   const g = c.getContext('2d'); PZ.ink = SPR_INK; PZ.iw = 2.6; g.lineJoin = g.lineCap = 'round';
   const h = [c.width / 2, 4 + hi * m]; paintWeapon(g, spear ? 'spear' : 'greatsword', h, [0, -1], m, f.col);
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
   const geo = new THREE.PlaneGeometry(c.width / k * U, c.height / k * U); geo.translate(0, -(c.height / 2 - h[1]) / k * U, 0);
-  const me = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); me.renderOrder = 12;
+  const me = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, fog: false })); me.renderOrder = 12;
   const holder = new THREE.Group(); holder.add(me);
   return (weaponProtoCache[ck] = holder);
 }
@@ -5519,7 +5444,7 @@ function drawFighter3D(f, a) {
   drawTipRibbon(f, a);                         // tipHistory crescents: white-hot flash on Beat 2, tail-first dissolve on Beat 3
   // afterimages + motion-blur trail of the last keyframes
   // afterimages: flat, hard-edged silhouettes that hold, then pop out (no additive glow, no blurry motion-trail ghosts)
-  for (const g of f.ghosts) { if (!g.spr) g.spr = rig.snap(g.J, J); const gr = ghost(); if (gr && g.life > g.max * 0.4) gr.show(g.spr, g.col, Math.min(0.9, g.a * 1.7), false); }
+  for (const g of f.ghosts) { if (!g.spr) g.spr = rig.snap(g.J, J); const gr = ghost(); if (gr) gr.show(g.spr, g.col === '#ffffff' ? f.col.glow : g.col, Math.min(0.55, g.a) * Math.pow(g.life / g.max, 1.4), false); }
   // clones (Ninja shadow cross-slash)
   for (const c of f.clones) {
     const e = sprForClone(f, c), ca = 1 - Math.max(0, (c.t - c.max * 0.6) / (c.max * 0.4)), sn = { tex: e.tex, m: sprMatrix(new THREE.Matrix4(), c.x, c.y, -0.01, c.face, 1, 1, 0, e.hipY, 0, e.hipY) };
@@ -5530,11 +5455,11 @@ function drawFighter3D(f, a) {
   const blink = f.invuln > 0 && f.state !== 'LEDGE' && (game.frame >> 2) % 2;
   if (fade < 1 || blink) { rig.mesh.visible = false; if (gi < f.gpool.length) ghost().show(rig.cur, f.vanish > 0 ? '#2a1240' : '#dff4ff', fade < 1 ? fade : 0.55, f.vanish <= 0); }
   rig.setSil(f.inkPulse > 0 ? (f.inkPulse === 2 ? '#000000' : '#ffffff') : null);
-  rig.mat.uniforms.uFlash.value = f.hitFlash > 2 && !f.inkPulse ? (f.hitFlash - 2) / 4 * 0.9 : 0;
+  rig.mat.uniforms.uFlash.value = f.hitFlash > 4 && !f.inkPulse ? 1 : 0;
   // (chase-dodge window marker ring removed: no circles on characters)
   // eye-glint streaks: during dashes, chase-dodges and attack wind-ups the eye leaves a razor-sharp trailing glint
   { const m = f.move, wind = m && f.state === 'ATTACK' && f.moveF < sprMoveInfo(m).a0, dash = f.state === 'DASH' || f.state === 'SPARK';
-    if ((wind || dash) && f.vanish <= 0) { const r = 7.6 * J.s, e = headPt(J, 0.72 * r, -0.08 * r), C = inkPal(f.col), L = (dash ? 34 : 20) * J.s, dy = dash ? 0 : -3 * J.s;
+    if (dash && f.vanish <= 0) { const r = 7.6 * J.s, e = headPt(J, 0.72 * r, -0.08 * r), C = inkPal(f.col), L = (dash ? 34 : 20) * J.s, dy = dash ? 0 : -3 * J.s;
       dStreak(e[0], e[1], e[0] - f.facing * L, e[1] + dy, 3.2 * J.s, C.eye, 1, false, 0.36); dStreak(e[0], e[1], e[0] - f.facing * L * 0.6, e[1] + dy * 0.6, 1.2 * J.s, '#ffffff', 1, false, 0.362); } }
   for (; gi < f.gpool.length; gi++) f.gpool[gi].hide();
   // drop shadow
@@ -5579,7 +5504,7 @@ function drawProjs3D() {
       case 'kunai': { const g = ppGet('kunai', nxt('kunai'), mkKunai); const d = nrm(p.vx, p.vy); g.position.set(X(p.x), Y(p.y), 0.15); g.rotation.z = -Math.atan2(d[1], d[0]) - Math.PI / 2; dStreak(p.x, p.y, p.x - d[0] * 46, p.y - d[1] * 46, 4, C.glow, 0.6); break; }
       case 'bird': { const g = ppGet('bird' + o.slot, nxt('bird' + o.slot), () => mkBird(C.glow, C.accent)); const d = nrm(p.vx, p.vy); g.position.set(X(p.x), Y(p.y), 0.15); g.rotation.z = -Math.atan2(d[1], d[0]); const fl = Math.sin(p.t * 0.7); g.userData.w[0].rotation.z = 1.3 + fl * 0.6; g.userData.w[1].rotation.z = -1.3 - fl * 0.6; dSoft(p.x, p.y, 28, C.glow, 0.6, true); break; }
       case 'wave': { const a = 1 - p.t / p.life; dCrescent(p.x, p.y - 20, p.dir > 0 ? 0 : Math.PI, 60, 26, C.glow, a * 0.9, true); dCrescent(p.x - p.dir * 12, p.y - 14, p.dir > 0 ? 0 : Math.PI, 40, 18, '#ffffff', a * 0.7, true); break; }
-      case 'cleave': { const a = 1 - p.t / p.life, sc = o.ch.scale; dCrescent(p.x, p.y, p.dir > 0 ? 0 : Math.PI, 130 * sc, 46 * sc, '#ff2a45', a, true); dCrescent(p.x, p.y, p.dir > 0 ? 0 : Math.PI, 100 * sc, 30 * sc, '#ffffff', a * 0.8, true); break; }
+      case 'cleave': { const a = 1 - p.t / p.life, sc = o.ch.scale; dCrescent(p.x, p.y, p.dir > 0 ? 0 : Math.PI, 130 * sc, 46 * sc, '#ff6a13', a, true); dCrescent(p.x, p.y, p.dir > 0 ? 0 : Math.PI, 100 * sc, 30 * sc, '#ffffff', a * 0.8, true); break; }
       case 'sword': { const t = 'sword' + o.slot; const g = ppGet(t, nxt(t), () => weaponProto(o).clone()); g.position.set(X(p.x), Y(p.y), 0.15); g.rotation.set(0, 0, -p.rot); g.children[0].position.y = -0.5 * o.ch.scale; if (p.mode === 'out' || p.mode === 'return') dRing(p.x, p.y, 48, C.glow, 0.45); else if (p.mode === 'chain') dStreak(p.x, p.y, p.x - Math.sign(p.vx) * 90, p.y, 10, C.glow, 0.5); break; }
       case 'spear': { const t = 'spear' + o.slot; const g = ppGet(t, nxt(t), () => weaponProto(o).clone()); const d = p.mode === 'stuck' ? (p.wall ? [p.dir, 0] : (p.floor ? nrm(p.dir || 1, 0.18) : [1, 0])) : nrm(p.vx || p.dir, p.vy); g.position.set(X(p.x - d[0] * 36), Y(p.y - d[1] * 36), 0.12); g.rotation.set(0, 0, -Math.atan2(d[1], d[0]) - Math.PI / 2); if (p.mode === 'fly' || p.mode === 'return') dStreak(p.x, p.y, p.x - d[0] * 130, p.y - d[1] * 130, 6, C.glow, 0.5); break; }
       case 'bomb': { const g = ppGet('bomb', nxt('bomb'), () => mkBomb(C.glow)); g.position.set(X(p.x), Y(p.y), 0.15); const blink = (p.life - p.t) < 90 ? (p.t >> 2) % 2 : (p.t >> 4) % 2; g.userData.fuse.material.color.set(blink ? '#ff5a3a' : C.glow); break; }
