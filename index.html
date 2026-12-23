@@ -567,7 +567,7 @@ function charSwing(f, m) {
 // every melee hit: the shared punch layer (body thump + transient crack, scaled by weight) + the fighter's signature layer
 function charHit(att, dmg, px, py, lx, ly, sound, pw) {
   const k = att && KIT[att.key], w = clamp(dmg / 16, 0, 1);
-  if (sound) { SFX.impact(pw === undefined ? w : pw); if (k) k.hit(w, att); }
+  if (sound) { SFX.impact(pw === undefined ? w : pw); if (k) k.hit(Math.max(w, pw ? pw * 0.4 : 0), att); }
   if (k) k.fx(px, py, lx, ly, Math.min(8, dmg | 0));
 }
 // themed extras for specials
@@ -1469,7 +1469,129 @@ function shotKeys(aim, deep) {
   const loose = { h: [h[0] - 5, h[1]], f, b, L: -18 - up, t: -.9, a: aim + 3, e: 0, w: aim + 96, A: aim - 184, E: 40 }, rest = { h: [h[0] - 3, h[1] + 1], f, b, L: -12 - up, t: -.7, a: aim - 5, e: 6, w: aim + 80, A: aim - 178, E: 22 };
   return { keys: [[0, nock], [3, nock], [5, draw, 'quad'], [7, hold, 'lin'], [8, loose, 'lin'], [11, Object.assign({}, loose, { L: -23 - up, h: [h[0] - 8, h[1]] }), 'quad'], [18, rest, 'io']] };
 }
+// ---------- EVERY FIGHTER THEIR OWN RHYTHM ----------
+// A press can land more than once. `beats` are the contacts of one press: F the frame, k the body on contact, w an optional
+// wind-up pose before it (at frame wF), src which weapon or limb draws the crescent, d the share of the move's damage.
+// All beats but the last are light ticks that hold the foe in place; the last one does whatever the move always did.
+//   Bramm    DUM · DUM · DOOM                    one huge swing per press
+//   Vesper   tk-tk · tk-tk · tk-tk-tk — SHING    two blades that never stop
+//   Lumen    one-two · hook-uppercut · kick-kick-kick — HEEL
+//   Sorrel   whack · whack-whack · thwip — THWIP
+//   Marisol  stab-stab · SLAM · butt — CLEAVE
+const KICK = (deg, L, x = 6) => ({ h: [x, 44], b: [-4], L, t: .6, a: 40, e: 88, A: -34, E: 70, fl1: deg, fl2: 0 }), CHAMBER = (L = -6, x = 1) => ({ h: [x, 43], b: [-4], L, t: .4, ...GUARDF, fl1: 84, fl2: -128 });
+const STAB = w => ({ h: [15, 34], f: [32], b: [-32], L: 28, t: -.9, a: 88 + (w - 90) * .6, e: 2, w }), DRAWN = (w = 90) => ({ h: [4, 36], f: [28], b: [-28], L: 10, t: .7, a: -14, e: 100, w });
+const BEATS = {
+  NINJA: {
+    jab: { c: SWINGS.NINJA.jab.c, beats: [
+      { F: 8, d: .5, rk: 'up', src: ['w'], k: SWINGS.NINJA.jab.k, t: { h: [14, 33], f: [32], b: [-30], L: 18, t: -.8, a: 142, e: 12, w: 178, A: -60, E: 50, W: -90 } },
+      { F: 12, d: .5, rk: 'thrust', src: ['w2'], k: { h: [18, 31], f: [34], b: [-31, 2], L: 26, t: 1, a: 150, e: 34, w: 232, A: 92, E: 0, W: 96 } }],
+      f: { h: [17, 35], f: [34], b: [-27, 4], L: 10, t: 1.2, a: 164, e: 44, w: 252, A: 140, E: 6, W: 168 } },
+    jab2: { c: { h: [-2, 42], f: [18, 4], b: [-18], L: -14, t: .9, a: 172, e: 46, w: 256, A: 150, E: 40, W: 226 }, beats: [
+      { F: 8, d: .5, rk: 'down', src: ['w'], k: SWINGS.NINJA.jab2.k, t: { h: [14, 31], f: [31], b: [-30], L: 36, t: -.6, a: 40, e: 4, w: 36, A: 166, E: 24, W: 226 } },
+      { F: 12, d: .5, rk: 'down', src: ['w2'], k: { h: [18, 28], f: [34], b: [-32], L: 40, t: .9, a: -20, e: 24, w: -30, A: 90, E: 0, W: 92 } }],
+      f: { h: [19, 26], f: [35], b: [-33], L: 46, t: 1.1, a: -40, e: 30, w: -60, A: 24, E: 4, W: 20 } },
+    jab3: { c: { h: [2, 30], f: [30], b: [-28], L: 26, t: .8, a: -40, e: 40, w: -84, A: -20, E: 40, W: -40 }, beats: [
+      { F: 8, d: .16, rk: 'up', src: ['w'], k: { h: [14, 31], f: [32], b: [-30], L: 24, t: -.7, a: 100, e: 0, w: 112, A: -50, E: 40, W: -84 } },
+      { F: 11, d: .16, rk: 'down', src: ['w2'], k: { h: [16, 31], f: [33], b: [-30], L: 26, t: .9, a: 150, e: 20, w: 200, A: 98, E: 0, W: 104 } },
+      { F: 14, d: .16, rk: 'down', src: ['w'], k: { h: [17, 30], f: [34], b: [-31], L: 30, t: -.8, a: 84, e: 0, w: 80, A: -30, E: 50, W: -70 } },
+      { F: 23, d: .52, rk: 'spin', src: ['w', 'w2'], wF: 18, w: { h: [2, 42], f: [24, 6], b: [-26], L: -20, t: 0, a: 160, e: 40, w: 246, A: 154, E: 44, W: 236 }, k: { h: [22, 27], f: [42], b: [-38], L: 38, t: 0, a: 88, e: 0, w: 76, A: 92, E: 0, W: 108 } }],
+      f: { h: [25, 25], f: [44], b: [-39], L: 40, t: 0, a: 6, e: 4, w: -14, A: 168, E: 4, W: 194 } },
+    fj: { c: SWINGS.NINJA.fj.c, beats: [
+      { F: 8, d: .5, rk: 'up', src: ['w'], k: { h: [20, 27], f: [40], b: [-38], L: 38, t: -.5, a: 92, e: 0, w: 96, A: -50, E: 20, W: -80 }, t: { h: [21, 29], f: [41], b: [-37], L: 28, t: -.4, a: 140, e: 6, w: 164, A: -10, E: 10, W: -10 } },
+      { F: 11, d: .5, rk: 'up', src: ['w2'], k: { h: [23, 29], f: [42], b: [-37, 2], L: 28, t: .8, a: 156, e: 16, w: 200, A: 94, E: 0, W: 100 } }],
+      f: { h: [23, 34], f: [42], b: [-34, 4], L: 8, t: 1, a: 166, e: 24, w: 226, A: 156, E: 6, W: 184 } },
+    fjm: { c: { h: [0, 32], f: [18], b: [-20], L: 14, a: 84, e: 0, w: 92, A: -84, E: 0, W: -92, spin: 60 }, beats: [
+      { F: 8, d: .5, rk: 'spin', src: ['w2'], k: { h: [8, 32], f: [22], b: [-22], L: 14, a: 90, e: 0, w: 92, A: -90, E: 0, W: -92, spin: -172 } },
+      { F: 12, d: .5, rk: 'spin', src: ['w'], k: { h: [14, 31], f: [31], b: [-30], L: 18, a: 92, e: 0, w: 94, A: -90, E: 0, W: -94, spin: -352 } }],
+      f: { h: [15, 32], f: [32], b: [-30], L: 16, a: 96, e: 0, w: 102, A: -92, E: 0, W: -100, spin: -404 } },
+    fj2: { c: { h: [-6, 34], f: [16], b: [-24], L: 8, t: 0, a: -20, e: 108, w: 90, A: -26, E: 112, W: 88 }, beats: [
+      { F: 8, d: .35, rk: 'thrust', src: ['w', 'w2'], k: { h: [22, 28], f: [40], b: [-38], L: 34, t: 0, a: 90, e: 0, w: 92, A: 86, E: 0, W: 88 } },
+      { F: 17, d: .65, rk: 'up', src: ['w', 'w2'], wF: 14, w: { h: [15, 30], f: [40], b: [-36], L: 22, t: 0, a: 64, e: 50, w: 100, A: 56, E: 56, W: 84 }, k: { h: [22, 33], f: [41], b: [-36, 2], L: 10, t: 0, a: 124, e: 0, w: 138, A: 58, E: 0, W: 44 } }],
+      f: { h: [21, 38], f: [41], b: [-33, 4], L: -8, t: 0, a: 172, e: 4, w: 206, A: 4, E: 4, W: -20 } }
+  },
+  EUREKA: {
+    jab: { c: SWINGS.EUREKA.jab.c, beats: [
+      { F: 8, d: .45, rk: 'thrust', src: ['fh'], k: SWINGS.EUREKA.jab.k },
+      { F: 12, d: .55, rk: 'thrust', src: ['bh'], k: { h: [18, 36], f: [29], b: [-24, 6], L: 24, t: 1.1, a: 22, e: 124, A: 92, E: 0 } }],
+      f: { h: [18, 37], f: [29], b: [-24, 6], L: 20, t: .9, a: 28, e: 120, A: 84, E: 22 } },
+    jab2: { c: { h: [2, 34], f: [22], b: [-20], L: 16, t: 1, a: -30, e: 96, A: 40, E: 108 }, beats: [
+      { F: 8, d: .4, rk: 'down', src: ['fh'], k: { h: [13, 33], f: [27], b: [-24, 3], L: 28, t: -1, a: 72, e: 22, A: -30, E: 112 } },
+      { F: 14, d: .6, rk: 'up', src: ['bh'], wF: 11, w: { h: [9, 28], f: [27], b: [-24], L: 30, t: -1.1, a: 40, e: 110, A: -40, E: 76 }, k: { h: [17, 43], f: [27], b: [-18, 8], L: 4, t: 1.1, a: 16, e: 126, A: 108, E: 24 } }],
+      f: { h: [16, 48], f: [25], b: [-14, 11], L: -12, t: 1.2, a: 8, e: 128, A: 162, E: 22 } },
+    jab3: { c: CHAMBER(-4), beats: [
+      { F: 8, d: .15, rk: 'down', src: ['ff'], k: KICK(66, -14) },
+      { F: 12, d: .15, rk: 'thrust', src: ['ff'], wF: 10, w: CHAMBER(-12, 3), k: KICK(92, -26, 8) },
+      { F: 16, d: .15, rk: 'up', src: ['ff'], wF: 14, w: CHAMBER(-18, 5), k: KICK(120, -36, 9) },
+      { F: 26, d: .55, rk: 'spin', src: ['ff'], wF: 21, w: { h: [2, 36], f: [16], b: [-14], L: 12, spin: -70, ...GUARDF }, k: { h: [8, 45], b: [-2], L: -28, spin: -356, a: 30, e: 70, A: -46, E: 60, fl1: 108, fl2: 0 } }],
+      f: { h: [9, 43], b: [-4], L: -14, spin: -400, ...GUARDF, fl1: 82, fl2: -50 } },
+    fj: { c: SWINGS.EUREKA.fj.c, beats: [
+      { F: 8, d: .5, rk: 'down', src: ['ff'], k: KICK(72, -16, 8) },
+      { F: 13, d: .5, rk: 'up', src: ['ff'], wF: 11, w: CHAMBER(-14, 6), k: KICK(112, -36, 11) }],
+      f: { h: [11, 43], b: [-6], L: -14, t: .3, ...GUARDF, fl1: 86, fl2: -92 } },
+    fj2: { c: { h: [-4, 34], f: [14], b: [-18], L: 20, t: .4, a: 100, e: 40, A: 80, E: 60 }, beats: [
+      { F: 8, d: .4, rk: 'down', src: ['ff'], k: { h: [18, 42], b: [-8, 4], L: 14, t: .2, a: 60, e: 50, A: 30, E: 80, fl1: 96, fl2: -112 } },
+      { F: 17, d: .6, rk: 'up', src: ['ff'], wF: 13, w: { h: [6, 36], f: [16], b: [-12], L: 12, spin: -60, ...GUARDF }, k: { h: [9, 46], b: [-2, 2], L: -34, spin: -356, a: 26, e: 60, A: -54, E: 50, fl1: 128, fl2: 0 } }],
+      f: { h: [9, 45], b: [-4], L: -18, spin: -400, ...GUARDF, fl1: 98, fl2: -70 } }
+  },
+  KNOCKT: {
+    jab2: { club: 1, c: SWINGS.KNOCKT.jab2.c, beats: [
+      { F: 8, d: .5, rk: 'down', src: ['w'], k: SWINGS.KNOCKT.jab2.k },
+      { F: 14, d: .5, rk: 'up', src: ['w'], wF: 11, w: { h: [12, 29], f: [28], b: [-28], L: 40, t: .8, a: 10, e: 10, w: 4 }, k: { h: [17, 36], f: [31], b: [-27, 2], L: 14, t: -.5, a: 90, e: 0, w: 98 } }],
+      f: { h: [15, 43], f: [30], b: [-22, 5], L: -6, t: -1.1, a: 160, e: 26, w: 214 } },
+    fj2: { club: 1, c: SWINGS.KNOCKT.fj2.c, beats: [
+      { F: 8, d: .5, rk: 'spin', src: ['w'], k: { h: [8, 35], f: [22], b: [-22], L: 14, a: 90, e: 0, w: 92, spin: -352 } },
+      { F: 14, d: .5, rk: 'spin', src: ['w'], k: { h: [15, 34], f: [29], b: [-28], L: 18, a: 90, e: 0, w: 94, spin: -712 } }],
+      f: { h: [16, 35], f: [30], b: [-28], L: 14, a: 94, e: 4, w: 102, spin: -764 } },
+    jab3: { shot: 128, shots: [[8, 96, .3], [20, 128, .7]] }
+  },
+  SARISSAE: {
+    jab: { c: SWINGS.SARISSAE.jab.c, beats: [
+      { F: 8, d: .5, rk: 'thrust', src: ['w'], k: STAB(86) },
+      { F: 13, d: .5, rk: 'thrust', src: ['w'], wF: 11, w: DRAWN(90), k: { h: [19, 32], f: [36], b: [-34], L: 32, t: -1, a: 90, e: 0, w: 92 } }],
+      f: { h: [18, 33], f: [35], b: [-33], L: 26, t: -.7, a: 72, e: 26, w: 91 } },
+    jab3: { c: { h: [0, 33], f: [24], b: [-26], L: 26, t: -.8, a: 30, e: 20, w: 200 }, beats: [
+      { F: 8, d: .35, rk: 'thrust', src: ['w'], k: { h: [14, 34], f: [30], b: [-28], L: 20, t: .9, a: 66, e: 24, w: 264 } },
+      { F: 17, d: .65, rk: 'up', src: ['w'], wF: 13, w: { h: [2, 29], f: [26], b: [-28], L: 30, t: 1, a: -24, e: 14, w: -66 }, m: { h: [9, 32], f: [29], b: [-27], L: 24, t: .2, a: 30, e: 6, w: 10, len: .42 }, k: { h: [17, 37], f: [33], b: [-28], L: 14, t: -.6, a: 90, e: 0, w: 98 } }],
+      f: { h: [14, 45], f: [31], b: [-20, 6], L: -10, t: -1.1, a: 168, e: 14, w: 206 } },
+    fj3: { c: DRAWN(84), beats: [
+      { F: 8, d: .15, rk: 'thrust', src: ['w'], k: STAB(80) },
+      { F: 12, d: .15, rk: 'thrust', src: ['w'], wF: 10, w: DRAWN(94), k: STAB(97) },
+      { F: 16, d: .15, rk: 'thrust', src: ['w'], wF: 14, w: DRAWN(88), k: STAB(88) },
+      { F: 25, d: .55, rk: 'up', src: ['w'], wF: 21, w: SWINGS.SARISSAE.fj3.c, k: SWINGS.SARISSAE.fj3.k }],
+      f: SWINGS.SARISSAE.fj3.f }
+  }
+};
+BEATS.SARISSAE_U = { jab: BEATS.EUREKA.jab, jab3: BEATS.EUREKA.jab3, fj: BEATS.EUREKA.fj };
+function beatKeys(s, base, T) {
+  const c = G(s.c), out = [[0, c], [5, c, 'quad']]; let last = c, lF = 5;
+  s.beats.forEach((b, i) => {
+    const k = G(b.k);
+    if (i === 0) { const m = mixP(c, k, 0.42); for (const q of BODY_LEAD) m[q] = lerp(pv(c, q), pv(k, q), 0.7); out.push([6, mixP(k, c, 1.04), 'lin'], [7, m, 'lin']); }
+    else if (b.w) { const w = G(b.w); out.push([b.wF, w, 'quad']); if (b.m) out.push([b.F - 1, G(b.m), 'quad']); else if (b.F - b.wF > 2) out.push([b.F - 2, mixP(k, w, 1.05), 'lin']); }
+    out.push([b.F, k, 'lin']); if (b.t) out.push([b.F + 2, G(b.t), 'quad']); last = k; lF = b.F;
+  });
+  const f = G(s.f), end = Object.assign({}, base); for (const q of ANGLE_KEYS) { let v = pv(end, q); const r = pv(f, q); while (v - r > 180) v -= 360; while (r - v > 180) v += 360; end[q] = v; }
+  out.push([lF + 2, mixP(last, f, 0.62), 'lin'], [lF + 5, f, 'quad'], [lF + 13, mixP(f, end, 0.14), 'io'], [T, end, 'io']); return out;
+}
+// two arrows: a snap shot, then a full draw
+function multiShotKeys(shots, base, T) {
+  const out = []; let t0 = 0;
+  shots.forEach(([F, aim], i) => { const K = shotKeys(aim, 0).keys.map(q => [q[0], G(q[1]), q[2] || 'quad']); if (i === 0) out.push(K[0], K[1], [5, K[2][1], 'quad'], [7, K[3][1], 'lin'], [8, K[4][1], 'lin']); else out.push([t0 + 4, K[0][1], 'io'], [F - 6, K[2][1], 'quad'], [F - 1, K[3][1], 'lin'], [F, K[4][1], 'lin'], [F + 3, K[5][1], 'quad'], [F + 10, K[6][1], 'io']); t0 = F; });
+  out.push([T, base, 'io']); return out;
+}
+const TICK = { ang: 24, bkb: 140, kbg: 0.1, hs: 1.4, hsMin: 20, pop: false, hsFix: 0, toCenter: false };
+function applyBeats(m, jid, key, base) {
+  const B = BEATS[jid] && BEATS[jid][key]; if (!B || m.air) return false;
+  const bs = B.shots ? B.shots.map(([F, aim, d], i) => ({ F, d, aim, rk: 'thrust', src: [] })) : B.beats, end = bs[bs.length - 1].F, x0 = m.hb[0], s = x0.r ? m.scale || 1 : 1;
+  m.t += end - 8; m.iasa += end - 8; m.jEnd = end; m.beats = bs; m.ex = true; m.kin = null; m.club = !!B.club; m.slam = 0; m.shot = B.shot || 0; m.blast = 0;
+  const B2 = Object.assign({}, base, { wl: 1, ox: 0 }); m.kf = B.shots ? multiShotKeys(B.shots, B2, m.t) : beatKeys(B, B2, m.t);
+  const X0 = (SWEET[jid] || 58) * 0.86; m.hb = [];
+  bs.forEach((b, i) => { const tick = i < bs.length - 1, o = Object.assign({}, x0, tick ? TICK : {}, { f0: b.F, f1: b.F + (tick ? 1 : 2), g: i, dmg: x0.dmg * b.d, mh: true, tick, rk: b.rk, x: X0, y: -52, r: 40 });
+    m.hb.push(o, Object.assign({}, o, { x: X0 * 0.75, y: -24, r: 32 })); });
+  return true;
+}
 function applySwing(m, jid, key, base) {
+  if (applyBeats(m, jid, key, base)) return m;
   let s = SWINGS[jid] && SWINGS[jid][key]; if (!s) return m;
   if (s.shot) s = Object.assign({}, s, shotKeys(s.shot, s.deep));
   m.kf = swingKeys(s, Object.assign({}, base, { wl: 1, ox: 0 }), m.t); m.ex = true; m.kin = null; m.club = !!s.club; m.shot = s.shot || 0; m.slam = s.slam || 0; if (s.shot) m.blast = 180 - s.shot; return m;
@@ -1657,7 +1779,7 @@ function startMove(f, keyOrMove) {
   if (!m.jStrike) { f.comboType = null; f.comboStep = 0; f.comboWindowTimer = 0; }
   f.move = m; f.jSlide = 0; f.moveUse = (f.moveUse || 0) + 1; f.staleF = undefined; f.moveF = 0; f.hitList.clear(); f.hasHit = false; f.canCancelAttack = f.canJumpCancel = false; f.hitF = 0; f.charge = 0; f.chargeHeld = !!m.charge; f.tumble = false;
   f.state = m.isUpB ? 'UP_SPECIAL' : 'ATTACK'; f.stateT = 0; f.counter = 0;
-  if (chained) { const fin = f.comboStep > 0 && f.comboStep >= f.maxSteps - 1 && f.grounded; f.moveF = fin ? (FIN_WIND[f.key] || 0) : 2; f.chainF0 = f.moveF; }
+  if (chained) { const fin = f.comboStep > 0 && f.comboStep >= f.maxSteps - 1 && f.grounded; f.moveF = m.beats ? 2 : fin ? (FIN_WIND[f.key] || 0) : 2; f.chainF0 = f.moveF; }
   else if (m.jStrike && !m.air && f.key !== 'REND') f.moveF = 1;                                 // light hands: the opener is a frame quicker
                          // string stages flow: skip the first 3 wind-up frames
   f.startPose = Object.assign({}, f.pose); f.startF0 = f.moveF;
@@ -1775,7 +1897,7 @@ const HIT_WEIGHT = { REND: 1.4, SARISSAE: 1.1, KNOCKT: 1.05, EUREKA: 1, NINJA: 0
 //  grip     while the string can still go on the foe is held; when it lapses they keep only the stun the hit itself earned
 //  inputs   any J pressed after the swing starts carries over, and there are STR_WIN frames after each hit to press the next one
 const STR_WIN = 24, FIN_BEAT = 12, FIN_WIND = { REND: -3, SARISSAE: -2, KNOCKT: -2, EUREKA: -2, NINJA: -2 };
-const SWEET = { REND: 82, SARISSAE: 84, KNOCKT: 74, NINJA: 72, EUREKA: 62, SARISSAE_U: 56 };
+const SWEET = { REND: 82, SARISSAE: 84, KNOCKT: 74, NINJA: 74, EUREKA: 68, SARISSAE_U: 62 };
 const sweetSpot = f => (SWEET[moveProfile(f).jid] || 58) * f.ch.scale;
 const isStr = f => f.comboType === 'nlight' || f.comboType === 'slight';
 const stringWin = f => isStr(f) && f.comboStep < f.maxSteps - 1 ? STR_WIN : COMBO_WINDOW;
@@ -1847,11 +1969,11 @@ function jHitCancel(f) {
   if (inp.p.atk > 0) {
     const route = vicOf(f) && routeFor(f);               // J + a direction not used yet in this combo branches there
     if (route || (f.grounded && f.comboType === 'ulight')) {
-      if (f.moveF < f.hitF + (GAP[f.key] || STAGE_GAP)) return false;
+      if (f.moveF < Math.max(f.hitF, f.move.jEnd || 0) + (GAP[f.key] || STAGE_GAP)) return false;
       const v = canChase(f); if (v && (f.comboType === 'ulight' || !route)) { chaseJump(f, v); inp.p.atk = BUF; return true; }   // J again after a launcher: chase + aerial in one press
       if (route) { take(inp, 'atk'); startRoute(f, route); return true; }
     }
-    if (canAdvanceString(f)) { if (f.moveF < f.hitF + (GAP[f.key] || STAGE_GAP)) return false;   // J buffered: the strike reads, then the next stage fires
+    if (canAdvanceString(f)) { if (f.moveF < Math.max(f.hitF, f.move.jEnd || 0) + (GAP[f.key] || STAGE_GAP)) return false;   // J buffered: the strike reads, then the next stage fires
       take(inp, 'atk'); doAttack(f); return true; }
     if (inp.age) for (const k of ['left', 'right']) if (inp.p[k] > 0 && inp.age[k] < 4) { inp.p[k] = 0; inp.age[k] = 99; }      // the direction was part of that J, not a Dash-In
     inp.p.atk = 0;                                       // final stage: J does nothing (Dash / Jump / L / K continue the combo)
@@ -1875,8 +1997,8 @@ function jNoOvershoot(f) {
   if (f.vx * f.facing > maxV) f.vx = f.facing * maxV;
 }
 // the step into the next hit: covers exactly the distance to the sweet spot in the 3 frames before contact
-function stringStep(f) {
-  const v = f.comboStep > 0 && isStr(f) ? vicOf(f) : null; if (!v || (v.x - f.x) * f.facing < 0) return false;
+function stringStep(f, any) {
+  const v = (any || f.comboStep > 0) && isStr(f) ? vicOf(f) : null; if (!v || (v.x - f.x) * f.facing < 0) return false;
   f.vx = f.facing * clamp(((v.x - f.x) * f.facing - sweetSpot(f) + 12) / (3 * dt), -80, 760); f.jSlide = 0; f.carryF = 4; return true;
 }
 function jStrikeFrame(f, m) {
@@ -1900,8 +2022,9 @@ function jStrikeFrame(f, m) {
     const t = weaponTip(f, f.J);
     for (let i = 0; i < 4; i++) P({ type: 'line', x: t[0] - f.facing * (10 + i * 16) * s, y: t[1] + (R() - .5) * 26 * s, rel: [f.facing * (60 + R() * 50) * s, (R() - .5) * 10], col: 'rgba(235,240,255,1)', w: 2.5, life: 9, add: true });
   }
-  if (m.blast && F === m.jA0) {                            // the arrow leaves the string
-    const a = m.blast * D2R, h = f.J.fHand, dx = Math.sin(a) * f.facing, dy = -Math.cos(a), nx = -dy, ny = dx;
+  const shot = m.shot && m.beats ? m.beats.find(b => b.F === F) : null;
+  if ((m.blast && F === m.jA0) || shot) {                            // the arrow leaves the string
+    const a = (shot ? 180 - shot.aim : m.blast) * D2R, h = f.J.fHand, dx = Math.sin(a) * f.facing, dy = -Math.cos(a), nx = -dy, ny = dx;
     for (const [w, c, o] of [[13, '#ffbe0b', 0], [5, '#ffffff', 0]]) P({ type: 'line', x: h[0] + dx * 30, y: h[1] + dy * 30, rel: [dx * 96, dy * 96], vx: dx * 1900, vy: dy * 1900, col: c, w, life: 14, add: false });
     P({ type: 'star4', x: h[0] + dx * 14, y: h[1] + dy * 14, size: 44, col: '#ffffff', life: 4, ang: 0.4 });
     for (const k of [-1, 1]) P({ type: 'line', x: h[0], y: h[1], rel: [nx * 40 * k - dx * 14, ny * 40 * k - dy * 14], col: '#ffbe0b', w: 5, life: 8, add: false });
@@ -2852,7 +2975,8 @@ function applyHit(att, v, hb, px, py, face, isProj) {
     // forward-carrying strings: every landed stage of a Neutral / Forward J string drives attacker AND victim across the
     // stage together (attacker 260, victim 240) with a gentle spacing lock, so the next stage is always in reach
     if (!isProj && att.move && att.move.jStrike && att.grounded && (att.comboType === 'slight' || att.comboType === 'nlight')) {
-      if (att.comboStep < att.maxSteps - 1) {             // plant, and knock them back onto the sweet spot
+      if (hb.tick) att.comboWindowTimer = Math.max(att.comboWindowTimer, STR_WIN);
+      if (att.comboStep < att.maxSteps - 1 || hb.tick) {             // plant, and knock them back onto the sweet spot
         att.vx = att.facing * 70; att.carryF = 0;
         if (v.state === 'HITSTUN') {
           v.kvx = 0; v.vx = 0; v.skidT = 9; v.jCarry = { by: att, ox: sweetSpot(att), t: 60, face: att.facing, type: att.comboType, step: att.comboStep, use: att.moveUse, stun: v.hitstun };
@@ -2863,9 +2987,9 @@ function applyHit(att, v, hb, px, py, face, isProj) {
     if (att.state !== 'HITSTUN' && att.state !== 'DEAD') { att.canSparkCancel = true; att.sparkWindow = SPARK_WINDOW; }
   }
   comboHit(att, v, hb, dmg, px, py, isProj, I);
-  v.finP = att && !isProj && att.move && att.move.jStrike && isStr(att) && att.maxSteps > 1 && att.comboStep >= att.maxSteps - 1 ? 1 : 0;
-  const rk = att && !isProj && att.move && att.move.jStrike && isStr(att) ? (REACT[moveProfile(att).jid] || {})[att.move.key] : null;
-  if (rk) { v.facing = -att.facing; v.flinch.kind = rk; v.flinch.str = 0.85 + 0.15 * att.comboStep; if (att.comboStep < att.maxSteps - 1) { lx = REACT_DIR[rk][0] * face; ly = REACT_DIR[rk][1]; } }
+  v.finP = att && !isProj && att.move && att.move.jStrike && isStr(att) && att.maxSteps > 1 && att.comboStep >= att.maxSteps - 1 && !hb.tick ? 1 : 0;
+  const rk = att && !isProj && att.move && att.move.jStrike && isStr(att) ? hb.rk || (REACT[moveProfile(att).jid] || {})[att.move.key] : null;
+  if (rk) { v.facing = -att.facing; v.flinch.kind = rk; v.flinch.str = 0.85 + 0.15 * att.comboStep; if (att.comboStep < att.maxSteps - 1 || hb.tick) { lx = REACT_DIR[rk][0] * face; ly = REACT_DIR[rk][1]; } }
   // feedback — Tier 2 (lethal trajectory) › Tier 1 (heavy smash) › ordinary hit
   const strong = !!hb.smash, ang = Math.atan2(ly, lx);
   const lethal = game.mode === 'fight' && !v.preview && !game.moon && (willKill(v, 1) || willKill(v, 1.1));   // lethal, or within 10% of it
@@ -2874,11 +2998,11 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   { const sc = (att && SLASH_COL[att.key]) || '#ffffff', sz = (strong ? 58 : 32) + dmg * 1.6, a0 = Math.atan2(ly, lx);
     P({ type: 'star4', x: px, y: py, size: sz, col: sc, life: 5, ang: a0 + Math.PI / 4 }); P({ type: 'star4', x: px, y: py, size: sz * 0.6, col: '#ffffff', life: 4, ang: a0 + Math.PI / 4 });
     for (let i = 0; i < (strong ? 5 : 3); i++) { const n = strong ? 5 : 3, a = a0 + (i - (n - 1) / 2) * 0.34, r0 = 24, r1 = r0 + (strong ? 96 : 52) * (1 - Math.abs(i - (n - 1) / 2) * 0.22); P({ type: 'line', x: px + Math.cos(a) * r0, y: py + Math.sin(a) * r0, x2: px + Math.cos(a) * r1, y2: py + Math.sin(a) * r1, col: i % 2 ? '#ffffff' : sc, w: strong ? 7 : 5, life: 7, add: false }); } }
-  const jl = att && !isProj && att.move && att.move.jStrike, jst = jl && att.comboType ? att.comboStep : 0, jfin = !!(jl && att.comboType && att.maxSteps > 1 && jst >= att.maxSteps - 1), tier = att && !isProj ? comboTier(att) : 0;
-  const pw = strong ? 1.1 + tier * 0.06 : jfin ? 0.95 + tier * 0.08 : jl ? 0.45 + jst * 0.12 + tier * 0.07 : clamp(dmg / 14, 0.15, 1);
+  const jl = att && !isProj && att.move && att.move.jStrike, jst = jl && att.comboType ? att.comboStep : 0, jfin = !!(jl && !hb.tick && att.comboType && att.maxSteps > 1 && jst >= att.maxSteps - 1), tier = att && !isProj ? comboTier(att) : 0;
+  const pw = strong ? 1.1 + tier * 0.06 : jfin ? 0.95 + tier * 0.08 : hb.tick ? 0.42 + tier * 0.05 : jl ? 0.45 + jst * 0.12 + tier * 0.07 : clamp(dmg / 14, 0.15, 1);
   charHit(att, dmg, px, py, lx, ly, !lethal && !strong, pw);                // signature impact sound + particles per fighter
   if (att && att.key === 'REND' && (strong || (!isProj && att.move && (att.move.key === 'dair' || att.move.key === 'fair')))) shatterFX(px, v.grounded ? v.y : py + 20, 8);
-  if (att && !isProj && !lethal && dmg >= 2.5) hypeHit(att, v, px, py, ang, pw, strong || jfin, (att && SLASH_COL[att.key]) || '#ffffff', Math.round(60 * (strong ? HEAVY_HITSTOP + 0.03 : jl ? ((jfin ? 0.165 : 0.068 + jst * 0.018) * (HIT_WEIGHT[att.key] || 1) + Math.min(3, tier) * 0.011) : 0.06)));
+  if (att && !isProj && !lethal && (dmg >= 2.5 || hb.mh)) hypeHit(att, v, px, py, ang, pw, strong || jfin, (att && SLASH_COL[att.key]) || '#ffffff', Math.round(60 * (strong ? HEAVY_HITSTOP + 0.03 : hb.tick ? 0.05 : jl ? ((jfin ? 0.165 : 0.068 + jst * 0.018) * (HIT_WEIGHT[att.key] || 1) + Math.min(3, tier) * 0.011) : 0.06)));
   if (lethal) { crimsonMoon(isProj ? null : att, v, px, py, ang); return; }
   if (strong) {
     inkImpact(isProj ? null : att, v, px, py, ang); freeze([v, isProj ? null : att], HEAVY_HITSTOP + 0.03); impactFrame(2); camKick(lx, ly, 26);   // Heavy L: meaty freeze + impact frame
@@ -2888,8 +3012,8 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   if (kb > 1000) P({ type: 'crescent', x: px, y: py, ang, len: 90 + dmg * 3, bulge: 26, thick: 18, c1: '#ffffff', c2: att ? att.col.accent + '00' : 'rgba(255,255,255,0)', life: 12 });
   const heavyBlade = att && !isProj && att.key === 'REND' && !att.swordOut ? 1.6 : 1;      // Rend's greatsword lands with extra weight
   if (att && !isProj && att.move && att.move.jStrike) {     // light J connects: meaty 45 ms freeze on both fighters, impact sparks, micro-shake
-    const st = att.comboType ? att.comboStep : 0, fin = att.comboType && att.maxSteps > 1 && st >= att.maxSteps - 1;
-    const wt = HIT_WEIGHT[att.key] || 1; freeze([v, att], (fin ? 0.165 : 0.068 + st * 0.018) * wt + Math.min(3, tier) * 0.011); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1; v.hsMax = v.hsF; v.hsDir = [lx, ly];
+    const st = att.comboType ? att.comboStep : 0, fin = !hb.tick && att.comboType && att.maxSteps > 1 && st >= att.maxSteps - 1;
+    const wt = HIT_WEIGHT[att.key] || 1; freeze([v, att], hb.tick ? 0.05 : (fin ? 0.165 : 0.068 + st * 0.018) * wt + Math.min(3, tier) * 0.011); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1; v.hsMax = v.hsF; v.hsDir = [lx, ly];
     camKick(lx, ly, fin ? 20 : 7 + st * 3 + tier);
     if (fin) { P({ type: 'slashcut', x: px, y: py, ang: ang - 0.55, len: 260, life: 9 }); SFX.subWarm(110, 34, 0.55, 0.28); }
   }
@@ -3131,7 +3255,7 @@ function updateOrb(f) {
 //  Every value that matters lives in plain numeric fighter fields, so online snapshots carry all of it.
 // =====================================================================
 const BAR = 100, METER_MAX = 300, DRIVE_COST = 100, BURST_COST = 200;
-const COMBAT0 = { hypeT: 0, finP: 0, slowF: 0, critT: 0, armorT: 0, pdT: 0, clashT: 0, clashN: 0, clashW: -1, clashCD: 0, routeM: 0, lastVic: -1, cHits: 0, cDmg: 0, cVar: 0, cT: 0, comboBy: -1, gb: 0, gbUsed: false, driven: 0, techT: 0, pullT: 0, grabV: -1, ultHold: 0 };
+const COMBAT0 = { cTick: 0, hypeT: 0, finP: 0, slowF: 0, critT: 0, armorT: 0, pdT: 0, clashT: 0, clashN: 0, clashW: -1, clashCD: 0, routeM: 0, lastVic: -1, cHits: 0, cDmg: 0, cVar: 0, cT: 0, comboBy: -1, gb: 0, gbUsed: false, driven: 0, techT: 0, pullT: 0, grabV: -1, ultHold: 0 };
 const RBIT = { nlight: 1, slight: 2, ulight: 4, dlight: 8, nair: 16, fair: 32, bair: 64, uair: 128, dair: 256, chase: 512 };
 const SPARK_BLOCKED = new Set(['HITSTUN', 'PARRIED', 'DIZZY', 'DEAD', 'RESPAWN', 'LEDGE', 'LEDGE_CLIMB', 'KNOCKDOWN', 'TECH', 'ROLL', 'CLASH', 'SPOTDODGE', 'AIRDODGE', 'JUMPSQUAT']);
 const GRAB_FROM = new Set(['IDLE', 'RUN', 'CROUCH', 'DASH', 'LAND', 'SHIELD']);
@@ -3146,24 +3270,25 @@ function addMeter(f, n) {
 const stunScale = (n, rep) => Math.max(0.3, 1 - 0.045 * Math.max(0, n - 2)) * Math.pow(0.68, rep);
 const dmgScale = n => Math.max(0.32, 1 - 0.07 * Math.max(0, n - 1));
 function hitInfo(att, v, hb, isProj) {
-  const linked = v.state === 'HITSTUN' || v.state === 'PARRIED', n = linked ? v.combo + 1 : 0;
+  const linked = v.state === 'HITSTUN' || v.state === 'PARRIED'; let n = linked ? v.combo + 1 : 0;
   if (!linked || !v.comboKeys) { v.comboKeys = []; v.comboUse = null; v.gbUsed = false; v.driven = 0; }
   const key = isProj ? 'p:' + (hb.type || 'burst') : att && att.move ? att.move.key : 'free', use = isProj ? null : (att ? att.slot : 9) + ':' + (att ? att.moveUse : 0);
   let rep = 0; for (const k of v.comboKeys) if (k === key) rep++;
+  const same = !!(linked && hb.mh && use && use === v.comboUse); if (same) n = v.combo;
   if (use && use === v.comboUse) rep = Math.max(0, rep - 1); else { v.comboKeys.push(key); v.comboUse = use; }     // the hits of one multi-hit move count once
   const m = v.move, melee = att && !isProj;
   const punish = melee && !linked && v.state === 'ATTACK' && m && !v.hasHit && m.hb && m.hb.length > 0 && v.moveF > Math.max(...m.hb.map(h => h.f1)) + 1;
   const crit = !!(melee && att.critT > 0);
   if (crit) att.critT = 0;
   let mul = hb.ult ? Math.max(0.6, dmgScale(hb.ultN)) : dmgScale(n); if (crit) mul *= 1.35; if (punish) mul *= 1.2;
-  return { n, rep, linked, crit, punish, mul, stun: stunScale(n, rep), bonus: (crit ? 12 : 0) + (punish ? (m.smash ? 16 : 7) : 0) };
+  return { n, rep, same, linked, crit, punish, mul, stun: stunScale(n, rep), bonus: (crit ? 12 : 0) + (punish ? (m.smash ? 16 : 7) : 0) };
 }
 function comboHit(att, v, hb, dmg, px, py, isProj, I) {
   if (I.punish) { textFX(v.x, v.y - v.h - 54, 'PUNISH!', '#ff9a4a'); P({ type: 'star4', x: px, y: py, size: 48, col: '#ff9a4a', life: 7, ang: 0.4 }); }
   if (I.crit) { textFX(v.x, v.y - v.h - 74, 'CRITICAL!', '#d9a8ff'); inkImpact(att, v, px, py, 0); }
   if (!att) return;
-  if (!hb.ult) addMeter(att, (dmg * 1.6 + 2) * (I.rep ? 0.4 : 1) * (v.driven ? 0 : 1)); addMeter(v, dmg * 0.8);
-  if (I.n === 0 || v.comboBy !== att.slot || att.cHits === 0) { att.cHits = 1; att.cDmg = dmg; att.cVar = 1; } else { att.cHits++; att.cDmg += dmg; if (!I.rep) att.cVar++; }
+  if (!hb.ult) addMeter(att, (dmg * 1.6 + (I.same ? 0 : 2)) * (I.rep ? 0.4 : 1) * (v.driven ? 0 : 1)); addMeter(v, dmg * 0.8);
+  if (!I.linked || v.comboBy !== att.slot || att.cHits === 0) { att.cHits = 1; att.cDmg = dmg; att.cVar = 1; att.cTick = 0; } else { att.cHits++; att.cDmg += dmg; if (I.same) att.cTick++; else if (!I.rep) att.cVar++; }
   v.comboBy = att.slot; att.lastVic = v.slot; att.cT = 70;
   if (isProj || !att.move || !att.move.jStrike) return;
   const key = att.move.key; if (att.grounded) v.pullT = 24;                    // a skid along the floor between string hits is a stagger, not a knockdown
@@ -3344,7 +3469,7 @@ function checkClash() {
 }
 function clashSparks(x, y, n) { sparkFX(x, y, n, '#ffe14d', 700, 20); sparkFX(x, y, n >> 1, '#ffffff', 520, 14); P({ type: 'star4', x, y, size: 26 + n * 2, col: '#ffffff', life: 3, ang: R() * 1.5 }); }
 function lightClash(a, b, x, y, d) {        // both blades bounce; both players may act at once, so the faster read wins
-  for (const [f, k, o] of [[a, -d, b], [b, d, a]]) { f.hasHit = true; f.hitF = f.moveF; f.hitList.add(o.slot + ':0'); f.hitList.add(o.slot + ':1'); f.canCancelAttack = f.canJumpCancel = true; f.comboWindowTimer = COMBO_WINDOW; f.canSparkCancel = true; f.sparkWindow = SPARK_WINDOW; f.vx = k * 340; f.carryF = 0; f.jSlide = 0; f.clashCD = 22; f.jLock = 0; addMeter(f, 8); }
+  for (const [f, k, o] of [[a, -d, b], [b, d, a]]) { f.hasHit = true; f.hitF = f.moveF; f.hitList.add(o.slot + ':0'); f.hitList.add(o.slot + ':1'); f.hitList.add(o.slot + ':2'); f.hitList.add(o.slot + ':3'); f.canCancelAttack = f.canJumpCancel = true; f.comboWindowTimer = COMBO_WINDOW; f.canSparkCancel = true; f.sparkWindow = SPARK_WINDOW; f.vx = k * 340; f.carryF = 0; f.jSlide = 0; f.clashCD = 22; f.jLock = 0; addMeter(f, 8); }
   clashSparks(x, y, 14); textFX(x, y - 60, 'CLASH!', '#ffe14d'); freeze([a, b], 0.13); game.shake = Math.max(game.shake, 6); SFX.clang(); SFX.steel([1700, 2550], 0.05, 0.12);
 }
 function startClash(a, b) {
@@ -3539,7 +3664,7 @@ const RANKS = [[3, 'NICE'], [5, 'WILD'], [8, 'SAVAGE'], [11, 'INSANE'], [15, 'SP
 // =====================================================================
 const CALM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const TIER_COL = ['#ffffff', '#ffe14d', '#ffa01f', '#ff4a2a', '#ff2d8a', '#8ff6ff'];
-const comboQ = f => f.cHits * 0.55 + f.cVar * 0.75;
+const comboQ = f => (f.cHits - f.cTick * 0.7) * 0.55 + f.cVar * 0.75;
 const comboTier = f => { if (!f || f.cHits < 2) return 0; const q = comboQ(f); let t = 0; for (const [n] of RANKS) if (q >= n) t++; return t; };
 function zoomPunch(x, y, a) { if (CALM) a *= 0.4; if (a >= (game.punch || 0)) { game.punch = a; game.pX = x; game.pY = y; } }
 function rumble(f, strong, weak, ms) {
@@ -3553,7 +3678,7 @@ function rumble(f, strong, weak, ms) {
 function hypeHit(att, v, px, py, ang, pw, big, col, stop) {
   const n = att.cHits, tier = comboTier(att), up = tier > att.hypeT, c = Math.cos(ang), s = Math.sin(ang); att.hypeT = n < 2 ? 0 : tier;
   // --- burst: opens on contact, holds for the first half of the freeze, then gets sucked away so the recoil reads
-  P({ type: 'burst', x: px + c * 6, y: py + s * 6, size: 30 + 34 * pw, col, ang, hold: Math.max(2, Math.round(stop * 0.45)), life: Math.max(2, Math.round(stop * 0.45)) + 5, spin: 0 });
+  P({ type: 'burst', x: px + c * 6, y: py + s * 6, size: (30 + 34 * pw) * (stop <= 3 ? 0.62 : 1), col, ang, hold: Math.max(2, Math.round(stop * 0.45)), life: Math.max(2, Math.round(stop * 0.45)) + 5, spin: 0 });
   // --- the force goes THROUGH them: needles out of the far side, a few back past the attacker
   const k = 3 + Math.round(4 * pw);
   for (let i = 0; i < k; i++) { const a = ang + (R() - 0.5) * (big ? 1.3 : 0.85), q = 1 - Math.abs(a - ang) * 0.6, r0 = 26 + R() * 10; P({ type: 'spark', x: px + Math.cos(a) * r0, y: py + Math.sin(a) * r0, vx: Math.cos(a) * (700 + 900 * pw) * q, vy: Math.sin(a) * (700 + 900 * pw) * q, size: 30 + 46 * pw * q, col: i % 3 ? col : '#ffffff', life: 9 + R() * 6 | 0, drag: 0.8, add: false }); }
@@ -3565,7 +3690,7 @@ function hypeHit(att, v, px, py, ang, pw, big, col, stop) {
   if (!CALM) game.roll = (sign(c) || 1) * -(big ? 0.03 : 0.007 * pw);
   rumble(att, big ? 0.9 : 0.25 + 0.3 * pw, 0.5, big ? 200 : 70 + 40 * pw); rumble(v, big ? 1 : 0.4 + 0.35 * pw, 0.8, big ? 280 : 100 + 50 * pw);
   // --- the combo sings
-  if (n >= 2) SFX.comboNote(n, tier); if (big && n >= 3) SFX.comboChord(n, tier);
+  if (n >= 2) SFX.comboNote(Math.round(n - att.cTick * 0.5), tier); if (big && n >= 3) SFX.comboChord(n, tier);
   if (up && tier >= 2) {
     SFX.tierUp(tier); zoomPunch(px, py, 0.1 + tier * 0.012);
     for (let i = 0; i < 6 + tier * 2; i++) { const a = i / (6 + tier * 2) * TAU + R() * 0.3; P({ type: 'inkline', x: px, y: py, ang: a, r0: 46, r1: 130 + tier * 22, w: 5 + tier, life: 11 }); }
@@ -3819,6 +3944,7 @@ function updateMove(f) {
   if (m.sfxF === f.moveF) charSwing(f, m);
   if (m.onFrame) m.onFrame(f, f.moveF);
   if (m.jStrike) jStrikeFrame(f, m);
+  if (m.beats) for (let i = 1; i < m.beats.length; i++) { const b = m.beats[i]; if (f.moveF === b.F - 2) charSwing(f, m); if (f.moveF === b.F - 3 && f.grounded) stringStep(f, true); }
   if (m.ex && m.slam && f.moveF === m.jA0 + 3) slamFX(f, m);
   if (m.ex && f.grounded && f.moveF === m.jA0 + 1 && !f.hasHit && !(m.lunge >= 400 || m.slide)) f.vx *= 0.55;      // the front foot plants
   if (f.state !== 'ATTACK' || f.move !== m) return;
@@ -3835,7 +3961,7 @@ function updateMove(f) {
   if (m.grapple) { grappleTick(f); return; }
   if (!f.grounded && !m.dive) checkFastFall(f);
   // light attacks: cancel-on-hit window opens on frame 6 once the strike has connected
-  if (m.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF < Math.max(m.iasa, f.hitF + stringWin(f))) { if (jHitCancel(f)) return; }   // (no walk-out here: holding A/D can't restart Stage 1)
+  if (m.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF > (m.jEnd || 0) && f.moveF < Math.max(m.iasa, f.hitF + stringWin(f))) { if (jHitCancel(f)) return; }   // (no walk-out here: holding A/D can't restart Stage 1)
   // zero-lag hit-confirm links / IASA
   else if (m.smash && f.hasHit && f.moveF > f.hitF + 4 && f.moveF < (m.hitIasa || 0) && (inp.p.spc > 0 || inp.p.jump > 0)) {   // HEAVY → SPECIAL / JUMP route on hit
     if (f.grounded ? groundActionable(f) : airActionable(f)) return;
@@ -4390,10 +4516,12 @@ function updateChains(f, J, wx, wy) {
 // flashes on Beat 2 and dissolves tail-first over TIP_FADE frames during Beat 3.
 const TIP_SUB = 6, TIP_FADE = 10, TIP_MAX = 96;
 function tipSrcOf(f, m) { const armed = (f.key === 'REND' && !f.swordOut) || f.key === 'NINJA' || (f.key === 'SARISSAE' && f.spearHeld); return m.trailSrc || (armed ? 'w' : 'fh'); }
+function beatOf(m, F) { if (m.shot) return -1; for (let i = m.beats.length - 1; i >= 0; i--) { const b = m.beats[i]; if (F >= b.F - (i ? 1 : 0) && F <= b.F + 3) return i; } return -1; }
 function tipLive(f, m, F) {
   if (m.grapple || m.flight) return false;
   // crescents are drawn exactly while the hitboxes are live (1:1); sub-sampling from the previous frame draws the arc into frame f0
   if (m.trailW) return m.trailW.some(w => F >= w[0] && F <= w[1]);        // ultimates: scripted slashes with no hitbox of their own
+  if (m.beats) return beatOf(m, F) >= 0;
   if (m.ex) return !m.shot && F >= m.jA0 && F <= m.jA0 + 4;
   if (m.jStrike) return F >= m.jA0 && F <= m.jA1 + (m.kin ? 1 : 0);
   for (const w of sprMoveInfo(m).W) if (F >= w.f0 && F <= w.f1) return true;
@@ -4405,10 +4533,11 @@ function recordTips(f) {
   T.clock++;
   const m = f.move, atk = m && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL') && f.vanish <= 0;
   const live = atk && tipLive(f, m, f.moveF);
-  let cur = T.strokes[T.strokes.length - 1]; const open = cur && !cur.end;
-  if (open && (!live || cur.use !== f.moveUse)) { cur.end = T.clock; }
-  if (live) {
-    if (!cur || cur.end) { cur = { use: f.moveUse, pts: [], end: 0, spline: true, light: !!m.jStrike, fadeN: SPLINE_LINGER, s: f.ch.scale, src: tipSrcOf(f, m), col: SLASH_COL[f.key] || f.col.glow, w: m.ribbon && m.ribbon.w ? clamp(0.55 + m.ribbon.w * 0.1, 0.55, 0.75) : 0.62 }; T.strokes.push(cur); if (T.strokes.length > 4) T.strokes.shift(); }
+  const bi = live && m.beats ? beatOf(m, f.moveF) : -1, srcs = bi >= 0 ? m.beats[bi].src : live ? [tipSrcOf(f, m)] : [];
+  for (const st of T.strokes) if (!st.end && (!live || st.use !== f.moveUse || st.beat !== bi)) st.end = T.clock;
+  for (const src of srcs) {
+    let cur = T.strokes.find(st => !st.end && st.src === src);
+    if (!cur) { cur = { beat: bi, use: f.moveUse, pts: [], end: 0, spline: true, light: !!m.jStrike, fadeN: SPLINE_LINGER, s: f.ch.scale, src, col: SLASH_COL[f.key] || f.col.glow, w: m.ribbon && m.ribbon.w ? clamp(0.55 + m.ribbon.w * 0.1, 0.55, 0.75) : 0.62 }; T.strokes.push(cur); if (T.strokes.length > 7) T.strokes.shift(); }
     const P0 = T.prev, sub = P0 && P0.clock === T.clock - 1 && P0.use === f.moveUse ? TIP_SUB : 1;
     for (let k = 1; k <= sub; k++) {
       const t = k / sub; let pose = f.pose, x = f.x, y = f.y;
@@ -5338,7 +5467,7 @@ function sprAttackPhase(m, F) {
   const i = lastKey(m.kf, F);
   return { ph: 'f' + i, F: clamp(Math.max(m.kf[i][0], w.f1 + 3), 0, m.t - 1) };
 }
-function sprBowPull(m, F) { const mk = m && m.key; if (m && m.inv) F = m.inv(F); return (mk === 'arrow' && F < 8) || (mk === 'starburst' && F < 18) || (mk === 'volley' && F >= 10 && F < 18) || (mk === 'ultKnockt' && F > 12 && F < 106) || !!(m && m.shot && F >= 3 && F < 8); }
+function sprBowPull(m, F) { const mk = m && m.key; if (m && m.inv) F = m.inv(F); return (mk === 'arrow' && F < 8) || (mk === 'starburst' && F < 18) || (mk === 'volley' && F >= 10 && F < 18) || (mk === 'ultKnockt' && F > 12 && F < 106) || !!(m && m.shot && (m.beats ? (F >= 3 && F < 8) || (F >= 14 && F < m.jEnd) : F >= 3 && F < 8)); }
 function sprWeapons(f, J, pull) {
   const L = J.L, w = { b: null, f: null }, d = nrm(J.wdir[0], J.wdir[1]);
   switch (f.key) {
@@ -6219,7 +6348,7 @@ function simCore() {
   checkHits();
   for (const f of fighters) if (f.snapHit) { f.snapHit = 0; if (f.state === 'HITSTUN') { targetPose(f, f.tgt); const vel = f.poseV || (f.poseV = {}); for (const k of PK) { let a = pv(f.pose, k); const b = pv(f.tgt, k); if (ANGLE_KEYS.has(k)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } f.pose[k] = lerp(a, b, 0.85); vel[k] = 0; } f.J = computeJoints(f, f.x, f.y, f.pose); } }   // recoil shows during the freeze, not after it
   updateParticles();
-  for (const f of fighters) tickInput(f.inp, f.frozen || (f.state === 'ATTACK' && f.move && f.move.jStrike && f.moveF <= f.move.jA1), f.frozen);
+  for (const f of fighters) tickInput(f.inp, f.frozen || (f.state === 'ATTACK' && f.move && f.move.jStrike && f.moveF <= (f.move.jEnd || f.move.jA1)), f.frozen);
   game.shake *= 0.86; if (game.shake < 0.3) game.shake = 0;
   game.punch = (game.punch || 0) * 0.86; hypeTick();
 }
