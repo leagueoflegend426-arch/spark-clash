@@ -34,6 +34,7 @@ canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 </style>
 <canvas id="game" tabindex="0" aria-label="Spark Clash game"></canvas>
 <div id="labels"></div>
+<div id="hype" aria-hidden="true"><div class="hn"><b></b><div><span class="hh"></span><span class="hd"></span></div></div><div class="hr"></div><div class="hb"><i></i></div></div>
 <div id="count"></div>
 <div id="hint">WASD move · Space jump · Z / Shift dash &amp; dodge · I / Ctrl guard &amp; parry · J strike (+ direction) · K special · L heavy · Guard + J grab · Guard + L Spark Drive · Guard + K ultimate · Esc pause</div>
 <div id="toast" role="status"></div>
@@ -64,6 +65,25 @@ canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 .sg i.on{opacity:1;box-shadow:0 0 7px var(--c)}
 .sg.max i{background:#fff;box-shadow:0 0 10px var(--c),0 0 3px #fff;animation:sgmax .5s infinite alternate}
 @keyframes sgmax{to{background:var(--c)}}
+#hype{position:fixed;top:13%;left:3.2vw;z-index:4;pointer-events:none;opacity:0;transform:translateX(-60px) rotate(-5deg);transform-origin:0 0;transition:opacity .16s,transform .2s cubic-bezier(.2,1.4,.4,1);font-family:"Arial Black",Impact,sans-serif;font-weight:900;font-style:italic;color:var(--h,#fff);--u:min(11.5vw,17vh)}
+#hype.r{left:auto;right:3.2vw;transform:translateX(60px) rotate(5deg);transform-origin:100% 0;text-align:right}
+#hype.on{opacity:1;transform:rotate(-5deg)}#hype.r.on{transform:rotate(5deg)}
+#hype .hn{display:flex;align-items:flex-end;gap:calc(var(--u)*.09)}#hype.r .hn{flex-direction:row-reverse}
+#hype b{display:block;font-size:calc(var(--u)*var(--s,1));line-height:.86;-webkit-text-stroke:calc(var(--u)*.11) #0a0812;paint-order:stroke fill;transform-origin:50% 80%}
+#hype b.pop{animation:hpop .2s cubic-bezier(.1,.9,.3,1)}
+@keyframes hpop{0%{transform:scale(1.75) rotate(var(--j,4deg));color:#fff}45%{transform:scale(.93)}100%{transform:none}}
+#hype .hn div{display:flex;flex-direction:column;padding-bottom:calc(var(--u)*.04)}
+#hype .hh,#hype .hd{white-space:nowrap;-webkit-text-stroke:calc(var(--u)*.05) #0a0812;paint-order:stroke fill;color:#fff;line-height:1.05}
+#hype .hh{font-size:calc(var(--u)*.17)}#hype .hd{font-size:calc(var(--u)*.3)}
+#hype .hr{font-size:calc(var(--u)*.46);line-height:1;height:1em;margin-top:calc(var(--u)*.08);-webkit-text-stroke:calc(var(--u)*.08) #0a0812;paint-order:stroke fill;white-space:nowrap;transform-origin:20% 50%}
+#hype.r .hr{transform-origin:80% 50%}
+#hype .hr.slam{animation:hslam .3s cubic-bezier(.15,.9,.25,1)}
+@keyframes hslam{0%{transform:scale(3.4) rotate(-9deg);opacity:0;color:#fff}40%{transform:scale(.88);opacity:1}100%{transform:none}}
+#hype .hb{width:calc(var(--u)*1.7);height:calc(var(--u)*.075);margin-top:calc(var(--u)*.07);background:#0a0812;border:calc(var(--u)*.02) solid #0a0812;transform:skewX(-18deg)}
+#hype.r .hb{margin-left:auto}#hype .hb i{display:block;height:100%;width:0;background:var(--h,#fff);transition:width .12s}
+#hype.hot .hn{animation:hshk .09s infinite alternate}@keyframes hshk{from{transform:translate(-1.5px,1px)}to{transform:translate(1.5px,-1px)}}
+#hype.bank .hn{animation:hbank .34s cubic-bezier(.2,1.5,.4,1)}@keyframes hbank{0%{transform:scale(1.35)}100%{transform:none}}#hype.bank .hb{display:none}
+#hud .cmb{display:none}
 .cmb{position:absolute;left:4px;bottom:calc(100% + 8px);display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-family:"Arial Black",Impact,sans-serif;font-weight:900;-webkit-text-stroke:5px #0a0812;paint-order:stroke fill;opacity:0;transform:translateY(8px);transition:opacity .15s,transform .15s}
 .cmb.on{opacity:1;transform:none}
 .cmb b{font-size:44px;line-height:.9;color:var(--c)}.cmb b.pop{animation:cpop .16s ease-out}
@@ -293,9 +313,9 @@ const SFX = {
       this.ac = new AC();
       this.master = this.ac.createGain(); this.master.gain.value = this.muted ? 0 : this.vol;
       // master → 5.5 kHz gentle low-pass warmth → DynamicsCompressor (glues combos, rich and weighty) → makeup → speakers
-      const warm = this.ac.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 5500; warm.Q.value = 0.5;
-      const comp = this.ac.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4.5; comp.attack.value = 0.003; comp.release.value = 0.16;
-      this.master.connect(warm); warm.connect(comp); const makeup = this.ac.createGain(); makeup.gain.value = 1.8; comp.connect(makeup); makeup.connect(this.ac.destination);
+      const warm = this.ac.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 8000; warm.Q.value = 0.5;
+      const comp = this.ac.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4.5; comp.attack.value = 0.012; comp.release.value = 0.13;
+      this.master.connect(warm); warm.connect(comp); const makeup = this.ac.createGain(); makeup.gain.value = 1.8; comp.connect(makeup); const lim = this.ac.createWaveShaper(), lc = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = i / 2048 - 1, a = Math.abs(x) * 2.5; lc[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.38 * Math.tanh((a - 0.6) / 0.38)); } lim.curve = lc; const lg = this.ac.createGain(); lg.gain.value = 0.4; makeup.connect(lg); lg.connect(lim); lim.connect(this.ac.destination);      // soft ceiling: stacked hits get louder, never crackle
       const n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 1.8) / Math.tanh(1.8); } this.warmCurve = c;   // subtle warm saturation
       const len = this.ac.sampleRate; const b = this.ac.createBuffer(1, len, this.ac.sampleRate); const d = b.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = R() * 2 - 1; this.noise = b;
@@ -545,9 +565,9 @@ function charSwing(f, m) {
   if (f.J && m.trailSrc) { const tb = trailPts(f, f.J, m.trailSrc); k.trail(f, tb[0]); }
 }
 // every melee hit: the shared punch layer (body thump + transient crack, scaled by weight) + the fighter's signature layer
-function charHit(att, dmg, px, py, lx, ly, sound) {
+function charHit(att, dmg, px, py, lx, ly, sound, pw) {
   const k = att && KIT[att.key], w = clamp(dmg / 16, 0, 1);
-  if (sound) { SFX.crack(w); SFX.punch(w); if (k) k.hit(w, att); }
+  if (sound) { SFX.impact(pw === undefined ? w : pw); if (k) k.hit(w, att); }
   if (k) k.fx(px, py, lx, ly, Math.min(8, dmg | 0));
 }
 // themed extras for specials
@@ -2854,29 +2874,26 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   { const sc = (att && SLASH_COL[att.key]) || '#ffffff', sz = (strong ? 58 : 32) + dmg * 1.6, a0 = Math.atan2(ly, lx);
     P({ type: 'star4', x: px, y: py, size: sz, col: sc, life: 5, ang: a0 + Math.PI / 4 }); P({ type: 'star4', x: px, y: py, size: sz * 0.6, col: '#ffffff', life: 4, ang: a0 + Math.PI / 4 });
     for (let i = 0; i < (strong ? 5 : 3); i++) { const n = strong ? 5 : 3, a = a0 + (i - (n - 1) / 2) * 0.34, r0 = 24, r1 = r0 + (strong ? 96 : 52) * (1 - Math.abs(i - (n - 1) / 2) * 0.22); P({ type: 'line', x: px + Math.cos(a) * r0, y: py + Math.sin(a) * r0, x2: px + Math.cos(a) * r1, y2: py + Math.sin(a) * r1, col: i % 2 ? '#ffffff' : sc, w: strong ? 7 : 5, life: 7, add: false }); } }
-  charHit(att, dmg, px, py, lx, ly, !lethal && !strong);                // signature impact sound + particles per fighter
+  const jl = att && !isProj && att.move && att.move.jStrike, jst = jl && att.comboType ? att.comboStep : 0, jfin = !!(jl && att.comboType && att.maxSteps > 1 && jst >= att.maxSteps - 1), tier = att && !isProj ? comboTier(att) : 0;
+  const pw = strong ? 1.1 + tier * 0.06 : jfin ? 0.95 + tier * 0.08 : jl ? 0.45 + jst * 0.12 + tier * 0.07 : clamp(dmg / 14, 0.15, 1);
+  charHit(att, dmg, px, py, lx, ly, !lethal && !strong, pw);                // signature impact sound + particles per fighter
   if (att && att.key === 'REND' && (strong || (!isProj && att.move && (att.move.key === 'dair' || att.move.key === 'fair')))) shatterFX(px, v.grounded ? v.y : py + 20, 8);
+  if (att && !isProj && !lethal && dmg >= 2.5) hypeHit(att, v, px, py, ang, pw, strong || jfin, (att && SLASH_COL[att.key]) || '#ffffff', Math.round(60 * (strong ? HEAVY_HITSTOP + 0.03 : jl ? ((jfin ? 0.165 : 0.068 + jst * 0.018) * (HIT_WEIGHT[att.key] || 1) + Math.min(3, tier) * 0.011) : 0.06)));
   if (lethal) { crimsonMoon(isProj ? null : att, v, px, py, ang); return; }
   if (strong) {
-    inkImpact(isProj ? null : att, v, px, py, ang); freeze([v, isProj ? null : att], HEAVY_HITSTOP); impactFrame(2); camKick(lx, ly, 22);   // Heavy L: meaty freeze + impact frame
-    game.shake = Math.max(game.shake, 9 + dmg * 0.4); game.punch = 0.14; game.pX = px; game.pY = py; SFX.clang();
+    inkImpact(isProj ? null : att, v, px, py, ang); freeze([v, isProj ? null : att], HEAVY_HITSTOP + 0.03); impactFrame(2); camKick(lx, ly, 26);   // Heavy L: meaty freeze + impact frame
+    game.shake = Math.max(game.shake, 9 + dmg * 0.4); zoomPunch(px, py, 0.18); SFX.impact(1.1); SFX.clang(); v.hsMax = v.hsF; v.hsDir = [lx, ly]; v.lightHS = 0;
     return;
   }
   if (kb > 1000) P({ type: 'crescent', x: px, y: py, ang, len: 90 + dmg * 3, bulge: 26, thick: 18, c1: '#ffffff', c2: att ? att.col.accent + '00' : 'rgba(255,255,255,0)', life: 12 });
   const heavyBlade = att && !isProj && att.key === 'REND' && !att.swordOut ? 1.6 : 1;      // Rend's greatsword lands with extra weight
   if (att && !isProj && att.move && att.move.jStrike) {     // light J connects: meaty 45 ms freeze on both fighters, impact sparks, micro-shake
     const st = att.comboType ? att.comboStep : 0, fin = att.comboType && att.maxSteps > 1 && st >= att.maxSteps - 1;
-    const wt = HIT_WEIGHT[att.key] || 1; freeze([v, att], (fin ? 0.165 : 0.068 + st * 0.018) * wt); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1; v.hsMax = v.hsF; v.hsDir = [lx, ly];
-    camKick(lx, ly, fin ? 16 : 5 + st * 3);
-    if (fin) { game.punch = 0.09; game.pX = px; game.pY = py; P({ type: 'slashcut', x: px, y: py, ang: ang - 0.55, len: 260, life: 9 }); SFX.subWarm(110, 34, 0.55, 0.28); }
-    if (att.comboType && att.maxSteps > 1) {          // sequence readout: 1 → 2 → 3 HIT!
-      const n = att.cHits || st + 1, old = v.hitTxt;
-      if (old && old.tag === v.hitTag) old.life = 0;      // one counter that ticks up, not a pile of labels
-      const tp = P({ type: 'text', x: v.x, y: v.y - v.h - 30, txt: n + (fin ? ' HIT!' : ' HIT'), col: fin ? att.col.glow : '#ffffff', life: fin ? 50 : 30 });
-      v.hitTag = (v.hitTag || 0) + 1; tp.tag = v.hitTag; v.hitTxt = tp; SFX.punch(0.25 + st * 0.2);
-    }
+    const wt = HIT_WEIGHT[att.key] || 1; freeze([v, att], (fin ? 0.165 : 0.068 + st * 0.018) * wt + Math.min(3, tier) * 0.011); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1; v.hsMax = v.hsF; v.hsDir = [lx, ly];
+    camKick(lx, ly, fin ? 20 : 7 + st * 3 + tier);
+    if (fin) { P({ type: 'slashcut', x: px, y: py, ang: ang - 0.55, len: 260, life: 9 }); SFX.subWarm(110, 34, 0.55, 0.28); }
   }
-  else { freeze([v, isProj ? null : att], clamp(0.018 + dmg * 0.0028, 0.02, 0.055) * heavyBlade); game.shake = Math.max(game.shake, 2 + dmg * 0.35 * heavyBlade); v.lightHS = 0; }
+  else { freeze([v, isProj ? null : att], (!isProj && dmg >= 7 ? clamp(0.03 + dmg * 0.0045, 0.05, 0.1) : clamp(0.018 + dmg * 0.0028, 0.02, 0.055)) * heavyBlade); game.shake = Math.max(game.shake, 2 + dmg * 0.35 * heavyBlade); v.lightHS = 0; }
 }
 function parrySuccess(v, a) {
   addMeter(v, 40);
@@ -3114,7 +3131,7 @@ function updateOrb(f) {
 //  Every value that matters lives in plain numeric fighter fields, so online snapshots carry all of it.
 // =====================================================================
 const BAR = 100, METER_MAX = 300, DRIVE_COST = 100, BURST_COST = 200;
-const COMBAT0 = { finP: 0, slowF: 0, critT: 0, armorT: 0, pdT: 0, clashT: 0, clashN: 0, clashW: -1, clashCD: 0, routeM: 0, lastVic: -1, cHits: 0, cDmg: 0, cVar: 0, cT: 0, comboBy: -1, gb: 0, gbUsed: false, driven: 0, techT: 0, pullT: 0, grabV: -1, ultHold: 0 };
+const COMBAT0 = { hypeT: 0, finP: 0, slowF: 0, critT: 0, armorT: 0, pdT: 0, clashT: 0, clashN: 0, clashW: -1, clashCD: 0, routeM: 0, lastVic: -1, cHits: 0, cDmg: 0, cVar: 0, cT: 0, comboBy: -1, gb: 0, gbUsed: false, driven: 0, techT: 0, pullT: 0, grabV: -1, ultHold: 0 };
 const RBIT = { nlight: 1, slight: 2, ulight: 4, dlight: 8, nair: 16, fair: 32, bair: 64, uair: 128, dair: 256, chase: 512 };
 const SPARK_BLOCKED = new Set(['HITSTUN', 'PARRIED', 'DIZZY', 'DEAD', 'RESPAWN', 'LEDGE', 'LEDGE_CLIMB', 'KNOCKDOWN', 'TECH', 'ROLL', 'CLASH', 'SPOTDODGE', 'AIRDODGE', 'JUMPSQUAT']);
 const GRAB_FROM = new Set(['IDLE', 'RUN', 'CROUCH', 'DASH', 'LAND', 'SHIELD']);
@@ -3513,6 +3530,117 @@ function combatTick(f) {
   if (f.critT > 0 && game.frame % 6 === 0) P({ type: 'twinkle', x: f.x + (R() - .5) * 40, y: f.y - f.h * R(), size: 9, col: '#d9a8ff', life: 12, vy: -40, ang: R() * 3 });
 }
 const RANKS = [[3, 'NICE'], [5, 'WILD'], [8, 'SAVAGE'], [11, 'INSANE'], [15, 'SPARKING!']];
+// =====================================================================
+//  HYPE — the weight of a hit, and a combo that heats up
+//  every hit   a burst that holds through the freeze then snaps away, a camera hit, a layered punch, controller rumble
+//  the combo   each hit plays the next note of a rising scale, the counter grows, the arena goes dark, the attacker burns
+//  the finish  the last blow of a real combo gets an impact frame, a chord and a breath of slow motion as they fly
+//  Nothing here touches damage, stun or knockback: it runs on both sides of an online match from the same hits.
+// =====================================================================
+const CALM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const TIER_COL = ['#ffffff', '#ffe14d', '#ffa01f', '#ff4a2a', '#ff2d8a', '#8ff6ff'];
+const comboQ = f => f.cHits * 0.55 + f.cVar * 0.75;
+const comboTier = f => { if (!f || f.cHits < 2) return 0; const q = comboQ(f); let t = 0; for (const [n] of RANKS) if (q >= n) t++; return t; };
+function zoomPunch(x, y, a) { if (CALM) a *= 0.4; if (a >= (game.punch || 0)) { game.punch = a; game.pX = x; game.pY = y; } }
+function rumble(f, strong, weak, ms) {
+  try {
+    if (!f || f.cpu) return; const id = NET.role === 'client' ? (f.slot === NET.mySlot ? NET.localInput : '') : f.input;
+    if (!id || !id.startsWith('pad')) return; const g = safeGamepads()[+id.slice(3)], v = g && g.vibrationActuator; if (!v || !v.playEffect) return;
+    const p = v.playEffect('dual-rumble', { duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }); if (p && p.catch) p.catch(() => { });
+  } catch (e) { }
+}
+// pw ≈ 0.4 for a first jab, 1 for a finisher, up to 1.5 deep into a combo
+function hypeHit(att, v, px, py, ang, pw, big, col, stop) {
+  const n = att.cHits, tier = comboTier(att), up = tier > att.hypeT, c = Math.cos(ang), s = Math.sin(ang); att.hypeT = n < 2 ? 0 : tier;
+  // --- burst: opens on contact, holds for the first half of the freeze, then gets sucked away so the recoil reads
+  P({ type: 'burst', x: px + c * 6, y: py + s * 6, size: 30 + 34 * pw, col, ang, hold: Math.max(2, Math.round(stop * 0.45)), life: Math.max(2, Math.round(stop * 0.45)) + 5, spin: 0 });
+  // --- the force goes THROUGH them: needles out of the far side, a few back past the attacker
+  const k = 3 + Math.round(4 * pw);
+  for (let i = 0; i < k; i++) { const a = ang + (R() - 0.5) * (big ? 1.3 : 0.85), q = 1 - Math.abs(a - ang) * 0.6, r0 = 26 + R() * 10; P({ type: 'spark', x: px + Math.cos(a) * r0, y: py + Math.sin(a) * r0, vx: Math.cos(a) * (700 + 900 * pw) * q, vy: Math.sin(a) * (700 + 900 * pw) * q, size: 30 + 46 * pw * q, col: i % 3 ? col : '#ffffff', life: 9 + R() * 6 | 0, drag: 0.8, add: false }); }
+  for (let i = 0; i < 1 + Math.round(pw * 2); i++) { const a = ang + (R() < 0.5 ? 1 : -1) * (1.3 + R() * 0.7); P({ type: 'spark', x: px, y: py, vx: Math.cos(a) * 620 * pw, vy: Math.sin(a) * 620 * pw, size: 20 + 22 * pw, col: '#ffffff', life: 8, drag: 0.82, add: false }); }
+  if (big) { for (const d of [0, Math.PI]) P({ type: 'line', x: px + Math.cos(ang + d) * 20, y: py + Math.sin(ang + d) * 20, x2: px + Math.cos(ang + d) * (d ? 90 : 240), y2: py + Math.sin(ang + d) * (d ? 90 : 240), col: '#ffffff', w: 13, life: 9, add: false }); }
+  if (v.grounded) { const f = sign(c) || 1; for (let i = 0; i < 2 + Math.round(3 * pw); i++) P({ type: 'dust', x: v.x - f * 8 + (R() - .5) * 20, y: v.y - 3, vx: f * (90 + R() * 260 * pw), vy: -20 - R() * 110 * pw, size: 6 + R() * 7, col: 'rgba(226,214,240,1)', life: 16 + R() * 10 | 0, drag: 0.88 }); }
+  // --- camera: in towards the blow, and a tilt with the swing on the big ones
+  zoomPunch(px, py, (big ? 0.15 : 0.03 + 0.04 * pw) + tier * 0.008);
+  if (!CALM) game.roll = (sign(c) || 1) * -(big ? 0.03 : 0.007 * pw);
+  rumble(att, big ? 0.9 : 0.25 + 0.3 * pw, 0.5, big ? 200 : 70 + 40 * pw); rumble(v, big ? 1 : 0.4 + 0.35 * pw, 0.8, big ? 280 : 100 + 50 * pw);
+  // --- the combo sings
+  if (n >= 2) SFX.comboNote(n, tier); if (big && n >= 3) SFX.comboChord(n, tier);
+  if (up && tier >= 2) {
+    SFX.tierUp(tier); zoomPunch(px, py, 0.1 + tier * 0.012);
+    for (let i = 0; i < 6 + tier * 2; i++) { const a = i / (6 + tier * 2) * TAU + R() * 0.3; P({ type: 'inkline', x: px, y: py, ang: a, r0: 46, r1: 130 + tier * 22, w: 5 + tier, life: 11 }); }
+  }
+  // --- a real combo's finisher
+  if (big && n >= 6 && game.mode === 'fight' && game.frame - (game.hypeF ?? -999) > 80) { game.hypeF = game.frame; if (!CALM) impactFrame(2); game.slowQ = stop + 2; zoomPunch(px, py, 0.2); }
+}
+// every simulation frame: what a live combo does to the world
+function hypeTick() {
+  game.roll = (game.roll || 0) * 0.84;
+  if (game.slowQ > 0 && --game.slowQ === 0 && game.mode === 'fight') game.slowT = Math.max(game.slowT || 0, 0.26);      // the freeze is over: slow the first moment of the flight
+  if (game.mode !== 'fight') { game.hypeV = 0; return; }
+  let best = 0, bf = null;
+  for (const f of fighters) {
+    if (f.state === 'HITSTUN' && !f.frozen && !f.grounded) {              // launched: they tear a line through the air
+      const vx = f.vx + f.kvx, vy = f.vy + f.kvy, sp = Math.hypot(vx, vy), a = f.lastHitBy;
+      if (sp > 480) { const L = Math.min(110, sp * 0.085); P({ type: 'line', x: f.x - vx / sp * 14, y: f.y - f.h * (0.3 + R() * 0.45) - vy / sp * 14, rel: [-vx / sp * L, -vy / sp * L], col: R() < 0.4 ? '#ffffff' : (a && SLASH_COL[a.key]) || '#ffffff', w: 5, life: 7, add: false }); if (sp > 760 && game.frame % 2 === 0) P({ type: 'dust', x: f.x, y: f.y - f.h * 0.4, vx: vx * 0.06, vy: vy * 0.06, size: 8 + R() * 6, life: 16, drag: 0.92, col: '#fff' }); }
+    }
+    const v = f.cHits > 2 ? vicOf(f) : null; if (!v || f.ult) continue;
+    const t = comboTier(f); if (t > best) { best = t; bf = f; }
+    if (t >= 3 && !f.frozen && game.frame % 3 === 0) pushGhost(f, t >= 4 ? TIER_COL[t] : f.col.glow, 9, 0.42);
+    if (t >= 3 && game.frame % (t >= 4 ? 2 : 4) === 0) P({ type: 'spark', x: f.x + (R() - .5) * 44, y: f.y - R() * f.h * 0.8, vx: -f.facing * 30, vy: -260 - R() * 260, size: 16 + R() * 20, col: R() < 0.35 ? '#ffffff' : f.col.glow, life: 12 + R() * 8 | 0, drag: 0.95, add: false });
+  }
+  if (best >= 2) { const a = [0, 0, 0.42, 0.62, 0.74, 0.8][best]; if (!(game.dimT > 0) || game.dimA <= a || game.dimC === '#1a0b45') dimWorld('#1a0b45', a, 14); }
+  game.hypeV = best; game.hypeA = bf;
+}
+// deep in a combo the edges of the screen rush in towards the two of them
+function drawRush() {
+  const t = game.hypeV || 0, f = game.hypeA; if (t < 3 || !f || CALM || game.mode !== 'fight') return;
+  const v = bySlot(f.lastVic); if (!v) return; const x = (f.x + v.x) / 2, y = (f.y + v.y) / 2 - 50, D = Math.hypot(cam.hw, cam.hh), n = 10 + t * 5, q = game.frame / 3 | 0;
+  for (let i = 0; i < n; i++) { const h = Math.abs(Math.sin((q * 31 + i * 17.13) * 12.9898) * 43758.5453) % 1, h2 = Math.abs(Math.sin((q * 13 + i * 7.77) * 78.233) * 9631.77) % 1, a = (i + h) / n * TAU, r0 = D * (0.74 + 0.3 * h2), r1 = D * 1.6; dStreak(x + Math.cos(a) * r0, y + Math.sin(a) * r0, x + Math.cos(a) * r1, y + Math.sin(a) * r1, 5 + 13 * h2, i % 3 ? f.col.glow : '#ffffff', 0.9, false); }
+}
+// ---------- sound: a hit you feel in the desk ----------
+Object.assign(SFX, {
+  // slap (what makes it land) + knock (the bone) + driven body (the punch) + low mids (the meat) + on big hits a sub and a rolling tail
+  impact(w = 0.5) {
+    if (!this.ok()) return; const ac = this.ac, t = ac.currentTime, k = 0.95 + R() * 0.1, M = this.master;
+    const noise = (type, f0, f1, q, pk, d) => { const s = ac.createBufferSource(); s.buffer = this.noise; const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0 * k, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.001); g.gain.exponentialRampToValueAtTime(0.0006, t + d); s.connect(f); f.connect(g); g.connect(M); s.start(t, R() * 0.5); s.stop(t + d + 0.03); };
+    const osc = (type, f0, f1, glide, pk, d, drive) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0 * k, t); o.frequency.exponentialRampToValueAtTime(f1, t + glide); const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.0015); g.gain.exponentialRampToValueAtTime(0.0006, t + d); if (drive) { const pre = ac.createGain(); pre.gain.value = drive; const ws = ac.createWaveShaper(); ws.curve = this.warmCurve; o.connect(pre); pre.connect(ws); ws.connect(g); } else o.connect(g); g.connect(M); o.start(t); o.stop(t + d + 0.03); };
+    noise('bandpass', 2100, 1100, 0.7, 0.85 + 0.5 * w, 0.028 + 0.016 * w);
+    osc('triangle', 860, 165, 0.03, 0.24 + 0.16 * w, 0.055);
+    osc('sine', 175 + 35 * w, 47, 0.07 + 0.03 * w, 0.3 + 0.24 * w, 0.12 + 0.1 * w, 2.4);
+    noise('lowpass', 700, 240, 0.7, 0.26 + 0.34 * w, 0.07 + 0.05 * w);
+    if (w > 0.85) { osc('sine', 82, 31, 0.34, 0.42, 0.44, 1.6); noise('lowpass', 420, 70, 0.8, 0.4, 0.5); }
+  },
+  comboNote(n, tier) {          // minor pentatonic, one step up per hit
+    const S = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24], f = 196 * Math.pow(2, S[Math.min(S.length - 1, n - 2)] / 12), p = 0.07 + 0.008 * Math.min(n, 10);
+    this.osc('triangle', f, f, p, 0.22, { a: 0.002 }); this.osc('sine', f / 2, f / 2, p * 0.8, 0.18, { a: 0.002 });
+    if (tier >= 2) this.osc('triangle', f, f, p * 0.45, 0.2, { a: 0.002, at: 0.085, detune: 5 });
+    if (tier >= 3 && f * 1.5 < 900) this.osc('triangle', f * 1.5, f * 1.5, p * 0.5, 0.2, { a: 0.002, detune: -5 });
+  },
+  comboChord(n, tier) { for (const [f, p] of [[98, 0.1], [147, 0.08], [196, 0.08], [294, 0.06], [392, 0.05]].slice(0, 3 + Math.min(2, tier))) for (const d of [-7, 7]) this.osc('sawtooth', f, f, p * 0.6, 0.5 + 0.08 * tier, { a: 0.004, detune: d, filter: ['lowpass', 900 + 260 * tier, 0.8] }); },
+  tierUp(t) { [0, 5, 7, 12].forEach((s, i) => { const f = 220 * Math.pow(2, (s + t * 2) / 12); this.osc('triangle', Math.min(890, f), Math.min(890, f), 0.075, 0.2, { a: 0.002, at: 0.05 + i * 0.05 }); }); this.subWarm(120, 40, 0.4, 0.3, 0.05); },
+  comboBank(t) { [0, 7, 12, 16, 19].slice(0, 2 + t).forEach((s, i) => { const f = 261.6 * Math.pow(2, s / 12); this.osc('triangle', f, f, 0.07, 0.5, { a: 0.003, at: i * 0.055 }); }); }
+});
+// ---------- the big counter ----------
+const hypeEl = document.getElementById('hype'), HY = { f: null, n: 0, t: -1, end: 0, on: false };
+function updateHype() {
+  const now = performance.now(); let f = null; for (const g of fighters) if (g.cHits >= 2 && g.cT > 0 && (!f || g.cHits > f.cHits)) f = g;
+  const [num, hits, dmg, rk, bar] = HY.el || (HY.el = ['b', '.hh', '.hd', '.hr', '.hb i'].map(q => hypeEl.querySelector(q)));
+  const live = f && f.cT >= 39 && game.mode === 'fight';
+  if (live) {
+    const fresh = HY.f !== f || !HY.on || HY.end || f.cHits < HY.n, t = comboTier(f);
+    if (fresh) { HY.f = f; HY.n = 0; HY.t = 0; HY.end = 0; HY.on = true; const i = fighters.indexOf(f); hypeEl.className = 'on' + (i * 2 >= fighters.length ? ' r' : ''); rk.textContent = ''; }
+    if (f.cHits !== HY.n) {
+      HY.n = f.cHits; num.textContent = f.cHits; hits.textContent = f.ch.name; dmg.textContent = Math.round(f.cDmg) + '%';
+      hypeEl.style.setProperty('--h', TIER_COL[t]); hypeEl.style.setProperty('--s', (0.72 + Math.min(0.5, f.cHits * 0.042)).toFixed(3)); hypeEl.style.setProperty('--j', ((R() - .5) * 9).toFixed(1) + 'deg');
+      num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
+      const q = comboQ(f), lo = t ? RANKS[t - 1][0] : 0, hi = RANKS[t] ? RANKS[t][0] : q; bar.style.width = (hi > lo ? clamp((q - lo) / (hi - lo), 0.04, 1) * 100 : 100) + '%';
+      if (t !== HY.t) { HY.t = t; rk.textContent = t ? RANKS[t - 1][1] : ''; rk.classList.remove('slam'); void rk.offsetWidth; rk.classList.add('slam'); hypeEl.classList.toggle('hot', t >= 3); }
+    }
+  } else if (HY.on && !HY.end) {           // dropped or finished: small ones just leave, real ones get read out
+    HY.end = now + (HY.n >= 5 ? 1300 : 260); if (HY.n >= 5) { hypeEl.classList.add('bank'); hits.textContent = 'HIT COMBO'; if (HY.t >= 2) SFX.comboBank(HY.t); }
+  } else if (HY.on && now > HY.end) { HY.on = false; HY.end = 0; HY.f = null; hypeEl.className = ''; }
+}
 const comboRank = f => { const q = f.cHits * 0.55 + f.cVar * 0.75; let r = ''; for (const [n, s] of RANKS) if (q >= n) r = s; return r; };
 
 // =====================================================================
@@ -4611,6 +4739,7 @@ const TEX = {
   ring: canvasTex(128, (g, n) => { g.strokeStyle = '#fff'; g.lineWidth = n * 0.06; g.beginPath(); g.arc(n / 2, n / 2, n * 0.44, 0, TAU); g.stroke(); }),
   streak: canvasTex(64, (g, n) => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, n / 2); g.lineTo(n * 0.3, n * 0.12); g.lineTo(n * 0.72, n * 0.2); g.lineTo(n, n / 2); g.lineTo(n * 0.72, n * 0.8); g.lineTo(n * 0.3, n * 0.88); g.closePath(); g.fill(); }),   // needle: razor points at both ends
   star4: canvasTex(128, (g, n) => { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU - Math.PI / 2, r = i % 2 ? n * 0.07 : n * 0.5; g.lineTo(n / 2 + Math.cos(a) * r, n / 2 + Math.sin(a) * r); } g.closePath(); g.fill(); }),   // sharp 4-point anime impact star
+  burst: canvasTex(256, (g, n) => { g.fillStyle = '#fff'; g.beginPath(); const L = [1, .62, .84, .55, .95, .7, .58, .9, .64, .8, .6, .74], m = L.length * 2; for (let i = 0; i < m; i++) { const a = i / m * TAU, r = i % 2 ? n * 0.17 : n * 0.5 * L[i / 2]; g.lineTo(n / 2 + Math.cos(a) * r, n / 2 + Math.sin(a) * r); } g.closePath(); g.fill(); }),   // ragged impact star, longest spike forward
   white: canvasTex(4, (g, n) => { g.fillStyle = '#fff'; g.fillRect(0, 0, n, n); }),
   star: canvasTex(64, (g, n) => { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, r = i % 2 ? n * 0.18 : n * 0.48; g.lineTo(n / 2 + Math.cos(a) * r, n / 2 + Math.sin(a) * r); } g.closePath(); g.fill(); }),
 };
@@ -4767,7 +4896,7 @@ const PL = {
   ringN: new IPool(new THREE.PlaneGeometry(1, 1), TEX.ring, false, 200), ringA: new IPool(new THREE.PlaneGeometry(1, 1), TEX.ring, true, 300),
   strA: new IPool(new THREE.PlaneGeometry(1, 1), TEX.streak, true, 900), strN: new IPool(new THREE.PlaneGeometry(1, 1), TEX.streak, false, 200),
   sweep: new SweepPool(), ribbon: new RibbonPool(), slash: new SlashPool(),
-  cone: new IPool(coneGeo(), TEX.white, true, 30), sq: new IPool(new THREE.PlaneGeometry(1, 1), TEX.white, false, 200), star: new IPool(new THREE.PlaneGeometry(1, 1), TEX.star, true, 260), star4: new IPool(new THREE.PlaneGeometry(1, 1), TEX.star4, false, 60)
+  cone: new IPool(coneGeo(), TEX.white, true, 30), sq: new IPool(new THREE.PlaneGeometry(1, 1), TEX.white, false, 200), star: new IPool(new THREE.PlaneGeometry(1, 1), TEX.star, true, 260), star4: new IPool(new THREE.PlaneGeometry(1, 1), TEX.star4, false, 60), burst: new IPool(new THREE.PlaneGeometry(1, 1), TEX.burst, false, 90)
 };
 const X = x => x * U, Y = y => -y * U;
 function dStreak(x1, y1, x2, y2, w, col, a, add = true, z = 0.32) { const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy); if (L < 0.5) return; (add ? PL.strA : PL.strN).add(X((x1 + x2) / 2), Y((y1 + y2) / 2), z, L * U * 1.25, w * U, -Math.atan2(dy, dx), col, a); }
@@ -5759,6 +5888,8 @@ function drawParticles3D() {
       case 'crescent': { const a = 1 - t * t, th = p.thick || p.bulge * 0.6, tl = p.tilt || (p.ang > 0 ? 1 : -1); PL.sweep.add(p.x, p.y, p.ang, p.len * (0.9 + 0.2 * t), p.bulge * (1 + t * 0.3), th, rgbHex(p.c1), a, t, tl); PL.sweep.add(p.x, p.y, p.ang, p.len * 0.82, p.bulge * 0.86, th * 0.3, '#ffffff', a * 0.9, t, tl, 0.345); break; }
       case 'line': { const x2 = p.rel ? p.x + p.rel[0] : p.x2, y2 = p.rel ? p.y + p.rel[1] : p.y2; dStreak(p.x, p.y, x2, y2, p.w * (1 - t) + 1, p.col, 1, p.add !== false && p.col !== '#05040a'); break; }
       case 'star4': { const sz = p.size * 2 * U * (t < 0.5 ? 1 : 0.7); PL.star4.add(X(p.x), Y(p.y), 0.37, sz, sz, p.ang, rgbHex(p.col), 1); break; }   // 2-frame hard impact star
+      case 'burst': { const age = p.max - p.life, k = age < 1 ? 1.2 : age <= p.hold ? 1 : Math.pow(1 - (age - p.hold) / (p.max - p.hold + 0.01), 1.5), sz = p.size * 2 * U * k, sy = age <= p.hold ? 1 : 0.55; if (k < 0.04) break;
+        PL.burst.add(X(p.x), Y(p.y), 0.36, sz * 1.36, sz * 1.24 * sy, -p.ang, '#05040a', 1); PL.burst.add(X(p.x), Y(p.y), 0.361, sz * 1.16, sz * 1.04 * sy, -p.ang, rgbHex(p.col), 1); PL.burst.add(X(p.x), Y(p.y), 0.362, sz * 0.74, sz * 0.66 * sy, -p.ang, '#ffffff', 1); break; }
       case 'beam': { const w = p.w * (1 - t * t); dStreak(p.x, p.y, p.x2, p.y2, w * 2.6, p.col, 0.45 * (1 - t * 0.5)); dStreak(p.x, p.y, p.x2, p.y2, w, p.col, 0.9); dStreak(p.x, p.y, p.x2, p.y2, w * 0.4, '#ffffff', 1 - t * 0.5); break; }
       case 'feather': dSoft(p.x, p.y, p.size, p.col, 1 - t, false, 0.3, 1, 0.35, -p.ang); break;
       case 'log': PL.sq.add(X(p.x), Y(p.y), 0.3, 0.14, 0.32, -p.ang, '#8a5a32', 1 - t * t); break;
@@ -5794,15 +5925,18 @@ function updateCamera3D(list, fdt) {
   const aspect = W / Math.max(1, H), padX = 92, padY = 88;
   const halfH = Math.max((maxY - minY) / 2 + padY, ((maxX - minX) / 2 + padX) / aspect) * U;
   let fov = clamp(2 * Math.atan(halfH / CAM_Z) / D2R, FOV_MIN, FOV_MAX);
-  let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2 + 30, boost = 0, bx = 0, by = 0;
+  let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2 + 30, boost = 0, bx = 0, by = 0, cz = 0;
   for (const f of list) if ((f.state === 'ATTACK' || f.state === 'UP_SPECIAL') && f.move && f.move.sig && f.moveF <= f.move.sig + 2) { const p = clamp((f.moveF + (f.chargeHeld ? f.charge * 0.5 : 0)) / f.move.sig, 0, 1); if (p > boost) { boost = p; bx = f.x; by = f.y - f.h * 0.6; } }
   for (const f of list) if (f.state === 'ATTACK' && f.move && f.move.jStrike && f.comboType && f.hasHit && f.maxSteps > 1) {   // a string in progress: the camera leans in a little more each hit
-    const b = 0.35 + 0.22 * f.comboStep; if (b > boost) { boost = b; bx = f.x + f.facing * 40; by = f.y - f.h * 0.6; } }
+    const b = 0.35 + 0.22 * f.comboStep; if (b > boost && !(f.cHits > 1)) { boost = b; bx = f.x + f.facing * 40; by = f.y - f.h * 0.6; } }
+  if (game.mode === 'fight') { let alive = 0; for (const f of list) if (f.state !== 'DEAD') alive++;         // combo camera: once two hits link it stays with the pair and creeps closer, instead of letting go between moves
+    for (const f of list) { const v = f.cHits > 1 ? vicOf(f) : null; if (!v) continue; const b = Math.min(1.45, 0.5 + 0.09 * f.cHits) * (alive > 2 ? 0.55 : 1); if (b > boost) { boost = b; bx = (f.x + v.x) / 2; by = (f.y + v.y) / 2 - f.h * 0.55; cz = Math.min(0.38, 0.09 + 0.032 * f.cHits) * (alive > 2 ? 0.4 : 1); } } }
   for (const f of list) {
     if (f.ult && f.ult.vs[0]) { const v = f.ult.vs[0].v; boost = 2.1; bx = (f.x + v.x * 2) / 3; by = (f.y + v.y * 2) / 3 - f.h * 0.6; }
     else if (f.state === 'CLASH' && boost < 2) { boost = 1.9; bx = f.x + f.facing * 46; by = f.y - f.h * 0.6; }
   }
   if (boost > 1.5) { fov = Math.min(fov, 15.5); cx = bx; cy = by; }                          // ultimates and clashes: tight close-up
+  else if (cz && boost < 1.5) { fov *= 1 - cz; const q = Math.min(0.85, cz * 2.6); cx = lerp(cx, bx, q); cy = lerp(cy, by, q); }      // the longer the combo, the closer we get
   else if (boost) { fov *= 1 - 0.13 * boost; cx = lerp(cx, bx, 0.3 * boost); cy = lerp(cy, by, 0.2 * boost); }
   const k = 1 - Math.exp(-fdt * (boost ? 9 : 5.5));
   camS.x = lerp(camS.x, cx * U, k); camS.y = lerp(camS.y, -cy * U, k); camS.fov = lerp(camS.fov, fov, 1 - Math.exp(-fdt * (boost ? 9 : 4)));
@@ -5816,7 +5950,7 @@ function applyCamera() {
   const sh = game.shake * U * 0.6; x += (R() - .5) * sh * 0.3; y += (R() - .5) * sh * 0.3;   // less random jitter …
   const kk = game.kick; if (kk && kk.a > 0.01) { const o = (1 - Math.exp(-kk.t * 1.6)) * Math.exp(-kk.t * 0.22) * kk.a * U; x += kk.x * o; y -= kk.y * o; kk.t++; if (kk.t > 26) kk.a = 0; }   // … a smooth directional push that eases back
   camera.fov = fov; camera.updateProjectionMatrix();
-  camera.position.set(x, y + CAM_LIFT, CAM_Z); camera.lookAt(x, y, 0);
+  camera.position.set(x, y + CAM_LIFT, CAM_Z); camera.lookAt(x, y, 0); if (game.roll) camera.rotateZ(game.roll);
   cam.x = x / U; cam.y = -y / U; cam.hh = CAM_Z * Math.tan(fov * D2R / 2) / U; cam.hw = cam.hh * camera.aspect; cam.z = H / (2 * cam.hh);
 }
 
@@ -5942,7 +6076,7 @@ function renderFrame(list, a, fdt) {
   ensureRigs(list);
   updateCamera3D(list, fdt); applyCamera();
   for (const f of list) drawFighter3D(f, a);
-  drawProjs3D(); drawParticles3D();
+  drawProjs3D(); drawParticles3D(); drawRush();
   for (const k in PL) PL[k].end();
   for (let i = labelN; i < labelPool.length; i++) labelPool[i].style.display = 'none';
   if (game.moon) { renderMoon(list); return; }
@@ -6025,7 +6159,7 @@ function startMatch() {
     f.tagCol = game.teams ? TEAM_COL[s.team] : SLOT_COL[s.i]; f.tagText = s.type === 'cpu' ? 'CPU' : 'P' + (s.i + 1) + (netIsMine(s) ? ' · YOU' : '');
     return f;
   });
-  game.mode = 'fight'; game.countdown = 180; game.goT = 0; game.paused = false; game.winner = null; game.winTeam = null; game.hitstop = 0; game.slowT = 0; game.hintT = 600; game.punch = 0; game.dimT = 0; hideCutin();
+  game.mode = 'fight'; game.countdown = 180; game.goT = 0; game.paused = false; game.winner = null; game.winTeam = null; game.hitstop = 0; game.slowT = 0; game.hintT = 600; game.punch = 0; game.dimT = 0; game.roll = 0; game.hypeF = -999; game.hypeV = 0; game.slowQ = 0; hideCutin();
   showScreen(null); buildHUD(); SFX.beep(false); saveSlots();
 }
 function toSelect() { if (NET.role === 'host') netSendAll(['back'], true); for (const f of fighters) disposeRig(f); fighters = []; projs = []; parts = []; game.mode = 'select'; game.paused = false; hideCutin(); $('clash').classList.add('hidden'); document.getElementById('hud').classList.add('hidden'); showScreen('select'); renderSelect(); }
@@ -6087,7 +6221,7 @@ function simCore() {
   updateParticles();
   for (const f of fighters) tickInput(f.inp, f.frozen || (f.state === 'ATTACK' && f.move && f.move.jStrike && f.moveF <= f.move.jA1), f.frozen);
   game.shake *= 0.86; if (game.shake < 0.3) game.shake = 0;
-  game.punch = (game.punch || 0) * 0.86;
+  game.punch = (game.punch || 0) * 0.86; hypeTick();
 }
 function updateParticles() {
   for (const p of parts) { p.life--; p.vx *= p.drag; p.vy *= p.drag; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.ang += p.spin; }
@@ -6256,6 +6390,7 @@ function updateHUD() {
   if (game.countdown > 0) { cd.textContent = Math.ceil(game.countdown / 60); cd.className = 'on'; }
   else if (game.goT > 0) { cd.textContent = 'GO!'; cd.className = 'on go'; cd.style.opacity = Math.min(1, game.goT / 20); }
   else { cd.className = ''; cd.style.opacity = ''; }
+  updateHype();
   $('hint').style.opacity = game.hintT > 0 && game.countdown <= 0 ? Math.min(1, game.hintT / 60) : 0;
 }
 
