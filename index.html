@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spark Clash</title>
-<meta name="claude:search" content="Spark Clash is a 2.5D cel-shaded platform fighter for up to four players on keyboard, gamepad or against CPU bots, in free-for-all or 2v2 teams. Five fighters (Rend, Knockt, Eureka, Ninja and Sarissae) battle on a floating stage inside a hazy coliseum, drawn as crisp 2D cel-shaded anime keyframe art with bold ink, slash smears painted into every strike, and camera punches. It plays like a fast Smash-style or Brawlhalla-style brawler: every light attack is a single directional strike you link by hand, alongside dash and dodge on one button, shields, parries, wall jumps, ledge grabs, guaranteed up-special recoveries and directional heavy finishers, with comic-ink impact frames and a crimson-moon freeze on knockout blows. Friends can also play online from their own browsers: one player hosts a room and the others join with its 4-letter room code.">
+<meta name="claude:search" content="Spark Clash is a 2.5D cel-shaded platform fighter in the style of Smash or Brawlhalla, for up to four players on keyboard, gamepad or against CPU bots, free-for-all or 2v2. Five fighters battle on a floating stage in crisp ink-and-colour anime art. Light strikes branch into launchers and linked aerials, grabs beat shields, a three-bar Spark Gauge buys combo cancels and cinematic ultimates, and two heavies that meet lock blades in a button-mashing clash. Friends can join online with a 4-letter room code.">
 <style>
 :root{color-scheme:dark;--ink:#f4f1ff;--panel:rgba(16,12,28,.9);--line:rgba(255,255,255,.14);--gold:#ffe27a}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -23,7 +23,7 @@ canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 .lbl{position:absolute;left:0;top:0;font:900 24px "Arial Black","Trebuchet MS",sans-serif;-webkit-text-stroke:5px rgba(10,8,18,.85);paint-order:stroke fill;white-space:nowrap;display:none}
 #count{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font:900 min(22vw,180px)/1 "Arial Black",Impact,sans-serif;color:#fff;-webkit-text-stroke:10px #0a0812;paint-order:stroke fill;pointer-events:none;z-index:4;display:none}
 #count.on{display:block}#count.go{color:var(--gold)}
-#hint{position:fixed;left:16px;top:14px;font-size:13px;color:rgba(255,255,255,.88);text-shadow:0 1px 3px #000;pointer-events:none;z-index:4;opacity:0;max-width:calc(100vw - 150px)}
+#hint{position:fixed;left:16px;top:14px;font-size:13px;color:rgba(255,255,255,.88);text-shadow:0 1px 3px #000;pointer-events:none;z-index:4;opacity:0;max-width:calc(100vw - 260px)}
 #toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-30px);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;z-index:20;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #topbar{position:fixed;right:14px;top:12px;display:flex;align-items:center;gap:8px;z-index:15;background:rgba(10,8,18,.6);border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px}
@@ -35,7 +35,7 @@ canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 <canvas id="game" tabindex="0" aria-label="Spark Clash game"></canvas>
 <div id="labels"></div>
 <div id="count"></div>
-<div id="hint">WASD move · Space jump · Z / Shift dash &amp; dodge · I / Ctrl guard &amp; parry · J strike (+ direction) · K special · L heavy · Esc pause</div>
+<div id="hint">WASD move · Space jump · Z / Shift dash &amp; dodge · I / Ctrl guard &amp; parry · J strike (+ direction) · K special · L heavy · Guard + J grab · Guard + L Spark Drive · Guard + K ultimate · Esc pause</div>
 <div id="toast" role="status"></div>
 <div id="topbar">
   <button id="pauseBtn" aria-label="Pause"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg></button>
@@ -59,6 +59,16 @@ canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 .stocks{display:flex;gap:4px;margin-top:3px}
 .stock{width:11px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c);border:1px solid rgba(255,255,255,.55)}
 .stock.lost{background:transparent;box-shadow:none;border-color:rgba(255,255,255,.2)}
+.sg{display:flex;gap:3px;margin-top:5px}
+.sg i{flex:1;height:8px;border-radius:2px;transform:skewX(-18deg);background:linear-gradient(90deg,var(--c) calc(var(--q,0)*100%),rgba(255,255,255,.13) 0);opacity:.72}
+.sg i.on{opacity:1;box-shadow:0 0 7px var(--c)}
+.sg.max i{background:#fff;box-shadow:0 0 10px var(--c),0 0 3px #fff;animation:sgmax .5s infinite alternate}
+@keyframes sgmax{to{background:var(--c)}}
+.cmb{position:absolute;left:4px;bottom:calc(100% + 8px);display:flex;align-items:baseline;gap:7px;white-space:nowrap;font-family:"Arial Black",Impact,sans-serif;font-weight:900;-webkit-text-stroke:5px #0a0812;paint-order:stroke fill;opacity:0;transform:translateY(8px);transition:opacity .15s,transform .15s}
+.cmb.on{opacity:1;transform:none}
+.cmb b{font-size:44px;line-height:.9;color:var(--c)}.cmb b.pop{animation:cpop .16s ease-out}
+@keyframes cpop{from{transform:scale(1.5)}}
+.cmb span{font-size:14px;color:#fff;white-space:pre}.cmb em{font-size:19px;color:var(--gold);font-style:italic}
 .badges{display:flex;align-items:center;gap:6px;margin-top:4px}
 .burst{font-size:10px;font-weight:900;letter-spacing:.4px;padding:1px 6px;border-radius:5px;background:var(--c);color:#0a0812;white-space:nowrap}
 .burst.used{background:rgba(255,255,255,.12);color:rgba(255,255,255,.45)}
@@ -69,6 +79,31 @@ canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 @media (max-width:760px){.card img{display:none}.pct{font-size:24px}.card{padding:6px 8px}.burst{font-size:9px}}
 </style>
 <div id="hud" class="hidden"></div>
+<style>
+#cutin{position:fixed;inset:0;z-index:6;pointer-events:none;overflow:hidden;visibility:hidden}
+#cutin.on{visibility:visible}
+#cutin .band{position:absolute;left:-10%;right:-10%;top:27%;height:34%;transform:rotate(-7deg);background:linear-gradient(180deg,#fff 0 5px,#07050d 5px 13px,var(--d) 13px calc(100% - 13px),#07050d calc(100% - 13px) calc(100% - 5px),#fff calc(100% - 5px))}
+#cutin .band::before{content:"";position:absolute;inset:13px 0;background:repeating-linear-gradient(174deg,transparent 0 13px,rgba(5,4,10,.42) 13px 17px,transparent 17px 41px,rgba(255,255,255,.22) 41px 43px)}
+#cutin.on .band{animation:band .95s both}
+@keyframes band{0%{clip-path:inset(50% 0 50% 100%)}14%{clip-path:inset(46% 0 46% 0)}24%,84%{clip-path:inset(0)}100%{clip-path:inset(50% 0 50% 0)}}
+#cutImg{position:absolute;left:-4%;top:50%;height:min(88vh,860px);transform:translateY(-47%);-webkit-mask:linear-gradient(#000 60%,transparent 82%);mask:linear-gradient(#000 60%,transparent 82%);filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 22px var(--c))}
+#cutin.on #cutImg{animation:cimg .95s both cubic-bezier(.1,.9,.2,1)}
+@keyframes cimg{0%{translate:-70vw}26%{translate:0}84%{translate:2vw;opacity:1}100%{translate:9vw;opacity:0}}
+#cutin .tx{position:absolute;right:9%;top:46%;text-align:right;transform:translateY(-50%) rotate(-7deg);font-family:"Arial Black",Impact,sans-serif;font-weight:900}
+#cutin.on .tx{animation:ctx .95s both cubic-bezier(.1,.9,.2,1)}
+@keyframes ctx{0%{translate:70vw}30%{translate:0}84%{translate:-1vw;opacity:1}100%{translate:-7vw;opacity:0}}
+#cutName{font-size:clamp(26px,5.6vw,82px);line-height:1;color:#fff;-webkit-text-stroke:11px #07050d;paint-order:stroke fill}
+#cutSub{font-size:clamp(13px,1.6vw,22px);color:var(--c);margin-top:12px;-webkit-text-stroke:6px #07050d;paint-order:stroke fill}
+#cutin.flip #cutImg{left:auto;right:-4%;scale:-1 1}#cutin.flip .tx{right:auto;left:9%;text-align:left}
+#clash{position:fixed;left:50%;top:15%;transform:translateX(-50%);width:min(560px,86vw);z-index:5;pointer-events:none;text-align:center;font-family:"Arial Black",Impact,sans-serif;font-weight:900;-webkit-text-stroke:5px #0a0812;paint-order:stroke fill}
+#clash .m{font-size:30px;color:var(--gold);animation:mash .16s infinite alternate}
+@keyframes mash{to{transform:scale(1.08)}}
+#clash .bar2{height:26px;margin:6px 0;border:3px solid #0a0812;outline:2px solid #fff;transform:skewX(-14deg);background:linear-gradient(90deg,var(--l) calc(var(--p) - 3px),#fff 0 calc(var(--p) + 3px),var(--r) 0);transition:--p .1s}
+#clash .n{display:flex;justify-content:space-between;font-size:17px}
+#clash .t{height:4px;background:rgba(255,255,255,.2)}#clash .t i{display:block;height:100%;background:#fff}
+</style>
+<div id="cutin" aria-hidden="true"><div class="band"></div><img id="cutImg" alt=""><div class="tx"><div id="cutName"></div><div id="cutSub"></div></div></div>
+<div id="clash" class="hidden"><div class="m">MASH ATTACK!</div><div class="bar2"></div><div class="n"><span id="clashL"></span><span id="clashR"></span></div><div class="t"><i id="clashT"></i></div></div>
 
 <style>
 .screen{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;overflow-y:auto}
@@ -158,7 +193,7 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
     <h2>Controls</h2>
     <p>Click any key to rebind it, then press the new key or mouse button. Esc cancels. Bindings are saved in this browser.</p>
     <div class="scroll"><table><thead><tr><th>Action</th><th>Keyboard 1</th><th>alt</th><th>Keyboard 2</th><th>alt</th></tr></thead><tbody id="bindRows"></tbody></table></div>
-    <div class="pad"><span><b>Gamepad</b> (Xbox / PlayStation)</span><span>Left stick / D-pad — move</span><span>A / ✕ or Y / △ — jump</span><span>X / □ — melee</span><span>B / ○ — special</span><span>RT / R2 — heavy</span><span>RB / R1 — dash &amp; dodge</span><span>LB / LT — guard &amp; parry</span><span>Start — pause</span></div>
+    <div class="pad"><span><b>Gamepad</b> (Xbox / PlayStation)</span><span>Left stick / D-pad — move</span><span>A / ✕ or Y / △ — jump</span><span>X / □ — melee</span><span>B / ○ — special</span><span>RT / R2 — heavy</span><span>RB / R1 — dash &amp; dodge</span><span>LB / LT — guard &amp; parry</span><span>Start — pause</span><span><b>Guard + melee</b> — grab</span><span><b>Guard + heavy</b> — Spark Drive</span><span><b>Guard + special</b> — ultimate</span></div>
     <div class="bar"><button class="btn" id="bindReset">Reset defaults</button><button class="btn main" id="bindBack">Done</button></div>
   </div>
 </div>
@@ -171,10 +206,17 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
       <b>S</b><span>fast-fall past the apex · drop through platforms</span>
       <b>Z / Shift</b><span>neutral: spot-dodge · A/D: ground dash · in the air: 8-way air-dodge · right after a hit: chase-dodge</span>
       <b>I / Ctrl</b><span>hold to guard (shield shrinks under pressure) · tap just before a hit to parry · heavy attacks shatter shields</span>
-      <b>J</b><span>one snappy strike per press — J, A/D+J, W+J, S+J and aerials; link them yourself with jumps, dashes and chase-dodges</span>
+      <b>J</b><span>one snappy strike per press: J, A/D+J, W+J, S+J and aerials</span>
       <b>K</b><span>signature specials · W+K guaranteed up-special recovery</span>
       <b>L</b><span>heavy signature finisher: A/D+L, W+L, S+L (hold to charge)</span>
-      <b>Guard + Z</b><span>Combo Burst while in hitstun, once per stock</span>
+      <b>J routes</b><span>after a hit, J + a direction you have not used yet in this combo branches there: W+J launches, S+J pops them up, then up to four linked aerials</span>
+      <b>Launch chase</b><span>Space (or J again) out of a launcher leaps straight to them</span>
+      <b>Guard + J</b><span>grab, beats shields: A/D, W or S picks the throw · J or Guard as you are grabbed techs it</span>
+      <b>Guard + L</b><span>Spark Drive, 1 bar: cancels anything into an armoured homing rush and refreshes your routes · while blocking a hit: Reversal</span>
+      <b>Guard + K</b><span>ultimate, 3 bars: use it raw or cancel into it on hit</span>
+      <b>Perfect dodge</b><span>dodge just before a blow lands: they slow down and your next strike is a critical</span>
+      <b>Spark Clash</b><span>two heavies meeting head-on lock blades: mash J to win</span>
+      <b>Guard + Z</b><span>Combo Burst while in hitstun: free once per stock, then 2 bars</span>
       <b>Z in hitstun</b><span>tech roll off the ground or a wall</span>
     </div>
     <div class="vol"><button class="btn" id="pMuteBtn" aria-label="Mute"><span>Mute</span></button><label>Master volume <input id="pVolume" type="range" min="0" max="100"></label></div>
@@ -209,7 +251,7 @@ const AIR_JUMPS = 3, LEDGE_SNAP = 65, LEDGE_INVULN = 30;
 const UPB_GRAV_OFF = 0.35, UPB_VY = -960, UPB_VX = 480;
 const FLIGHT_TIME = 1.4, FLIGHT_SPEED = 540;
 const BUF = 6;                      // 6-frame input buffer
-const DASH_V = 720, DASH_FRAMES = 9, DASH_ANTIC = 2, DASH_BURST = 1.16, SPOT_FRAMES = 14, AIRDODGE_CD = 72, PARRY_WIN = 6, DIZZY_FRAMES = 90, PARRY_STUN = 60, DROP_GRACE = 15, LEDGE_REGRAB = 45, STALE_N = 6, STALE_STEP = 0.12, COMBO_DECAY = 0.8;
+const DASH_V = 720, DASH_FRAMES = 9, DASH_ANTIC = 2, DASH_BURST = 1.16, SPOT_FRAMES = 14, AIRDODGE_CD = 72, PARRY_WIN = 6, DIZZY_FRAMES = 90, PARRY_STUN = 60, DROP_GRACE = 15, LEDGE_REGRAB = 45, STALE_N = 6, STALE_STEP = 0.12;
 const BEAM_CD = 78, WARP_R = 420, SWIFT_CD = 75, WALL_CD = 100;   // Eureka laser 1.3 s · warp radius · Ninja cooldowns
 const T1_STOP = 0.055, MOON_FRAMES = 28;                            // Tier-1 local hitstop · Tier-2 Crimson Moon freeze
 const KB_DECAY = 1100, KB_SCALE = 1.4, HITSTUN_GRAV = 0.6;   // launch speed decays linearly, separate from the fighter's own velocity
@@ -579,6 +621,7 @@ function clearInput(inp) { for (const k in inp.p) inp.p[k] = 0; for (const k of 
 function tickInput(inp, hold) {   // hold: keep buffered presses alive (hitstop / J startup)
   const ag = inp.age || (inp.age = {});
   for (const k in inp.p) { ag[k] = inp.p[k] === BUF ? 0 : (ag[k] === undefined ? 99 : ag[k] + 1); if (!hold && inp.p[k] > 0) inp.p[k]--; }   // frames since each press (99 = consumed)
+  if (inp.p.atk === BUF) { const x = dirX(inp), y = dirY(inp); if (!inp.aFresh) { inp.ax = x; inp.ay = y; inp.aFresh = true; } else { inp.ax = x || inp.ax; inp.ay = y || inp.ay; } } else inp.aFresh = false;   // direction held with J
   inp.jumpHeld = inp.jump ? inp.jumpHeld + dt : 0;
 }
 const take = (inp, b) => { if (inp.p[b] > 0) { inp.p[b] = 0; if (inp.age) inp.age[b] = 99; return true; } return false; };
@@ -1141,7 +1184,7 @@ const J_TRAJ = {
   jab2: { ang: 46, bkb: 190, kbg: 0.4, hsMin: 20 },
   jab3: { ang: 36, bkb: 380, kbg: 3.0 },    // finisher: knocks away cleanly, ends the string
   fj: { ang: 28, bkb: 290, kbg: 2.0 },      // carries them forward with your micro-lunge
-  uj: { ang: 88, bkb: 400, kbg: 1.8 },      // clean launcher into aerial strings
+  uj: { ang: 86, bkb: 430, kbg: 1.1, hsMin: 34 },      // the launcher: always enough stun for a launch chase
   dj: { ang: 84, bkb: 470, kbg: 0.5, pop: true, hsFix: 28 }   // universal vertical starter (see J_DOWN)
 };
 // Every light attack (all five fighters) plays the same slow-fast-slow curve, sampled continuously every frame:
@@ -1382,7 +1425,7 @@ class Fighter {
     this.slot = slot; this.key = key; this.ch = CHARS[key]; this.cpu = cpu; this.level = level; this.preview = !!preview;
     this.col = this.ch.col;
     this.inp = makeInput(); this.ai = cpu ? new AI(this, level) : null;
-    this.stocks = 3; this.damage = 0; this.burstAvail = true; this.kos = 0; this.falls = 0; this.dealt = 0; this.team = slot % 2; this.stale = []; this.shieldHP = 100;
+    this.stocks = 3; this.damage = 0; this.burstAvail = true; this.meter = 100; this.kos = 0; this.falls = 0; this.dealt = 0; this.team = slot % 2; this.stale = []; this.shieldHP = 100;
     this.hw = 17 * this.ch.scale; this.h = 80 * this.ch.scale;   // hurtbox matches the taller, longer-legged silhouette
     this.pose = Object.assign({}, PDEF, this.ch.stance); this.tgt = Object.assign({}, PDEF, this.ch.stance);
     this.ghosts = []; this.cache = {}; this.hitList = new Set();
@@ -1405,12 +1448,12 @@ class Fighter {
   spawnAt(x, y) {
     Object.assign(this, { x, y, px: x, py: y, vx: 0, vy: 0, kvx: 0, kvy: 0, facing: x < 0 ? 1 : -1, grounded: false, plat: null, state: 'AIR', stateT: 0, move: null, moveF: 0,
       hasHit: false, hitF: 0, jumps: AIR_JUMPS, airDodgeCD: 0, upB: true, sideB: true, gravityDisabledTimer: 0, shieldStun: 0, combo: 0, ledgeGrabs: 0, dashDir: 0, jsKeep: false, lastHitBy: null,
-      canSparkCancel: false, sparkWindow: 0, sparkT: 0, sparkAntic: 0, sparkVX: 0, sparkVY: 0, dashIn: 0, chainF0: 0, gcT: 0, adNeutral: false, hitClock: -999, heavyCD: 0, heavyCDMax: 1, carryF: 0, comboStep: 0, maxSteps: 1, comboWindowTimer: 0, jLock: 0, finLock: 0, comboType: null, comboSeq: null, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0,
+      canSparkCancel: false, sparkWindow: 0, sparkT: 0, sparkAntic: 0, sparkVX: 0, sparkVY: 0, dashIn: 0, chainF0: 0, gcT: 0, adNeutral: false, hitClock: -999, heavyCD: 0, heavyCDMax: 1, carryF: 0, comboStep: 0, maxSteps: 1, comboWindowTimer: 0, jLock: 0, finLock: 0, comboType: null, comboSeq: null, hitstun: 0, invuln: 0, ledge: null, ledgeCD: 0, wallDir: 0, fastFall: false, dropT: 0, ...COMBAT0,
       squash: 0, landLag: 0, jabStep: 0, jabT: 0, charge: 0, chargeHeld: false, vanish: 0, flightFuel: 0, counter: 0, launchSpd: 0, techBuf: 0,
       hsF: 0, inkPulse: 0, beamTrap: 0, jSlide: 0, lightHS: 0, canCancelAttack: false, canJumpCancel: false, beamCD: 0, swiftCD: 0, wallCD: 0, windWall: null, vaultUsed: false,
       hitFlash: 0, flipT: 0, turnT: 0, runPh: 0, rollDir: 1, techDir: 0, tumble: false, climb: null, J: null, beam: null });
     this.hitList.clear(); this.ghosts.length = 0;
-    this.clones = []; this.carry = null; this.jCarry = null; this.wingFlare = 0; this.iaido = null;
+    this.clones = []; this.ult = null; this.carry = null; this.jCarry = null; this.wingFlare = 0; this.iaido = null;
     this.swordOut = false; this.swordProj = null; this.spearHeld = true; this.spearProj = null; this.bomb = null; this.bird = null;
     this.orb = { state: 'follow', x, y: y - 90, vx: 0, vy: 0, cd: 0, bob: R() * 6, hitSet: new Set(), look: [1, 0] };
     for (const c of this.chains) c.init = false;
@@ -1493,7 +1536,7 @@ function groundActionable(f, noAtk) {
     if (dx) startDash(f, dx); else { setState(f, 'SPOTDODGE'); SFX.swing(.25); }
     return true;
   }
-  if (inp.guard && f.state !== 'SHIELD') { setState(f, 'SHIELD'); take(inp, 'guard'); return true; }
+  if (inp.guard && f.state !== 'SHIELD' && !(f.state === 'SPARK' && f.armorT > 0)) { setState(f, 'SHIELD'); take(inp, 'guard'); return true; }
   if (inp.p.down > 0 && f.plat && !dx) { take(inp, 'down'); f.grounded = false; f.plat = null; f.dropT = DROP_GRACE; f.y += 1; f.vy = 140; setState(f, 'AIR'); return true; }
   return false;
 }
@@ -1620,6 +1663,7 @@ function doAttack(f) {
   if (k === 'fj' && dx) f.facing = dx;
   if (k === 'dair') f.dropT = DROP_GRACE;
   startMove(f, k);
+  f.routeM = (vicOf(f) ? f.routeM : 0) | (RBIT[type === 'air' ? k : type] || 0);
   f.comboType = type; f.comboSeq = seq; f.maxSteps = seq.length; f.comboStep = 0; f.comboWindowTimer = 0;   // comboStep = 0 for the held direction's string
   f.jSlide = slide;                                    // slide-in: keep 75% of the run / dash speed through startup + active frames
   return true;
@@ -1632,7 +1676,14 @@ function jHitCancel(f) {
   const inp = f.inp;
   // Light → Heavy confirm: L pressed while a light is connecting cancels straight into a fast 7-frame heavy
   if (inp.p.smash > 0 && f.heavyCD <= 0) { take(inp, 'smash'); doSmash(f, true); return true; }
+  if (inp.p.jump > 0) { const v = canChase(f); if (v) { take(inp, 'jump'); chaseJump(f, v); return true; } }    // Jump out of a launcher: leap straight to them
   if (inp.p.atk > 0) {
+    const route = vicOf(f) && routeFor(f);               // J + a direction not used yet in this combo branches there
+    if (route || (f.grounded && f.comboType === 'ulight')) {
+      if (f.moveF < f.hitF + STAGE_GAP) return false;
+      const v = canChase(f); if (v && (f.comboType === 'ulight' || !route)) { chaseJump(f, v); inp.p.atk = BUF; return true; }   // J again after a launcher: chase + aerial in one press
+      if (route) { take(inp, 'atk'); startRoute(f, route); return true; }
+    }
     if (canAdvanceString(f)) { if (f.moveF < f.hitF + STAGE_GAP) return false;   // J buffered: the strike reads, then the next stage fires
       take(inp, 'atk'); doAttack(f); return true; }
     inp.p.atk = 0;                                       // final stage: J does nothing (Dash / Jump / L / K continue the combo)
@@ -1813,7 +1864,8 @@ function sparkBurst(f) {
 }
 
 function doBurst(f) {
-  f.burstAvail = false; f.hitstun = 0; f.combo = 0;
+  if (f.burstAvail) f.burstAvail = false; else f.meter -= BURST_COST;      // free once per stock, two Spark bars after that
+  f.carry = null; f.techT = 0; f.hitstun = 0; f.combo = 0;
   setState(f, f.grounded ? 'IDLE' : 'AIR');
   f.vx *= 0.15; f.vy = f.grounded ? 0 : -260; killKB(f); f.invuln = 24; f.jumps = Math.max(f.jumps, 1);
   const cx = f.x, cy = f.y - f.h * 0.5;
@@ -2502,7 +2554,7 @@ function isIntangible(v) {
   }
   return false;
 }
-const canBeHit = v => v.state !== 'DEAD' && v.state !== 'RESPAWN' && v.invuln <= 0 && !isIntangible(v);
+const canBeHit = v => !(v.ultHold > 0) && v.state !== 'DEAD' && v.state !== 'RESPAWN' && v.invuln <= 0 && !isIntangible(v);
 const dodgePierceable = v => (v.state === 'SPOTDODGE' || v.state === 'ROLL') && v.vanish <= 0;   // Ninja's scissor X-slash catches these
 function hurtRect(f) { const c = f.state === 'CROUCH' ? 0.68 : f.state === 'KNOCKDOWN' ? 0.4 : 1; return { x1: f.x - f.hw, x2: f.x + f.hw, y1: f.y - f.h * c, y2: f.y }; }
 function circRect(cx, cy, r, Rr) { const nx = clamp(cx, Rr.x1, Rr.x2), ny = clamp(cy, Rr.y1, Rr.y2); return (cx - nx) ** 2 + (cy - ny) ** 2 <= r * r; }
@@ -2558,6 +2610,7 @@ function shieldBlock(att, v, hb, face, isProj) {
     if (att && !isProj) att.vx = -face * 320;
     ringFX(v.x, v.y - v.h * .5, 30, 60, '#bff6ff', 4, 10); freeze([v, isProj ? null : att], 0.06); SFX.block(); game.shake = Math.max(game.shake, 5); return;
   }
+  addMeter(v, hb.dmg * 0.7); if (att) addMeter(att, hb.dmg * 0.5);
   v.shieldHP -= hb.dmg * 1.6; v.shieldStun = Math.round(4 + hb.dmg * 0.7); v.vx = face * (60 + hb.dmg * 14);
   if (v.shieldHP <= 0) { shieldBreak(v, isProj ? null : att); return; }
   if (att && !isProj) { att.hasHit = true; att.hitF = att.moveF; att.vx -= face * hb.dmg * 8; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = COMBO_WINDOW; att.jLock = 0; } }
@@ -2579,6 +2632,8 @@ function staleMul(att, hb, isProj) {      // move staling: last 6 landed moves, 
 }
 function applyHit(att, v, hb, px, py, face, isProj) {
   if (v.state === 'SHIELD' && !hb.unblockable) { shieldBlock(att, v, hb, face, isProj); return; }
+  if (v.armorT > 0 && !hb.smash && !hb.ult && v.state !== 'HITSTUN') { armorHit(att, v, hb, px, py, isProj); return; }
+  const I = hitInfo(att, v, hb, isProj);
   if (hb.beam) {                            // Eye Orb laser: a 2nd beam on a grounded victim gives them an escape pop, never a beam wall
     if (v.beamTrap > 0 && v.grounded) { hb = Object.assign({}, hb, { ang: 72, bkb: 420, kbg: 1.2, hs: 0.7 }); face = sign(v.x - (att ? att.x : px)) || face; v.beamTrap = 0; }
     else v.beamTrap = 150;
@@ -2586,7 +2641,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   const chargeMul = (!isProj && att && att.charge) ? 1 + att.charge / 45 * 0.45 : 1;
   const stl = staleMul(att, hb, isProj);
   const counter = !isProj && att && att.move && att.move.jStrike && v.state === 'ATTACK' && v.move && v.move.smash && v.moveF < (v.move.heavyA0 || 0);
-  const dmg = hb.dmg * chargeMul * stl * (counter ? 1.5 : 1);   // COUNTER: light beats a heavy's wind-up — 1.5x damage + long stun
+  const dmg = hb.dmg * chargeMul * stl * (counter ? 1.5 : 1) * I.mul;   // COUNTER: light beats a heavy's wind-up — 1.5x damage + long stun
   if (att) att.dealt += dmg;
   v.damage = Math.min(999, v.damage + dmg);
   let lx, ly;
@@ -2604,10 +2659,10 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   else { v.vx = 0; v.vy = 0; v.kvx = lx * kb; v.kvy = ly * kb; v.grounded = false; v.plat = null; v.y -= 1; }
   releaseLedge(v);
   if (v.key === 'EUREKA' || v.key === 'KNOCKT') v.flightFuel = 0;
-  v.combo = (v.state === 'HITSTUN' || v.state === 'PARRIED') ? v.combo + 1 : 0;     // anti-juggle: -20% hitstun per consecutive hit
-  setState(v, 'HITSTUN'); v.hitstun = Math.max(3, Math.round((6 + kb * 0.0155 * (hb.hs || 1)) * Math.pow(COMBO_DECAY, v.combo)));
-  if (hb.hsMin) v.hitstun = Math.max(v.hitstun, Math.round(hb.hsMin * Math.pow(COMBO_DECAY, v.combo)));
-  if (hb.hsFix && v.damage <= 75) v.hitstun = Math.max(v.hitstun, Math.round(hb.hsFix * Math.pow(COMBO_DECAY, v.combo)));   // Down J starter: fixed hitstun
+  v.combo = I.n;                           // anti-juggle: stun fades gently with length and sharply with repetition (stunScale)
+  setState(v, 'HITSTUN'); v.hitstun = Math.max(3, Math.round((6 + kb * 0.0155 * (hb.hs || 1)) * I.stun)) + I.bonus;
+  if (hb.hsMin) v.hitstun = Math.max(v.hitstun, Math.round(hb.hsMin * I.stun));
+  if (hb.hsFix && v.damage <= 75) v.hitstun = Math.max(v.hitstun, Math.round(hb.hsFix * I.stun));   // Down J starter: fixed hitstun
   v.gravityDisabledTimer = 0; v.fastFall = false; v.vanish = 0; v.counter = 0; v.tumble = false;
   refresh(v);                              // getting hit refreshes jumps + up-special
   v.carry = null; v.jCarry = null;
@@ -2633,6 +2688,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
     }
     if (att.state !== 'HITSTUN' && att.state !== 'DEAD') { att.canSparkCancel = true; att.sparkWindow = SPARK_WINDOW; }
   }
+  comboHit(att, v, hb, dmg, px, py, isProj, I);
   // feedback — Tier 2 (lethal trajectory) › Tier 1 (heavy smash) › ordinary hit
   const strong = !!hb.smash, ang = Math.atan2(ly, lx);
   const lethal = game.mode === 'fight' && !v.preview && !game.moon && (willKill(v, 1) || willKill(v, 1.1));   // lethal, or within 10% of it
@@ -2660,7 +2716,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
     camKick(lx, ly, fin ? 16 : 5 + st * 3);
     if (fin) { game.punch = 0.09; game.pX = px; game.pY = py; inkImpact(att, v, px, py, ang); impactFrame(2); SFX.subWarm(110, 34, 0.55, 0.28); }
     if (att.comboType && att.maxSteps > 1) {          // sequence readout: 1 → 2 → 3 HIT!
-      const n = st + 1, old = v.hitTxt;
+      const n = att.cHits || st + 1, old = v.hitTxt;
       if (old && old.tag === v.hitTag) old.life = 0;      // one counter that ticks up, not a pile of labels
       const tp = P({ type: 'text', x: v.x, y: v.y - v.h - 30, txt: n + (fin ? ' HIT!' : ' HIT'), col: fin ? att.col.glow : '#ffffff', life: fin ? 50 : 30 });
       v.hitTag = (v.hitTag || 0) + 1; tp.tag = v.hitTag; v.hitTxt = tp; SFX.punch(0.25 + st * 0.2);
@@ -2670,6 +2726,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   else { freeze([v, isProj ? null : att], clamp(0.018 + dmg * 0.0028, 0.02, 0.055) * heavyBlade); game.shake = Math.max(game.shake, 2 + dmg * 0.35 * heavyBlade); v.lightHS = 0; }
 }
 function parrySuccess(v, a) {
+  addMeter(v, 40);
   setState(v, v.grounded ? 'IDLE' : 'AIR'); v.invuln = 12; v.canSparkCancel = true; v.sparkWindow = SPARK_WINDOW;
   if (a) { setState(a, 'PARRIED'); a.hitstun = PARRY_STUN; a.vx *= 0.2; if (!a.grounded) a.vy = Math.min(a.vy, 0) * 0.3; }
   game.shake = Math.max(game.shake, 6);
@@ -2690,13 +2747,16 @@ function ninjaCounter(v, a) {
   freeze([v, a], 0.06);
 }
 function checkHits() {
+  checkClash();
   const hits = [];
   for (const a of fighters) {
     const m = a.move; if (!m || !(a.state === 'ATTACK' || a.state === 'UP_SPECIAL')) continue;
     for (const hb of m.hb) {
       if (a.moveF < hb.f0 || a.moveF > hb.f1) continue;
       for (const v of fighters) {
-        if (!isFoe(a, v) || !(canBeHit(v) || (hb.pierceDodge && dodgePierceable(v)))) continue;
+        if (!isFoe(a, v)) continue;
+        if (!canBeHit(v) && !(v.ultHold > 0) && (v.state === 'SPOTDODGE' || v.state === 'AIRDODGE') && v.pdT <= 0 && !hb.seg && !(hb.pierceDodge) && circRect(a.x + hb.x * a.facing, a.y + hb.y, hb.r, hurtRect(v))) perfectDodge(v, a);
+        if (hb.grab ? !canGrab(v) : !(canBeHit(v) || (hb.pierceDodge && dodgePierceable(v)))) continue;
         const key = v.slot + ':' + hb.g; if (a.hitList.has(key)) continue;
         const Rr = hurtRect(v);
         if (hb.seg) {
@@ -2714,6 +2774,7 @@ function checkHits() {
     if (h.a.state !== 'ATTACK' && h.a.state !== 'UP_SPECIAL') continue;   // traded / interrupted
     h.a.hitList.add(h.key);
     const v = h.v;
+    if (h.hb.grab) { if (canGrab(v)) grabConnect(h.a, v); continue; }
     if (v.counter > 0) { ninjaCounter(v, h.a); continue; }
     applyHit(h.a, v, h.hb, h.cx, h.cy, h.hb.toCenter ? (sign(h.a.x - v.x) || h.a.facing) : h.hb.away ? (sign(v.x - h.a.x) || h.a.facing) : (h.hb.face || h.a.facing), false);
   }
@@ -2842,7 +2903,8 @@ function updateProjs() {
     if (!p.alive || p.noHit || !projActive(p)) continue;
     const pt = projPoint(p);
     for (const v of fighters) {
-      if (!isFoe(p.owner, v) || !canBeHit(v) || p.hitSet.has(v.slot)) continue;
+      if (!isFoe(p.owner, v) || p.hitSet.has(v.slot)) continue;
+      if (!canBeHit(v)) { if (v.pdT <= 0 && (v.state === 'SPOTDODGE' || v.state === 'AIRDODGE') && !(v.ultHold > 0) && circRect(pt[0], pt[1], p.r, hurtRect(v))) { p.hitSet.add(v.slot); perfectDodge(v, null); } continue; }
       if (!circRect(pt[0], pt[1], p.r, hurtRect(v))) continue;
       p.hitSet.add(v.slot);
       if (v.state === 'SHIELD') { applyHit(p.owner, v, p, pt[0], pt[1], sign(p.vx) || p.owner.facing, true); if (p.type === 'arrow' || p.type === 'kunai' || p.type === 'shuriken' || p.type === 'bird') p.alive = false; if (p.type === 'sword' && (p.mode === 'out' || p.mode === 'chain')) { p.mode = p.mode === 'chain' ? 'recoil' : 'return'; p.hitSet = new Set(); } if (p.type === 'spear' && p.mode === 'fly') { p.mode = 'drop'; p.vx = -p.vx * 0.2; p.vy = -300; } break; }
@@ -2873,6 +2935,7 @@ function updateOrb(f) {
   const o = f.orb, s = f.ch.scale; o.bob += dt * 3;
   const fx = f.x - f.facing * 26 * s, fy = f.y - f.h * 1.15 + Math.sin(o.bob) * 4;
   const hit = (dmg) => { for (const v of fighters) if (isFoe(f, v) && canBeHit(v) && !o.hitSet.has(v.slot) && circRect(o.x, o.y, 14, hurtRect(v))) { o.hitSet.add(v.slot); applyHit(f, v, { dmg, ang: 45, bkb: 260, kbg: 2.0 }, o.x, o.y, sign(o.vx) || f.facing, true); } };
+  if (o.state === 'ult' && !(f.move && f.move.ult)) o.state = 'follow';
   switch (o.state) {
     case 'follow': o.x = lerp(o.x, fx, 0.2); o.y = lerp(o.y, fy, 0.2); break;
     case 'moving': for (const w of fighters) { const ww = w.windWall; if (ww && !ww.round && isFoe(w, f) && Math.abs(o.x - ww.x) < ww.w + 14 && o.y > ww.y - ww.h && o.y < ww.y + 10 && sign(o.vx) === -ww.dir) o.vx = -o.vx * 0.5; } o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= 0.9; o.vy *= 0.9; hit(5); if (inStage(o.x, o.y)) { o.vx = 0; o.vy = 0; o.y = Math.min(o.y, STAGE.top - 14); } if (Math.hypot(o.vx, o.vy) < 40) o.state = 'placed'; break;
@@ -2883,6 +2946,420 @@ function updateOrb(f) {
   const B = STAGE.blast; if (o.x < B.l || o.x > B.r || o.y > B.b || o.y < B.t) { o.state = 'return'; o.hitSet = new Set(); }
   const foe = otherOf(f); if (foe) { const d = nrm(foe.x - o.x, foe.y - foe.h * .6 - o.y); o.look[0] = lerp(o.look[0], d[0], 0.2); o.look[1] = lerp(o.look[1], d[1], 0.2); }
 }
+
+// =====================================================================
+//  COMBAT 2.0 — SPARK SYSTEM
+//  Spark Gauge  0-300 (three bars), earned by fighting: landing fresh moves, taking hits, blocking, parries, perfect dodges.
+//  ROUTES       a landed Light branches into any direction you have not used yet in this combo: W+J launcher, S+J pop-up, a second
+//               string, then up to four linked aerials. Jump (or J again) out of a launcher chases the foe into the air.
+//  GRAB         Guard+J: beats shields. Direction picks the throw, J / Guard techs it.
+//  SPARK DRIVE  Guard+L, 1 bar: cancels anything into an armoured homing rush, refreshes every route, revives the combo.
+//               While blocking a hit it is a Spark Reversal that blasts the attacker off you.
+//  ULTIMATE     Guard+K, 3 bars: one cinematic finisher per fighter.
+//  PERFECT DODGE a dodge started just before a blow lands: the attacker slows down and your next strike is a critical.
+//  SPARK CLASH  two Heavies meeting head-on lock blades: mash J, the loser is launched. Two Lights bounce off each other.
+//  Every value that matters lives in plain numeric fighter fields, so online snapshots carry all of it.
+// =====================================================================
+const BAR = 100, METER_MAX = 300, DRIVE_COST = 100, BURST_COST = 200;
+const COMBAT0 = { slowF: 0, critT: 0, armorT: 0, pdT: 0, clashT: 0, clashN: 0, clashW: -1, clashCD: 0, routeM: 0, lastVic: -1, cHits: 0, cDmg: 0, cVar: 0, cT: 0, comboBy: -1, gb: 0, gbUsed: false, driven: 0, techT: 0, pullT: 0, grabV: -1, ultHold: 0 };
+const RBIT = { nlight: 1, slight: 2, ulight: 4, dlight: 8, nair: 16, fair: 32, bair: 64, uair: 128, dair: 256, chase: 512 };
+const SPARK_BLOCKED = new Set(['HITSTUN', 'PARRIED', 'DIZZY', 'DEAD', 'RESPAWN', 'LEDGE', 'LEDGE_CLIMB', 'KNOCKDOWN', 'TECH', 'ROLL', 'CLASH', 'SPOTDODGE', 'AIRDODGE', 'JUMPSQUAT']);
+const GRAB_FROM = new Set(['IDLE', 'RUN', 'CROUCH', 'DASH', 'LAND', 'SHIELD']);
+
+function dimWorld(col, a, frames) { game.dimC = col; game.dimA = a; game.dimT = Math.max(game.dimT || 0, frames); }
+function addMeter(f, n) {
+  if (!f || f.preview || !(n > 0) || f.state === 'DEAD') return;
+  const b0 = Math.floor(f.meter / BAR); f.meter = Math.min(METER_MAX, f.meter + n); const b1 = Math.floor(f.meter / BAR);
+  if (b1 > b0) { if (b1 === 3) { textFX(f.x, f.y - f.h - 46, 'ULTIMATE READY', f.col.glow); SFX.bell([523, 784, 1047], 0.05, 0.5, 0, 0.05); } else SFX.bell([659, 988], 0.025, 0.2); }
+}
+// ---------- combo maths: fresh moves keep their stun, repeats lose it fast, damage tapers off ----------
+const stunScale = (n, rep) => Math.max(0.3, 1 - 0.045 * Math.max(0, n - 2)) * Math.pow(0.68, rep);
+const dmgScale = n => Math.max(0.32, 1 - 0.07 * Math.max(0, n - 1));
+function hitInfo(att, v, hb, isProj) {
+  const linked = v.state === 'HITSTUN' || v.state === 'PARRIED', n = linked ? v.combo + 1 : 0;
+  if (!linked || !v.comboKeys) { v.comboKeys = []; v.comboUse = null; v.gbUsed = false; v.driven = 0; }
+  const key = isProj ? 'p:' + (hb.type || 'burst') : att && att.move ? att.move.key : 'free', use = isProj ? null : (att ? att.slot : 9) + ':' + (att ? att.moveUse : 0);
+  let rep = 0; for (const k of v.comboKeys) if (k === key) rep++;
+  if (use && use === v.comboUse) rep = Math.max(0, rep - 1); else { v.comboKeys.push(key); v.comboUse = use; }     // the hits of one multi-hit move count once
+  const m = v.move, melee = att && !isProj;
+  const punish = melee && !linked && v.state === 'ATTACK' && m && !v.hasHit && m.hb && m.hb.length > 0 && v.moveF > Math.max(...m.hb.map(h => h.f1)) + 1;
+  const crit = !!(melee && att.critT > 0);
+  if (crit) att.critT = 0;
+  let mul = hb.ult ? Math.max(0.6, dmgScale(hb.ultN)) : dmgScale(n); if (crit) mul *= 1.35; if (punish) mul *= 1.2;
+  return { n, rep, linked, crit, punish, mul, stun: stunScale(n, rep), bonus: (crit ? 12 : 0) + (punish ? (m.smash ? 16 : 7) : 0) };
+}
+function comboHit(att, v, hb, dmg, px, py, isProj, I) {
+  if (I.punish) { textFX(v.x, v.y - v.h - 54, 'PUNISH!', '#ff9a4a'); P({ type: 'star4', x: px, y: py, size: 48, col: '#ff9a4a', life: 7, ang: 0.4 }); }
+  if (I.crit) { textFX(v.x, v.y - v.h - 74, 'CRITICAL!', '#d9a8ff'); impactFrame(2); inkImpact(att, v, px, py, 0); }
+  if (!att) return;
+  if (!hb.ult) addMeter(att, (dmg * 1.6 + 2) * (I.rep ? 0.4 : 1) * (v.driven ? 0 : 1)); addMeter(v, dmg * 0.8);
+  if (I.n === 0 || v.comboBy !== att.slot || att.cHits === 0) { att.cHits = 1; att.cDmg = dmg; att.cVar = 1; } else { att.cHits++; att.cDmg += dmg; if (!I.rep) att.cVar++; }
+  v.comboBy = att.slot; att.lastVic = v.slot; att.cT = 70;
+  if (isProj || !att.move || !att.move.jStrike) return;
+  const key = att.move.key; if (att.grounded) v.pullT = 24;                    // a skid along the floor between string hits is a stagger, not a knockdown
+  // aerial links: inside a combo Nair / Fair / Uair hold the foe at blade's length while both fighters hang; Bair and Dair finish
+  if (!att.grounded && !v.grounded && I.n > 0 && v.damage < 130 && (key === 'nair' || key === 'fair' || key === 'uair')) {
+    const s = att.ch.scale; killKB(v); att.vy = Math.min(att.vy, -170); att.vx *= 0.5; att.fastFall = false; att.gravityDisabledTimer = 0.12;
+    v.vx = att.vx + clamp((att.x + att.facing * 48 * s - v.x) * 5, -320, 320); v.vy = -190 + clamp((att.y - v.y) * 4, -240, 240); v.launchSpd = 300; v.dropT = att.dropT = 16;
+    v.hitstun = Math.max(v.hitstun, Math.round(27 * I.stun));
+  }
+  if (key === 'dair' && !v.grounded && !v.gbUsed) v.gb = 1;                 // spike: over the stage they bounce back up, off it they are gone
+}
+function vicOf(f) { const v = bySlot(f.lastVic); return v && v.state === 'HITSTUN' ? v : null; }
+
+// ---------- ROUTES ----------
+function routeFor(f) {
+  // the direction counts if it was held at any point while J was down, so a quick tap during the hit-stop still branches
+  const inp = f.inp, dx = dirX(inp) || inp.ax || 0, dy = dirY(inp) || inp.ay || 0, free = k => k !== f.move.key && !(f.routeM & RBIT[k]);
+  if (!f.grounded) {
+    if (dx || dy) { const k = dy < 0 ? 'uair' : dy > 0 ? 'dair' : dx === f.facing ? 'fair' : 'bair'; return free(k) ? k : null; }
+    return ['nair', 'fair', 'uair', 'dair'].find(free) || null;           // plain J walks through the links you have left
+  }
+  let t = dy < 0 ? 'ulight' : dy > 0 ? 'dlight' : null;
+  if (!t && f.comboStep >= f.maxSteps - 1) t = dx ? 'slight' : 'nlight';     // string finished: the other string is still open
+  return t && t !== f.comboType && !(f.routeM & RBIT[t]) ? t : null;
+}
+function startRoute(f, t) {
+  const air = !f.grounded, v = vicOf(f), seq = air ? [t] : comboSeq(f, t);
+  if (v && Math.abs(v.x - f.x) > 4) f.facing = sign(v.x - f.x) * (t === 'bair' ? -1 : 1);
+  f.routeM |= RBIT[t]; f.finLock = f.jLock = 0; f.carryF = Math.min(f.carryF, 4);
+  if (v && !air && !v.grounded) {              // ground branch on a popped-up foe: step under them and let them drop into the blade
+    f.vx = clamp((v.x - f.facing * 46 * f.ch.scale - f.x) / (9 * dt), -900, 900); v.kvx *= 0.2; v.kvy *= t === 'dlight' ? 0.1 : 0.4; v.vx *= 0.4; if (t === 'dlight') v.vy = Math.max(v.vy, 160);
+    v.pullT = 18;                               // if they touch down now they stagger on their feet instead of dropping out of the combo
+  } else if (v && air) {                       // aerial branch: glide to where this strike connects (under them for Uair, over them for Dair)
+    const h0 = getMove(f, t).hb[0], T = 6 * dt, d = sign(v.x - f.x) || f.facing, ox = Math.min(Math.abs(h0.x), 62 * f.ch.scale);     // put the strike's own hitbox on their chest
+    f.vx = clamp((v.x + v.vx * T - d * ox - f.x) / T, -560, 560); f.vy = clamp((v.y + v.vy * T - v.h * 0.5 - h0.y - f.y) / T, -640, 480); f.gravityDisabledTimer = 0.1; f.fastFall = false;
+  }
+  if (v) v.hitstun = Math.max(v.hitstun, v.combo < 12 ? 11 : 6);            // a clean branch is a true combo; each route only opens once, so it still ends
+  if (air) { f.dropT = Math.max(f.dropT, 14); if (v) v.dropT = Math.max(v.dropT, 14); }   // aerial links ignore platforms
+  _jAdvance = true; startMove(f, seq[0]); _jAdvance = false;
+  f.comboType = air ? 'air' : t; f.comboSeq = seq; f.maxSteps = seq.length; f.comboStep = 0; f.comboWindowTimer = 0; f.jSlide = 0;
+  pushGhost(f, f.col.glow, 10, 0.5);
+}
+function canChase(f) { const v = vicOf(f); return v && !v.grounded && !(f.routeM & RBIT.chase) && (f.comboType === 'ulight' || f.comboType === 'dlight' || f.y - v.y > 60) ? v : null; }
+// launch chase: a leap solved to arrive at the launched foe, matching where they will be in 11 frames
+function chaseJump(f, v) {
+  const N = 11, T = N * dt, ch = v.ch; let x = v.x, y = v.y, kx = v.kvx, ky = v.kvy, vx = v.vx, vy = v.vy;
+  for (let i = 0; i < N; i++) { const sp = Math.hypot(kx, ky), ns = Math.max(0, sp - KB_DECAY * dt); if (sp) { kx *= ns / sp; ky *= ns / sp; } vy = Math.min(ch.fall, vy + ch.grav * HITSTUN_GRAV * dt); vx *= 0.986; x += (vx + kx) * dt; y += (vy + ky) * dt; }
+  const dir = sign(v.x - f.x) || f.facing; f.facing = dir; f.routeM |= RBIT.chase; f.grounded = false; f.plat = null; f.y -= 1; killKB(f);
+  f.vx = clamp((x - dir * 42 * f.ch.scale - f.x) / T, -1000, 1000); f.vy = clamp((y + 4 - f.y - 0.5 * f.ch.grav * T * T) / T, -1500, -240);
+  f.fastFall = false; f.tumble = false; f.jLock = f.finLock = 0; setState(f, 'AIR'); f.flipT = 0;
+  dustFX(f.x, f.y, 8, 1.4); pushGhost(f, '#ffffff', 12, 0.6);
+  for (let i = 0; i < 4; i++) P({ type: 'line', x: f.x + (i - 1.5) * 13, y: f.y, rel: [0, 70 + R() * 50], col: i % 2 ? f.col.glow : '#ffffff', w: 3, life: 10, add: true });
+  SFX.spark(); SFX.airJump();
+}
+
+// ---------- Guard + button ----------
+function sparkInputs(f) {
+  const inp = f.inp; if (!(inp.guard || inp.p.guard > 0) || SPARK_BLOCKED.has(f.state) || (f.move && f.move.lock)) return false;
+  const fresh = inp.p.guard === BUF, want = k => inp.p[k] > 0 || (fresh && inp[k]);       // the two buttons may land in either order
+  const early = f.state === 'ATTACK' && f.moveF <= 4 && !f.hasHit;
+  if (want('spc') && f.meter >= METER_MAX && (f.state !== 'ATTACK' || f.hasHit || early)) { take(inp, 'spc'); take(inp, 'guard'); ultimate(f); return true; }
+  if (want('smash') && f.meter >= DRIVE_COST) { take(inp, 'smash'); take(inp, 'guard'); sparkDrive(f); return true; }
+  if (want('atk') && f.grounded && ((GRAB_FROM.has(f.state) && !(f.state === 'SHIELD' && f.shieldStun > 0)) || (early && f.move.jStrike && f.comboStep === 0))) { take(inp, 'atk'); take(inp, 'guard'); startGrab(f); return true; }
+  if (f.state === 'SHIELD' && (inp.p.spc > 0 || inp.p.smash > 0)) { take(inp, 'spc'); take(inp, 'smash'); textFX(f.x, f.y - f.h - 30, 'NOT ENOUGH SPARK', '#c9c4dc'); SFX.fizzle(); }
+  return false;
+}
+
+// ---------- SPARK DRIVE ----------
+function sparkDrive(f) {
+  const reversal = f.state === 'SHIELD' && f.shieldStun > 0, foe = nearestFoe(f), dx = dirX(f.inp), dy = dirY(f.inp), cx = f.x, cy = f.y - f.h * 0.5;
+  const spent = vicOf(f) && vicOf(f).driven;             // one revival per combo, and a revived combo earns no gauge: no loops
+  f.meter -= DRIVE_COST; if (!spent) f.routeM = 0; f.jLock = f.finLock = 0; f.heavyCD = 0; f.swiftCD = 0; f.airDodgeCD = 0; f.iaido = null; f.vanish = 0; f.gravityDisabledTimer = 0;
+  dimWorld(f.col.glow, 0.26, 16); game.shake = Math.max(game.shake, 7); camKick(f.facing, 0, 8);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = 46 + R() * 30; P({ type: 'line', x: cx + Math.cos(a) * 14, y: cy + Math.sin(a) * 14, rel: [Math.cos(a) * r, Math.sin(a) * r], col: i % 2 ? f.col.glow : '#ffffff', w: 4, life: 12, add: true }); }
+  P({ type: 'star4', x: cx, y: cy, size: 70, col: f.col.glow, life: 9, ang: 0.4 }); sparkFX(cx, cy, 16, '#ffffff', 620, 18);
+  SFX.burst(); textFX(f.x, f.y - f.h - 40, reversal ? 'REVERSAL!' : 'SPARK DRIVE!', f.col.glow);
+  if (reversal) {
+    setState(f, 'IDLE'); f.shieldHP = Math.min(100, f.shieldHP + 20); f.invuln = 14;
+    for (const o of fighters) if (isFoe(f, o) && canBeHit(o) && Math.hypot(o.x - cx, o.y - o.h * 0.5 - cy) < 150) applyHit(f, o, { dmg: 4, radial: true, bkb: 560, kbg: 0.6, hs: 0.9, noStale: true }, cx, cy, 1, true);
+    return;
+  }
+  for (const o of fighters) if (isFoe(f, o)) {
+    o.slowF = Math.max(o.slowF, 14);                                              // a heartbeat of slow motion to read the situation
+    if (o.state === 'HITSTUN' && o.comboBy === f.slot && !o.driven) { o.driven = 1;                         // combo revival: they hang in the air and the scaling eases off
+      o.combo = Math.max(0, o.combo - 4); o.comboKeys = []; o.comboUse = null; o.gbUsed = false; o.kvx *= 0.3; o.kvy *= 0.3; o.vx *= 0.4; o.vy = Math.min(o.vy * 0.3, 0); o.hitstun = Math.max(o.hitstun, 26); o.carry = o.jCarry = null;
+      if (!o.grounded) o.gravityDisabledTimer = 0.16;
+    }
+  }
+  if (dy < 0 && f.grounded) { f.grounded = false; f.plat = null; f.y -= 1; }
+  f.canSparkCancel = true; doSpark(f, dx, dy);
+  if (!dx && !dy && foe && foe.state !== 'DEAD') {                                // homing: covers exactly the gap that is left
+    const tx = foe.x - sign(foe.x - f.x) * 50 * f.ch.scale - f.x, ty = foe.grounded && f.grounded ? 0 : foe.y - f.y, d = Math.hypot(tx, ty) || 1, v = clamp(d * 9.2, 260, 3000);
+    f.sparkVX = tx / d * v; f.sparkVY = ty / d * v; if (f.grounded && f.sparkVY > 0) f.sparkVY = 0; f.facing = sign(foe.x - f.x) || f.facing;
+  } else { f.sparkVX *= 1.3; f.sparkVY *= 1.2; }
+  f.sparkAntic = 1; f.armorT = 40;
+}
+function armorHit(att, v, hb, px, py, isProj) {       // Spark Drive's one hit of armour: half damage, no flinch
+  v.armorT = 0; v.damage = Math.min(999, v.damage + hb.dmg * 0.5); if (att) att.dealt += hb.dmg * 0.5; v.hitFlash = 6; v.lastHitBy = att;
+  P({ type: 'star4', x: px, y: py, size: 44, col: v.col.glow, life: 6, ang: 0.8 }); sparkFX(px, py, 10, v.col.glow, 480, 14); textFX(v.x, v.y - v.h - 40, 'ARMOR', v.col.glow); SFX.clang();
+  if (att && !isProj) { att.hasHit = true; att.hitF = att.moveF; } freeze([v, isProj ? null : att], 0.07); addMeter(v, hb.dmg);
+}
+
+// ---------- GRAB + THROWS ----------
+function startGrab(f) {
+  if (dirX(f.inp)) f.facing = dirX(f.inp);
+  startMove(f, mkMove(f, { key: 'grab', t: 38, iasa: 36, trail: 'fh',
+    kf: [[0, { fa1: -10, fa2: 60, ba1: -20, ba2: 70, wpn: 150, lean: 2, twist: -0.4, crouch: .16 }], [5, { fa1: -20, fa2: 70, ba1: -30, ba2: 80, wpn: 150, lean: 0, twist: -0.5, crouch: .24 }], [8, { fa1: 92, fa2: 0, ba1: 84, ba2: 8, wpn: 150, lean: 26, twist: 0.5, crouch: .3, fl1: 56, fl2: -46, bl1: -46, bl2: -6 }], [18, { fa1: 88, fa2: 6, ba1: 80, ba2: 14, wpn: 150, lean: 24, twist: 0.4, crouch: .3, fl1: 56, fl2: -46, bl1: -46, bl2: -6 }], [38, {}]],
+    hb: [HB(f, 7, 10, 34, -44, 27, 0, 0, 0, 0, 0, { grab: true })],
+    onFrame(f, F) { if (F === 5) { f.vx = f.facing * 330; SFX.swing(0.35); dustFX(f.x, f.y, 3, 0.6, undefined, f.facing); } } }));
+  f.vx *= 0.5;
+}
+const canGrab = v => canBeHit(v) && v.state !== 'HITSTUN' && v.state !== 'CLASH' && v.state !== 'LEDGE' && v.state !== 'KNOCKDOWN';
+const THROWS = {
+  fwd: { dmg: 9, ang: 36, bkb: 430, kbg: 4.6 }, back: { dmg: 11, ang: 40, bkb: 440, kbg: 5.2 },
+  up: { dmg: 7, ang: 88, bkb: 430, kbg: 1.2, hsMin: 34 }, down: { dmg: 6, ang: -84, bkb: 520, kbg: 0.4, hsMin: 26 }
+};
+const THROW_KF = {
+  fwd: [[13, { fa1: -30, fa2: 60, ba1: -30, ba2: 60, twist: -0.8, lean: -8, crouch: .3 }], [19, { fa1: 98, fa2: 0, ba1: 92, ba2: 0, twist: 0.8, lean: 32, crouch: .34, fl1: 66, fl2: -50, bl1: -60, bl2: 4 }]],
+  back: [[13, { fa1: 60, fa2: 30, ba1: 50, ba2: 30, lean: -14, crouch: .4 }], [19, { fa1: -88, fa2: 0, ba1: -96, ba2: 0, twist: -0.9, lean: -24, crouch: .4, fl1: 52, fl2: -60, bl1: -46, bl2: -20 }]],
+  up: [[13, { fa1: 30, fa2: 40, ba1: 20, ba2: 40, crouch: .62, lean: 16 }], [19, { fa1: 176, fa2: 0, ba1: 168, ba2: 0, lean: -10, crouch: 0, fl1: 14, fl2: -12, bl1: -14, bl2: -8 }]],
+  down: [[13, { fa1: 176, fa2: 0, ba1: 168, ba2: 0, lean: -14, crouch: 0 }], [19, { fa1: 24, fa2: 0, ba1: 16, ba2: 0, lean: 44, crouch: .62, fl1: 58, fl2: -70, bl1: -48, bl2: -20 }]]
+};
+function grabConnect(a, v) {
+  const s = a.ch.scale, face = a.facing;
+  const base = { fa1: 84, fa2: 14, ba1: 78, ba2: 20, wpn: 150, lean: 14, crouch: .26, twist: 0.2, fl1: 40, fl2: -36, bl1: -34, bl2: -8 };
+  const m = mkMove(a, { key: 'throw', t: 40, noDrift: true, kf: [[0, base], [40, base]], onFrame(f, F) {
+    const v = bySlot(f.grabV), held = v && v.state === 'HITSTUN' && v.carry && v.carry.by === f; f.vx = 0; if (!f.grounded) f.vy = 0;
+    if (F < 20 && !held) { f.grabV = -1; setState(f, f.grounded ? 'IDLE' : 'AIR'); return; }
+    if (F === 12) {
+      const dx = dirX(f.inp), d = f.inp.up ? 'up' : f.inp.down ? 'down' : dx === -f.facing ? 'back' : 'fwd'; m.dir = d;
+      m.kf = [[0, m.kf[0][1]], [12, m.kf[0][1]], ...THROW_KF[d].map(([k, p]) => [k, Object.assign({}, m.kf[0][1], p)]), [30, Object.assign({}, m.kf[0][1], THROW_KF[d][1][1])], [40, {}]];
+      if (d === 'up' || d === 'down') { v.carry.ox = 12 * s; v.carry.oy = 74 * s; v.grounded = false; v.plat = null; v.y -= 1; } SFX.windup();
+    }
+    if (F === 20) {
+      const d = m.dir || 'fwd', T = Object.assign({ noStale: true }, THROWS[d]); v.carry = null; f.grabV = -1; let fc = f.facing;
+      if (d === 'back') { fc = -f.facing; v.x = f.x + fc * 34 * s; f.facing = fc; }
+      if (d === 'down') { v.x = f.x + f.facing * 30 * s; v.y = Math.min(v.y, f.y - 40); v.grounded = false; v.plat = null; v.gbUsed = false; v.gb = 1; }
+      applyHit(f, v, T, v.x, v.y - v.h * 0.5, fc, false);
+      const L = v.kvx || v.kvy ? nrm(v.kvx, v.kvy) : [fc, 0]; sparkFX(v.x, v.y - v.h * .5, 12, f.col.glow, 600, 18, L[0], L[1], 0.9); dustFX(f.x, f.y, 8, 1.6); game.shake = Math.max(game.shake, 7); freeze([f, v], 0.1); SFX.subThump();
+    }
+  } });
+  setState(v, 'HITSTUN'); v.hitstun = 60; v.combo = 0; v.driven = 0; v.comboKeys = []; v.comboUse = null; v.gbUsed = false; v.gb = 0; v.launchSpd = 0; v.vx = v.vy = 0; killKB(v); v.jCarry = null; v.counter = 0; v.vanish = 0; v.fastFall = false; v.flightFuel = 0;
+  v.facing = -face; v.flinch = { str: 0.5, alt: 1, high: true }; v.techT = 12; v.carry = { by: a, ox: 38 * s, oy: 0, t: 60, face };
+  startMove(a, m); a.grabV = v.slot; a.lastVic = v.slot; a.hitClock = game.frame; textFX(v.x, v.y - v.h - 30, 'GRAB!', a.col.glow); SFX.block(); freeze([a, v], 0.05); addMeter(a, 6);
+  P({ type: 'star4', x: (a.x + v.x) / 2, y: a.y - a.h * 0.6, size: 30, col: '#ffffff', life: 4, ang: 0.4 });
+}
+function throwTech(v) {
+  const a = v.carry && v.carry.by; v.carry = null; v.techT = 0; const d = a ? sign(v.x - a.x) || 1 : 1;
+  for (const [x, k] of [[v, d], [a, -d]]) if (x) { setState(x, x.grounded ? 'IDLE' : 'AIR'); x.hitstun = 0; x.combo = 0; x.vx = k * 520; x.invuln = 10; x.grabV = -1; }
+  const cx = a ? (a.x + v.x) / 2 : v.x, cy = v.y - v.h * 0.55; textFX(cx, v.y - v.h - 40, 'THROW TECH', '#bff6ff'); sparkFX(cx, cy, 14, '#bff6ff', 520, 14); P({ type: 'star4', x: cx, y: cy, size: 44, col: '#bff6ff', life: 5, ang: 0 }); SFX.clang(); addMeter(v, 12);
+}
+
+// ---------- PERFECT DODGE ----------
+function perfectDodge(v, a) {
+  if (v.pdT > 0 || !((v.state === 'SPOTDODGE' && v.stateT >= 1 && v.stateT <= 7) || (v.state === 'AIRDODGE' && v.stateT >= 2 && v.stateT <= 9))) return;
+  v.pdT = 50; v.critT = 110; v.airDodgeCD = 0; v.canSparkCancel = true; v.sparkWindow = 44; pushGhost(v, '#d9a8ff', 24, 0.8);
+  setState(v, v.grounded ? 'IDLE' : 'AIR'); v.invuln = 16; if (a) { a.slowF = Math.max(a.slowF, 46); v.facing = sign(a.x - v.x) || v.facing; }
+  addMeter(v, 45); dimWorld('#2b1060', 0.5, 40); textFX(v.x, v.y - v.h - 40, 'PERFECT DODGE!', '#d9a8ff');
+  for (let i = 0; i < 9; i++) { const q = i / 9 * TAU; P({ type: 'line', x: v.x + Math.cos(q) * 78, y: v.y - v.h * .5 + Math.sin(q) * 78, rel: [-Math.cos(q) * 40, -Math.sin(q) * 40], col: '#d9a8ff', w: 3, life: 12, add: true }); }
+  SFX.tele(); SFX.bell([988, 1319], 0.04, 0.4);
+}
+
+// ---------- SPARK CLASH ----------
+const CLASH_FRAMES = 72, CLASH_LEAD = 7;
+function liveHB(f) { const m = f.move; return m && f.state === 'ATTACK' && !f.hasHit ? m.hb.filter(h => !h.seg && !h.grab && f.moveF >= h.f0 && f.moveF <= h.f1) : []; }
+function checkClash() {
+  for (let i = 0; i < fighters.length; i++) for (let j = i + 1; j < fighters.length; j++) {
+    const a = fighters[i], b = fighters[j]; if (!isFoe(a, b) || a.state !== 'ATTACK' || b.state !== 'ATTACK' || !a.move || !b.move || a.clashCD > 0 || b.clashCD > 0 || a.hasHit || b.hasHit) continue;
+    const d = sign(b.x - a.x) || 1; if (a.facing !== d || b.facing !== -d || !canBeHit(a) || !canBeHit(b)) continue;
+    const near = Math.abs(b.x - a.x) < 185 && Math.abs(a.y - b.y) < 70, hv = f => f.move.smash && f.move.heavyA0 && f.moveF >= f.move.heavyA0 - 3 && f.moveF <= f.move.heavyA1;
+    if (near && hv(a) && hv(b) && !a.chargeHeld && !b.chargeHeld) { startClash(a, b); return; }
+    if (!a.move.jStrike || !b.move.jStrike) continue;
+    const A = liveHB(a), B = liveHB(b); let hit = null;
+    for (const p of A) for (const q of B) { const x1 = a.x + p.x * a.facing, y1 = a.y + p.y, x2 = b.x + q.x * b.facing, y2 = b.y + q.y; if (!hit && Math.hypot(x1 - x2, y1 - y2) < (p.r + q.r) * 0.9) hit = [(x1 + x2) / 2, (y1 + y2) / 2]; }
+    if (hit) lightClash(a, b, hit[0], hit[1], d);
+  }
+}
+function clashSparks(x, y, n) { sparkFX(x, y, n, '#ffe14d', 700, 20); sparkFX(x, y, n >> 1, '#ffffff', 520, 14); P({ type: 'star4', x, y, size: 26 + n * 2, col: '#ffffff', life: 3, ang: R() * 1.5 }); }
+function lightClash(a, b, x, y, d) {        // both blades bounce; both players may act at once, so the faster read wins
+  for (const [f, k, o] of [[a, -d, b], [b, d, a]]) { f.hasHit = true; f.hitF = f.moveF; f.hitList.add(o.slot + ':0'); f.hitList.add(o.slot + ':1'); f.canCancelAttack = f.canJumpCancel = true; f.comboWindowTimer = COMBO_WINDOW; f.canSparkCancel = true; f.sparkWindow = SPARK_WINDOW; f.vx = k * 340; f.carryF = 0; f.jSlide = 0; f.clashCD = 22; f.jLock = 0; addMeter(f, 8); }
+  clashSparks(x, y, 14); textFX(x, y - 60, 'CLASH!', '#ffe14d'); freeze([a, b], 0.13); game.shake = Math.max(game.shake, 6); SFX.clang(); SFX.steel([1700, 2550], 0.05, 0.12);
+}
+function startClash(a, b) {
+  const cx = clamp((a.x + b.x) / 2, -1000, 1000), d = sign(b.x - a.x) || 1;
+  for (const [f, k, o] of [[a, -d, b], [b, d, a]]) { f.iaido = null; setState(f, 'CLASH'); f.clashT = CLASH_FRAMES; f.clashN = 0; f.clashW = o.slot; f.vx = f.vy = 0; killKB(f); f.x = cx + k * 46; f.facing = -k; f.vanish = 0; clearInput(f.inp); resolveInside(f); }
+  const y = (a.y + b.y) / 2 - 50; clashSparks(cx, y, 30); inkImpact(a, b, cx, y, 0); impactFrame(2); freeze([a, b], 0.16); game.shake = Math.max(game.shake, 14); game.punch = 0.16; game.pX = cx; game.pY = y;
+  dimWorld('#1a0f02', 0.55, CLASH_FRAMES); textFX(cx, y - 80, 'SPARK CLASH!', '#ffe14d'); SFX.clang(); SFX.subBass();
+}
+function updateClash(f) {
+  const o = bySlot(f.clashW); f.vx = f.vy = 0; killKB(f); f.gravityDisabledTimer = dt * 2; f.ultHold = 2;
+  if (!o || o.state !== 'CLASH') { setState(f, f.grounded ? 'IDLE' : 'AIR'); return; }
+  if (take(f.inp, 'atk') | take(f.inp, 'smash')) { f.clashN++; const mx = (f.x + o.x) / 2, my = f.y - f.h * 0.62; sparkFX(mx, my, 6, f.col.glow, 560, 16, -f.facing, -0.4, 1.2); SFX.steel([1500 + f.clashN * 60, 2300 + f.clashN * 90], 0.04, 0.07); game.shake = Math.max(game.shake, 4); }
+  f.clashT--; dimWorld('#1a0f02', 0.55, 6);
+  if (f.slot > o.slot) return;                                                    // the lower slot referees
+  const mx = (f.x + o.x) / 2, my = Math.min(f.y, o.y) - f.h * 0.62; if (f.clashT % 3 === 0) { sparkFX(mx, my, 5, '#ffe14d', 600, 16); P({ type: 'star4', x: mx, y: my, size: 22 + R() * 18, col: '#ffffff', life: 2, ang: R() * 1.5 }); }
+  const lead = f.clashN - o.clashN; if (f.clashT > 0 && Math.abs(lead) < CLASH_LEAD) return;
+  f.clashCD = o.clashCD = 50; f.ultHold = o.ultHold = 0;
+  if (!lead) { for (const x of [f, o]) { setState(x, x.grounded ? 'IDLE' : 'AIR'); x.vx = -x.facing * 640; addMeter(x, 15); } clashSparks(mx, my, 24); textFX(mx, my - 60, 'DRAW!', '#ffe14d'); SFX.clang(); return; }
+  const w = lead > 0 ? f : o, l = lead > 0 ? o : f; setState(w, w.grounded ? 'IDLE' : 'AIR'); addMeter(w, 40); w.critT = 0;
+  textFX(w.x, w.y - w.h - 60, 'CLASH WON!', w.col.glow); clashSparks(mx, my, 30);
+  applyHit(w, l, { dmg: 13, ang: 36, bkb: 520, kbg: 6.4, smash: true, noStale: true }, mx, my, w.facing, false);
+}
+
+// =====================================================================
+//  ULTIMATES — 3 bars. 0.8 s cut-in, an approach that has to connect, then the cinematic (frame 40 onward).
+//  They ignore shields and armour, but a dodge timed to the approach beats every one of them.
+// =====================================================================
+const ULT_INFO = {
+  REND: ['CRIMSON ECLIPSE', 'Greatsword · Final Judgement'], KNOCKT: ['HEAVENFALL VOLLEY', 'Golden Wings · Last Arrow'], EUREKA: ['ASTRAL SINGULARITY', 'Cyan Eye · Collapse'],
+  NINJA: ['THOUSAND MOON CUTS', 'Violet Shadow · Silent Draw'], SARISSAE: ['SAPPHIRE DRAGONFALL', 'Gungnir · Heaven to Earth']
+};
+const C0 = 40;
+function ultimate(f) {
+  const foe = nearestFoe(f); f.meter = 0; releaseLedge(f); f.finLock = f.jLock = 0; f.iaido = null; f.vanish = 0; f.fastFall = false; f.tumble = false; killKB(f); f.vx *= 0.2; f.vy = 0;
+  if (f.key === 'REND' && f.swordOut) catchSword(f); if (f.key === 'SARISSAE' && !f.spearHeld) catchSpear(f);
+  if (foe) { if (Math.abs(foe.x - f.x) > 4) f.facing = sign(foe.x - f.x); if (foe.state === 'HITSTUN' && foe.comboBy === f.slot) { foe.hitstun = Math.max(foe.hitstun, 34); foe.kvx *= 0.25; foe.kvy *= 0.25; foe.vx *= 0.3; foe.vy *= 0.3; foe.gravityDisabledTimer = 0.4; foe.jCarry = foe.carry = null; } }
+  startMove(f, ULTS[f.key](f)); f.ultHold = 30; f.ult = null; game.hitstop = 0.8; game.shake = 0; dimWorld('#05030c', 0.78, 60);
+  showCutin(f); SFX.windup(); SFX.subBass(); SFX.bell([262, 392, 523, 784], 0.05, 0.9, 0.1, 0.06);
+}
+function ultMove(f, o) {
+  const m = mkMove(f, { key: o.key, t: 400, noDrift: true, kf: o.kf, trail: o.trail, set: o.set, noFric: 999, onFrame(f, F) {
+    f.ultHold = Math.max(f.ultHold, 3); dimWorld('#05030c', 0.74, 14);
+    if (F < C0) {
+      o.approach(f, F);
+      if (F >= o.c0 && F <= o.c1) {
+        const z = o.zone(f, F), vs = fighters.filter(v => isFoe(f, v) && canBeHit(v) && (() => { const r = hurtRect(v); return r.x2 > z[0] && r.x1 < z[1] && r.y2 > z[2] && r.y1 < z[3]; })());
+        if (vs.length) {
+          f.ult = { vs: vs.map(v => ({ v, x: v.x, y: v.y, n: v.state === 'HITSTUN' ? v.combo + 1 : 0 })), x: f.x, y: f.y, bx: vs[0].x, by: vs[0].y, gr: f.grounded, plat: f.plat }; f.moveF = C0; f.hasHit = true; f.hitF = C0; f.vx = f.vy = 0;
+          for (const e of f.ult.vs) { if (e.n === 0) { e.v.comboKeys = []; e.v.gbUsed = false; } ultPin(f, e, e.x, e.y); }
+          f.lastVic = vs[0].slot; if (!f.ult.vs[0].n) { f.cHits = 0; f.cDmg = 0; f.cVar = 0; } impactFrame(2); SFX.clang(); game.shake = 10; freeze([f, ...vs], 0.1); o.cine(f, 0, f.ult); return;
+        }
+      }
+      if (F === o.c1 + 1) { f.ult = null; f.ultHold = 0; if (o.miss) o.miss(f); startMove(f, mkMove(f, { key: 'ultWhiff', t: 34, landLag: 14, kf: [[0, o.kf[o.kf.length > 2 ? 2 : 1][1]], [14, { crouch: .4, lean: 22 }], [34, {}]] })); }
+      return;
+    }
+    const u = f.ult, t = F - C0; if (!u) { setState(f, f.grounded ? 'IDLE' : 'AIR'); return; }
+    u.vs = u.vs.filter(e => e.v.state !== 'DEAD' && e.v.state !== 'RESPAWN'); f.vx = f.vy = 0; f.gravityDisabledTimer = 0.1;
+    if (t < o.fin) for (const e of u.vs) ultPin(f, e, e.x, e.y);
+    o.cine(f, t, u);
+    if (t === o.fin) { for (const e of u.vs) { const v = e.v; v.ultHold = 0; v.gravityDisabledTimer = 0; v.gb = 0; applyHit(f, v, Object.assign({ smash: true, ult: true, ultN: e.n, noStale: true }, o.hit), v.x, v.y - v.h * 0.5, o.face ? o.face(f, v) : f.facing, false); } game.shake = Math.max(game.shake, 18); }
+    if (t >= o.len) { f.ult = null; f.ultHold = 0; f.invuln = 12; f.vanish = 0; refresh(f); if (o.done) o.done(f); setState(f, f.grounded ? 'IDLE' : 'AIR'); }
+  } });
+  m.lock = true; m.ult = true; m.air = false; m.trailW = o.trailW || null; return m;
+}
+function ultPin(f, e, x, y) {
+  const v = e.v; if (v.state !== 'HITSTUN') { setState(v, 'HITSTUN'); v.combo = e.n; }
+  v.hitstun = Math.max(v.hitstun, 24); v.ultHold = 3; v.carry = v.jCarry = null; v.vanish = 0; killKB(v); v.vx = v.vy = 0; v.gravityDisabledTimer = 0.1; v.launchSpd = 300; v.lastHitBy = f; v.comboBy = f.slot;
+  v.x = lerp(v.x, x, 0.35); if (v.grounded && y < v.y - 2) { v.grounded = false; v.plat = null; } if (!v.grounded) v.y = lerp(v.y, y, 0.35);
+}
+function ultTick(f, e, dmg, ang) {
+  const v = e.v, d = dmg * Math.max(0.6, dmgScale(e.n)), px = v.x + (R() - .5) * 20, py = v.y - v.h * (0.35 + R() * 0.35), lx = Math.cos(ang), ly = Math.sin(ang), col = SLASH_COL[f.key];
+  v.damage = Math.min(999, v.damage + d); f.dealt += d; v.combo++; v.hitFlash = 5; v.stateT = 0; v.flinch = { str: 1.1, alt: v.flinch ? -v.flinch.alt : 1, high: R() < 0.5 }; f.cHits++; f.cVar++; f.cDmg += d; f.cT = 90;
+  P({ type: 'star4', x: px, y: py, size: 44, col, life: 3, ang }); P({ type: 'star4', x: px, y: py, size: 26, col: '#ffffff', life: 3, ang: ang + 0.8 }); sparkFX(px, py, 8, col, 620, 18, lx, ly, 1.2); camKick(lx, ly, 7); game.shake = Math.max(game.shake, 5); freeze([f, v], 0.034);
+  charHit(f, 6, px, py, lx, ly, true);
+}
+const cineLine = (x, y, ang, len, col, w, life) => { const c = Math.cos(ang) * len / 2, s = Math.sin(ang) * len / 2; P({ type: 'beam', x: x - c, y: y - s, x2: x + c, y2: y + s, col, w, life, add: true }); };
+const pillarFX = (x, y, col, w) => { P({ type: 'beam', x, y: y + 6, x2: x, y2: y - 760, col, w, life: 24, add: true }); P({ type: 'beam', x, y: y + 6, x2: x, y2: y - 760, col: '#ffffff', w: w * 0.35, life: 16, add: true }); crackFX(x, y, col); crackFX(x, y - 2, '#ffffff'); shardsFX(x, y, 24, col); dustFX(x, y, 18, 4); for (const d of [-1, 1]) for (let i = 0; i < 4; i++) P({ type: 'line', x: x + d * 20, y: y - 4 - i * 9, rel: [d * (140 + R() * 160), -R() * 26], col: i % 2 ? '#ffffff' : col, w: 5, life: 14, add: true }); };
+
+const ULTS = {
+  // four cleaves back and forth, a leap, and the greatsword comes down through a crimson pillar
+  REND(f) {
+    const hit = [4, 13, 22, 31];
+    return ultMove(f, { key: 'ultRend', trail: 'w', c0: 5, c1: 22, fin: 62, len: 96, hit: { dmg: 17, ang: 58, bkb: 520, kbg: 7.4 },
+      trailW: [[43, 47], [52, 56], [61, 65], [70, 74], [98, 104]],
+      kf: [[0, { crouch: .5, lean: 10, fa1: -70, fa2: 10, wpn: 150, twist: -1 }], [4, { crouch: .62, lean: 14, fa1: -80, fa2: 5, wpn: 160, twist: -1.1, fl1: 62, fl2: -55, bl1: -62, bl2: -8 }], [8, { crouch: .4, lean: 38, fa1: -76, fa2: 5, wpn: 150, twist: -0.9, fl1: 62, fl2: -40, bl1: -66, bl2: 6 }], [40, { crouch: .4, lean: 20, fa1: -60, fa2: 5, wpn: 60, twist: -1 }],
+        [44, { crouch: .5, lean: 24, fa1: 110, fa2: 0, wpn: 0, twist: 1, fl1: 66, fl2: -50, bl1: -60, bl2: 0 }], [51, { crouch: .5, lean: 10, fa1: 150, fa2: 10, wpn: 40, twist: 1 }], [53, { crouch: .55, lean: 26, fa1: -20, fa2: 0, wpn: 0, twist: -0.8 }], [60, { crouch: .5, lean: 10, fa1: -70, fa2: 5, wpn: 40, twist: -1 }], [62, { crouch: .45, lean: 26, fa1: 120, fa2: 0, wpn: 0, twist: 1 }], [69, { crouch: .5, lean: 8, fa1: 170, fa2: 10, wpn: 40, twist: 0.8 }], [71, { crouch: .55, lean: 28, fa1: 0, fa2: 0, wpn: 0, twist: -0.6 }],
+        [84, { crouch: 0, lean: -16, fa1: 205, fa2: 5, wpn: 20, fl1: 60, fl2: -100, bl1: 30, bl2: -90 }], [98, { crouch: 0, lean: -20, fa1: 212, fa2: 5, wpn: 26, fl1: 60, fl2: -100, bl1: 30, bl2: -90 }], [102, { crouch: .7, lean: 34, fa1: 22, fa2: 0, wpn: 0, fl1: 62, fl2: -66, bl1: -56, bl2: -10 }], [126, { crouch: .7, lean: 34, fa1: 20, fa2: 0, wpn: 0, fl1: 62, fl2: -66, bl1: -56, bl2: -10 }], [136, {}]],
+      approach(f, F) { if (F === 5) { SFX.dash(); SND.rendCleave(1); } if (F >= 5) { f.vx = f.facing * 1450; f.vy = 0; f.gravityDisabledTimer = 0.1; jNoOvershoot(f); if (F % 2) pushGhost(f, f.col.glow, 12, 0.5); embersFX(f.x, f.y - 20, 2); } },
+      zone(f) { const s = f.ch.scale, x = f.x + f.facing * 46 * s; return [x - 62 * s, x + 62 * s, f.y - 120 * s, f.y + 24]; },
+      cine(f, t, u) {
+        const e = u.vs[0]; if (!e) return; const v = e.v, s = f.ch.scale, side = u.gr ? clamp(e.x - f.facing * 58 * s, STAGE.left, STAGE.right) : e.x - f.facing * 58 * s;
+        if (t < 40) f.x = lerp(f.x, side, 0.3);
+        const i = hit.indexOf(t); if (i >= 0) { for (const q of u.vs) ultTick(f, q, 2.6, i % 2 ? -2.4 : -0.7); SND.rendCleave(1); SND.rendSlam(0.4); crescentFX(v.x, v.y - v.h * .5, i % 2 ? 2.5 : 0.5, 230 * s, 60 * s, 34 * s, '#ff173d', 'rgba(255,40,60,0)', 12); }
+        if (t === 40) { for (const q of u.vs) q.y -= 6; SFX.windup(); }
+        if (t >= 40 && t < 58) { f.grounded = false; f.plat = null; f.y = u.y - 190 * Math.sin(Math.min(1, (t - 40) / 14) * Math.PI / 2); if (t % 2) { embersFX(f.x, f.y - f.h * 1.1, 3); pushGhost(f, f.col.glow, 8, 0.4); } }
+        if (t >= 58 && t < 62) f.y = lerp(u.y - 190, u.y, (t - 57) / 5);
+        if (t === 62) { f.y = u.y; f.grounded = u.gr; f.plat = u.plat; pillarFX(v.x, u.by, '#ff173d', 90); impactFrame(3); SFX.boom(); SFX.shatter(); game.punch = 0.2; game.pX = v.x; game.pY = v.y; }
+      } });
+  },
+  // he takes the sky, pins the ground under a rain of light, then looses one last arrow
+  KNOCKT(f) {
+    return ultMove(f, { key: 'ultKnockt', c0: 14, c1: 24, fin: 66, len: 92, hit: { dmg: 15, ang: 30, bkb: 520, kbg: 7.2 },
+      kf: [[0, { crouch: .6, lean: 10, fa1: 40, fa2: 20, ba1: 40, ba2: 40, wpn: 95 }], [6, { fa1: 140, fa2: 20, ba1: -140, ba2: 20, wpn: 95, fl1: 20, fl2: -40, bl1: -14, bl2: -50, lean: -6 }], [14, { fa1: 70, fa2: 0, ba1: 50, ba2: 120, wpn: 90, lean: 10, fl1: 40, fl2: -70, bl1: -20, bl2: -60 }], [40, { fa1: 66, fa2: 0, ba1: 46, ba2: 120, wpn: 90, lean: 12, fl1: 40, fl2: -70, bl1: -20, bl2: -60 }], [82, { fa1: 60, fa2: 0, ba1: 40, ba2: 130, wpn: 90, lean: 4, fl1: 50, fl2: -90, bl1: -10, bl2: -80 }], [104, { fa1: 58, fa2: 0, ba1: 36, ba2: 136, wpn: 90, lean: -2, fl1: 50, fl2: -90, bl1: -10, bl2: -80 }], [107, { fa1: 60, fa2: 0, ba1: -60, ba2: 20, wpn: 90, lean: -12, fl1: 30, fl2: -40, bl1: -20, bl2: -40 }], [132, { fa1: 60, wpn: 90 }]],
+      approach(f, F) { f.gravityDisabledTimer = 0.1; f.wingFlare = 1; if (F === 1) { f.grounded = false; f.plat = null; f.y -= 1; SFX.wingFlutter(); SFX.airJump(); featherFX(f.x, f.y - 40, 14); dustFX(f.x, f.y, 10, 2); } f.vx = -f.facing * 90; f.vy = F < 12 ? -1050 * (1 - F / 13) : 0; },
+      zone(f) { const a = f.x - f.facing * 60, b = f.x + f.facing * 620; return [Math.min(a, b), Math.max(a, b), f.y - 180, f.y + 520]; },
+      cine(f, t, u) {
+        const e = u.vs[0]; if (!e) return; f.wingFlare = 1; f.facing = sign(e.v.x - f.x) || f.facing; f.y += Math.sin(t * 0.15) * 0.5;
+        if (t === 1) for (const q of u.vs) q.y -= 34;
+        if (t >= 6 && t <= 42 && t % 4 === 2) for (const q of u.vs) { const v = q.v, x0 = v.x - f.facing * (90 + R() * 160), y0 = v.y - 560, y1 = v.y - v.h * (0.3 + R() * 0.5); P({ type: 'beam', x: x0, y: y0, x2: v.x, y2: y1, col: '#ffbe0b', w: 9, life: 10, add: true }); featherFX(v.x, y1, 2); ultTick(f, q, 1.3, Math.atan2(y1 - y0, v.x - x0)); }
+        if (t >= 6 && t <= 42 && t % 4 === 0) { SND.bowSnap(0.8); SFX.arrowWhistle(); }
+        const h = f.J ? f.J.fHand.slice() : [f.x, f.y - f.h * .6]; if (t > 44 && t < 66) { const q = R() * TAU, r = 110 - (t - 44) * 3; P({ type: 'line', x: h[0] + Math.cos(q) * r, y: h[1] + Math.sin(q) * r, rel: [-Math.cos(q) * r * 0.6, -Math.sin(q) * r * 0.6], col: t % 2 ? '#ffbe0b' : '#ffffff', w: 4, life: 8, add: true }); if (t % 4 === 0) P({ type: 'star4', x: h[0], y: h[1], size: 16 + (t - 44) * 1.6, col: '#ffbe0b', life: 4, ang: t * 0.2 }); if (t === 46) SFX.windup(); }
+        if (t === 66) { const v = e.v, a = Math.atan2(v.y - v.h * .5 - h[1], v.x - h[0]), X2 = h[0] + Math.cos(a) * 1500, Y2 = h[1] + Math.sin(a) * 1500; h[0] += Math.cos(a) * 40; h[1] += Math.sin(a) * 40; P({ type: 'beam', x: h[0], y: h[1], x2: X2, y2: Y2, col: '#ffbe0b', w: 70, life: 22, add: true }); P({ type: 'beam', x: h[0], y: h[1], x2: X2, y2: Y2, col: '#ffffff', w: 26, life: 18, add: true }); featherFX(v.x, v.y - 40, 24); shardsFX(v.x, v.y, 14, '#ffe28a'); impactFrame(3); SND.bowSnap(1); SND.goldChime(); SFX.boom(); }
+      } });
+  },
+  // the Eye Orb opens into a singularity: it drags everyone near it in, folds, and detonates
+  EUREKA(f) {
+    const back = f => { f.orb.state = 'follow'; };
+    return ultMove(f, { key: 'ultEureka', set: 'M', c0: 12, c1: 24, fin: 64, len: 90, hit: { dmg: 16, ang: 48, bkb: 520, kbg: 7.2 }, done: back, miss: back, face: (f, v) => sign(v.x - f.x) || f.facing,
+      kf: [[0, { crouch: .3, fa1: 40, fa2: 90, ba1: 30, ba2: 90 }], [6, { crouch: 0, lean: -8, fa1: 120, fa2: 10, ba1: -120, ba2: 10, fl1: 20, fl2: -50, bl1: -10, bl2: -60 }], [20, { lean: -6, fa1: 96, fa2: 0, ba1: 88, ba2: 0, fl1: 24, fl2: -60, bl1: -10, bl2: -60 }], [84, { lean: -10, fa1: 110, fa2: 0, ba1: 100, ba2: 0, fl1: 30, fl2: -70, bl1: -10, bl2: -70 }], [98, { lean: 4, fa1: 60, fa2: 110, ba1: 55, ba2: 112, fl1: 40, fl2: -90, bl1: 10, bl2: -90 }], [104, { lean: -14, fa1: 140, fa2: 0, ba1: -140, ba2: 0, fl1: 14, fl2: -20, bl1: -14, bl2: -30 }], [130, {}]],
+      approach(f, F) {
+        const o = f.orb; f.gravityDisabledTimer = 0.1; if (F === 1) { const v = nearestFoe(f), near = v && Math.hypot(v.x - f.x, v.y - f.y) < 460; f.ultOX = near ? v.x : f.x + f.facing * 260; f.ultOY = (near ? v.y : f.y) - 62; f.grounded = false; f.plat = null; f.y -= 1; SFX.eyeLaser(); }
+        f.vx = 0; f.vy = F < 14 ? -150 : 0; o.state = 'ult'; o.x = lerp(o.x, f.ultOX, 0.3); o.y = lerp(o.y, f.ultOY, 0.3);
+        for (const v of fighters) if (isFoe(f, v) && canBeHit(v) && F > 5) { const d = Math.hypot(v.x - o.x, v.y - 40 - o.y); if (d < 300 && d > 12) { v.vx += (o.x - v.x) / d * 130; } }
+        for (let i = 0; i < 3; i++) { const q = R() * TAU, r = 90 + R() * 150; P({ type: 'line', x: o.x + Math.cos(q) * r, y: o.y + Math.sin(q) * r, rel: [-Math.cos(q + 0.5) * r * 0.5, -Math.sin(q + 0.5) * r * 0.5], col: i ? '#00f0ff' : '#ffffff', w: 3, life: 9, add: true }); }
+      },
+      zone(f) { const o = f.orb; return [o.x - 118, o.x + 118, o.y - 110, o.y + 120]; },
+      cine(f, t, u) {
+        const o = f.orb; o.state = 'ult'; if (t === 0) { u.ox = o.x; u.oy = Math.min(o.y, u.by - 110); } o.x = lerp(o.x, u.ox, 0.2); o.y = lerp(o.y, u.oy, 0.2);
+        u.vs.forEach((e, i) => { const q = t * 0.17 + i * 2.1, r = Math.max(4, 58 - t * 1.05); e.x = u.ox + Math.cos(q) * r; e.y = u.oy + 40 + Math.sin(q) * r * 0.6; });
+        if (t < 52) for (let i = 0; i < 4; i++) { const q = R() * TAU, r = 120 + R() * 170; P({ type: 'line', x: o.x + Math.cos(q) * r, y: o.y + Math.sin(q) * r, rel: [-Math.cos(q + 0.6) * r * 0.55, -Math.sin(q + 0.6) * r * 0.55], col: i % 3 ? '#00f0ff' : i ? '#b98bff' : '#ffffff', w: 4, life: 10, add: true }); }
+        if (t >= 5 && t <= 41 && t % 6 === 5) { const q = t * 1.3; cineLine(o.x, o.y + 20, q, 620, '#00f0ff', 12, 10); for (const e of u.vs) ultTick(f, e, 1.8, q); SFX.beam(); }
+        if (t === 50) { SFX.tele(); for (let i = 0; i < 16; i++) { const q = i / 16 * TAU; P({ type: 'line', x: o.x + Math.cos(q) * 320, y: o.y + Math.sin(q) * 320, rel: [-Math.cos(q) * 300, -Math.sin(q) * 300], col: '#ffffff', w: 5, life: 12, add: true }); } }
+        if (t === 64) { for (let i = 0; i < 7; i++) cineLine(o.x, o.y + 20, i / 7 * Math.PI, 1100, i % 2 ? '#ffffff' : '#00f0ff', i % 2 ? 12 : 30, 20); P({ type: 'star4', x: o.x, y: o.y + 20, size: 170, col: '#00f0ff', life: 12, ang: 0.4 }); twinkleFX(o.x, o.y, 26, ['#8ff8ff', '#ffffff', '#d6b8ff']); impactFrame(3); SFX.shatter(); SFX.boom(); }
+      } });
+  },
+  // one step, silence, and the cuts arrive all at once when the blade clicks home
+  NINJA(f) {
+    const slash = [[0, { fa1: 170, fa2: 10, lean: -6 }], [4, { fa1: 40, fa2: 0, lean: 30, crouch: .3 }], [12, { fa1: 20, lean: 26 }]];
+    return ultMove(f, { key: 'ultNinja', trail: 'w', c0: 9, c1: 13, fin: 66, len: 88, hit: { dmg: 16, ang: 34, bkb: 520, kbg: 7.6 }, face: (f, v) => -f.facing,
+      kf: [[0, { crouch: .5, lean: 24 }], [6, { crouch: .75, lean: 36, fa1: -20, fa2: 40, ba1: -40, ba2: 90, wpn: 120, twist: -0.8, fl1: 62, fl2: -82, bl1: -62, bl2: -20 }], [9, { crouch: .5, lean: 40, fa1: 95, fa2: 0, wpn: 0, twist: 0.9, fl1: 72, fl2: -40, bl1: -82, bl2: 14 }], [40, { crouch: .5, lean: 40, fa1: 95, fa2: 0, wpn: 0, twist: 0.9, fl1: 72, fl2: -40, bl1: -82, bl2: 14 }], [84, { crouch: .3, lean: 10, fa1: 40, fa2: 60, wpn: 90, twist: 0.2 }], [104, { crouch: .26, lean: 4, fa1: 14, fa2: 108, ba1: -6, ba2: 112, wpn: 152 }], [107, { crouch: .3, lean: 0, fa1: 10, fa2: 116, ba1: -10, ba2: 116, wpn: 158 }], [128, {}]],
+      approach(f, F) {
+        f.vx = f.vy = 0; f.gravityDisabledTimer = 0.1;
+        if (F === 9) {
+          const ox = f.x, d = f.facing; let nx = ox + d * 540; if (f.grounded) nx = clamp(nx, (f.plat ? f.plat.x1 : STAGE.left) + 6, (f.plat ? f.plat.x2 : STAGE.right) - 6);
+          f.ultOX = ox; for (let i = 1; i <= 7; i++) if (f.J) f.ghosts.push({ J: shiftJ(f.J, (nx - ox) * i / 8, 0), col: '#b84dff', life: 20, max: 20, a: 0.6, face: f.facing });
+          f.x = f.px = nx; const y = f.y - f.h * .5; P({ type: 'beam', x: ox, y, x2: nx, y2: y, col: '#b84dff', w: 16, life: 20, add: true }); P({ type: 'beam', x: ox, y, x2: nx, y2: y, col: '#ffffff', w: 5, life: 16, add: true }); SND.ninjaShing(1); SFX.tele(); petalFX(nx, y, 12);
+        }
+      },
+      zone(f) { return [Math.min(f.ultOX, f.x) - 30, Math.max(f.ultOX, f.x) + 30, f.y - 130, f.y + 26]; },
+      cine(f, t, u) {
+        if (t < 42) f.vanish = 3; if (t === 1) for (const e of u.vs) e.y -= 46;
+        if (t >= 3 && t <= 39 && t % 4 === 3) for (const e of u.vs) { const v = e.v, q = R() * TAU, d = R() < 0.5 ? -1 : 1; ultTick(f, e, 1.3, q); cineLine(v.x + (R() - .5) * 30, v.y - v.h * (0.3 + R() * 0.4), q, 340, t % 8 === 3 ? '#b84dff' : '#ffffff', 8, 14); crescentFX(v.x, v.y - v.h * .5, q, 210, 50, 24, t % 8 === 3 ? '#ffffff' : '#b84dff', 'rgba(140,40,255,0)', 10); if (t % 8 === 3) spawnClone(f, v.x + d * 74, -d, slash, 12); SND.ninjaWhip(1); }
+        if (t === 42) { smokeFX(f.x, f.y - 40, 10, 'rgba(40,20,60,1)', 140, 12); petalFX(f.x, f.y - 40, 10); }
+        if (t > 44 && t < 66 && t % 3 === 0) for (const e of u.vs) petalFX(e.v.x, e.v.y - 40, 2);
+        if (t === 65) SND.ninjaShing(1);
+        if (t === 66) for (const e of u.vs) { const x = e.v.x, y = e.v.y - e.v.h * .5; for (let i = 0; i < 9; i++) cineLine(x, y, i / 9 * Math.PI + 0.2, 760 - (i % 3) * 180, i % 3 ? '#b84dff' : '#ffffff', i % 3 ? 14 : 8, 24); P({ type: 'slashcut', x, y, ang: 0.7, len: 900, life: 20 }); P({ type: 'slashcut', x, y, ang: -0.7, len: 900, life: 20 }); petalFX(x, y, 26); impactFrame(3); SFX.shatter(); }
+      } });
+  },
+  // she vaults them skyward, a ring of spears closes in, and she rides Gungnir back down
+  SARISSAE(f) {
+    return ultMove(f, { key: 'ultSarissae', trail: 'w', c0: 6, c1: 20, fin: 64, len: 92, hit: { dmg: 17, ang: 76, bkb: 560, kbg: 6.6 }, trailW: [[40, 45]],
+      kf: [[0, { crouch: .4, lean: 8, fa1: -30, fa2: 90, wpn: 30, twist: -0.8 }], [4, { crouch: .46, lean: 12, fa1: -34, fa2: 92, wpn: 32, twist: -0.8, fl1: 40, fl2: -50, bl1: -50, bl2: 10 }], [7, { crouch: .3, lean: 36, fa1: 92, fa2: 0, wpn: -2, twist: 0.9, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }], [40, { crouch: .4, lean: 20, fa1: 60, fa2: 0, wpn: 0, twist: -0.4 }], [45, { crouch: 0, lean: -14, fa1: 190, fa2: 0, wpn: 0, twist: 0.8, fl1: 20, fl2: -20, bl1: -20, bl2: -20 }], [56, { crouch: .3, lean: 10, fa1: 150, fa2: 20, wpn: 0 }], [72, { crouch: 0, lean: -10, fa1: 160, fa2: 0, wpn: 10, fl1: 70, fl2: -110, bl1: 40, bl2: -100 }], [92, { crouch: 0, lean: 6, fa1: 60, fa2: 40, ba1: 40, ba2: 50, wpn: -100, fl1: 80, fl2: -120, bl1: 50, bl2: -110 }], [104, { crouch: .6, lean: 24, fa1: 50, fa2: 40, ba1: 40, ba2: 50, wpn: -90, fl1: 60, fl2: -70, bl1: -50, bl2: -20 }], [124, { crouch: .6, lean: 24, fa1: 50, fa2: 40, ba1: 40, ba2: 50, wpn: -90, fl1: 60, fl2: -70, bl1: -50, bl2: -20 }], [132, {}]],
+      approach(f, F) { if (F === 6) { SFX.dash(); SND.poleWhoosh(1); } if (F >= 6) { f.vx = f.facing * 1500; f.vy = 0; f.gravityDisabledTimer = 0.1; jNoOvershoot(f); if (F % 2) pushGhost(f, '#3a8cff', 12, 0.5); } },
+      zone(f) { const s = f.ch.scale, x = f.x + f.facing * 66 * s; return [x - 82 * s, x + 82 * s, f.y - 116 * s, f.y + 22]; },
+      cine(f, t, u) {
+        const e = u.vs[0]; if (!e) return; const v = e.v, top = u.by - 250;
+        if (t === 4) { for (const q of u.vs) { ultTick(f, q, 2.4, -Math.PI / 2); q.y = top; q.x = e.x + (q === e ? 0 : 40); } SND.poleWhoosh(1); SND.lancePierce(0.8); crescentFX(v.x, v.y - 60, -Math.PI / 2, 240, 60, 30, '#3a8cff', 'rgba(80,160,255,0)', 14); dustFX(v.x, u.by, 10, 2); }
+        if (t >= 12 && t <= 37 && t % 5 === 2) { const q = (t - 12) / 5 * 1.05 * 2.2, x0 = v.x + Math.cos(q) * 330, y0 = v.y - 40 + Math.sin(q) * 330; P({ type: 'beam', x: x0, y: y0, x2: v.x - Math.cos(q) * 60, y2: v.y - 40 - Math.sin(q) * 60, col: '#3a8cff', w: 12, life: 14, add: true }); P({ type: 'cone', x: x0, y: y0, ang: q + Math.PI, len: 300, w: 12, col: '#bfe4ff', life: 12 }); for (const k of u.vs) ultTick(f, k, 1.7, q + Math.PI); SND.lancePierce(0.5); }
+        if (t >= 14 && t < 58) { f.grounded = false; f.plat = null; f.x = lerp(f.x, e.x, 0.16); f.y = lerp(f.y, top - 130, 0.16); if (t % 3 === 0) pushGhost(f, '#3a8cff', 10, 0.4); }
+        if (t === 50) { SFX.windup(); P({ type: 'star4', x: f.x, y: f.y - 30, size: 60, col: '#bfe4ff', life: 9, ang: 0 }); }
+        if (t >= 58 && t < 64) { const k = (t - 57) / 6; f.x = e.x; f.y = lerp(top - 130, u.by, k); for (const q of u.vs) { q.y = lerp(top, u.by, k); q.v.y = q.y; q.v.grounded = false; } P({ type: 'beam', x: f.x, y: f.y - 200, x2: f.x, y2: f.y, col: '#3a8cff', w: 44, life: 12, add: true }); if (t === 58) SFX.swing(1); }
+        if (t === 64) { f.y = u.by; if (inStage(f.x, f.y + 4) || (f.y >= STAGE.top - 2 && f.y <= STAGE.top + 2 && Math.abs(f.x) < STAGE.right)) { f.y = STAGE.top; f.grounded = true; f.plat = null; } pillarFX(v.x, u.by, '#3a8cff', 80); impactFrame(3); SFX.boom(); SFX.shatter(); game.punch = 0.2; game.pX = v.x; game.pY = v.y; }
+      } });
+  }
+};
+
+// ---------- per-frame bookkeeping ----------
+function combatTick(f) {
+  for (const k of ['critT', 'armorT', 'pdT', 'clashCD', 'ultHold', 'pullT']) if (f[k] > 0) f[k]--;
+  if (f.cT > 0) { const v = bySlot(f.lastVic); if (v && v.state === 'HITSTUN' && v.comboBy === f.slot) f.cT = Math.max(f.cT, 40); else if (--f.cT === 0) { f.cHits = 0; f.cDmg = 0; f.cVar = 0; } }
+  if (f.routeM && !vicOf(f) && !(f.state === 'ATTACK' && f.hasHit)) f.routeM = 0;
+  if (f.armorT > 0 && game.frame % 3 === 0) pushGhost(f, f.col.glow, 7, 0.35);
+  if (f.critT > 0 && game.frame % 6 === 0) P({ type: 'twinkle', x: f.x + (R() - .5) * 40, y: f.y - f.h * R(), size: 9, col: '#d9a8ff', life: 12, vy: -40, ang: R() * 3 });
+}
+const RANKS = [[3, 'NICE'], [5, 'WILD'], [8, 'SAVAGE'], [11, 'INSANE'], [15, 'SPARKING!']];
+const comboRank = f => { const q = f.cHits * 0.55 + f.cVar * 0.75; let r = ''; for (const [n, s] of RANKS) if (q >= n) r = s; return r; };
 
 // =====================================================================
 //  PER-FRAME FIGHTER LOGIC
@@ -2912,8 +3389,11 @@ function updateFighter(f) {
   if (f.beamCD > 0 && --f.beamCD === 0) { const o = f.orb; ringFX(o.x, o.y, 4, 34, f.col.glow, 3, 12); SFX.bell([1318.5, 1975.5], 0.03, 0.18); }   // laser recharged
   if (f.windWall && ++f.windWall.t > f.windWall.life) f.windWall = null;
   if (f.state !== 'SHIELD') f.shieldHP = Math.min(100, f.shieldHP + 0.14);
+  combatTick(f);
   // Combo Burst: Parry + Dash while in hitstun, once per stock
-  if (f.state === 'HITSTUN' && f.burstAvail && (inp.guard || inp.p.guard > 0) && inp.p.dodge > 0) { take(inp, 'dodge'); take(inp, 'guard'); doBurst(f); return; }
+  if (f.techT > 0) { f.techT--; if (f.state === 'HITSTUN' && f.carry && (take(inp, 'atk') || inp.p.guard === BUF)) { throwTech(f); return; } }
+  if (f.state === 'HITSTUN' && !(f.ultHold > 0) && (f.burstAvail || f.meter >= BURST_COST) && (inp.guard || inp.p.guard > 0) && inp.p.dodge > 0) { take(inp, 'dodge'); take(inp, 'guard'); doBurst(f); return; }
+  if (sparkInputs(f)) return;                             // Guard + J grab · Guard + L Spark Drive · Guard + K ultimate
   // Spark cancel: Shift + WASD during the 18-frame window after landing any attack
   if (f.canSparkCancel && f.state !== 'HITSTUN' && f.state !== 'PARRIED' && f.state !== 'DIZZY' && f.state !== 'LEDGE' && f.state !== 'LEDGE_CLIMB' && inp.p.dodge > 0) { take(inp, 'dodge'); doSpark(f, dx, dy); return; }
 
@@ -3004,6 +3484,7 @@ function updateFighter(f) {
       if (!f.grounded && f.launchSpd > 900 && game.frame % 2 === 0) P({ type: 'smoke', x: f.x, y: f.y - f.h * .5, vx: 0, vy: 0, size: 7, col: 'rgba(255,255,255,1)', life: 14 });
       if (f.hitstun <= 0) { f.tumble = f.launchSpd > 850 && !f.grounded; f.combo = 0; setState(f, f.grounded ? 'IDLE' : 'AIR'); }
       break;
+    case 'CLASH': updateClash(f); break;
     case 'PARRIED': f.hitstun--; if (f.hitstun <= 0) setState(f, f.grounded ? 'IDLE' : 'AIR'); break;
     case 'KNOCKDOWN':
       if (f.stateT >= 10) {
@@ -3196,7 +3677,7 @@ function physicsSub(f, h) {
     if (Math.abs(f.vx) < 2 && st !== 'SPARK') f.vx = 0;
   } else {
     const noGrav = f.gravityDisabledTimer > 0 || (st === 'AIRDODGE' && f.stateT < 14) || (st === 'SPARK' && (f.sparkT > 0 || f.sparkAntic > 0));
-    const grav = noGrav ? 0 : ch.grav * (st === 'HITSTUN' ? HITSTUN_GRAV : 1);
+    const grav = noGrav ? 0 : ch.grav * (st === 'HITSTUN' ? HITSTUN_GRAV + Math.min(0.3, 0.02 * f.combo) : 1);
     f.vy += grav * h;
     const maxFall = f.fastFall ? FAST_FALL_V : ch.fall;
     if (grav > 0 && f.vy > maxFall && !(m && m.key === 'gravePlunge')) f.vy = Math.max(maxFall, f.vy - 4000 * h);
@@ -3261,6 +3742,11 @@ function land(f, plat, impact) {
   const kx = f.kvx; killKB(f);
   f.grounded = true; f.plat = plat; f.y = plat ? plat.y : STAGE.top; f.wallDir = 0; groundReset(f);
   if (f.state === 'HITSTUN') {
+    if (f.ultHold > 0 || (f.pullT > 0 && f.hitstun > 0 && !(f.techBuf > 0))) { f.vy = 0; f.pullT = 0; f.stateT = 0; return; }
+    if (f.gb > 0 && !(f.techBuf > 0)) {                 // spiked into the floor: one high bounce per combo, wide open for a follow-up
+      f.gb = 0; f.gbUsed = true; f.grounded = false; f.plat = null; f.y -= 1; f.vy = -660; f.vx *= 0.35; f.hitstun = Math.max(f.hitstun, 32); f.stateT = 0;
+      crackFX(f.x, f.y, '#ffffff'); shardsFX(f.x, f.y, 10, '#d8d2e8'); dustFX(f.x, f.y, 12, 2.4); game.shake = Math.max(game.shake, 9); SFX.boom(); return;
+    }
     if (f.techBuf > 0) { f.vy = 0; f.hitstun = 0; f.combo = 0; f.techDir = dirX(f.inp); setState(f, 'TECH'); f.invuln = 20; ringFX(f.x, f.y - 10, 6, 50, '#ffffff', 3, 12); textFX(f.x, f.y - f.h - 20, 'TECH', '#ffffff'); refresh(f); return; }
     if (impact > 520) { f.vy = -impact * 0.45; f.vx += kx * 0.7; f.grounded = false; f.plat = null; f.y -= 1; dustFX(f.x, f.y, 8, 1.5); SFX.land(); f.hitstun = Math.max(f.hitstun, 8); return; }
     f.vy = 0; f.vx += kx * 0.5; f.hitstun = 0; setState(f, 'KNOCKDOWN'); dustFX(f.x, f.y, 6, 1.2); refresh(f); return;
@@ -3314,7 +3800,7 @@ function resetGear(f) {
   f.orb.state = 'follow'; f.orb.cd = 0;
 }
 function respawn(f) {
-  const keep = { stocks: f.stocks, kos: f.kos, falls: f.falls, dealt: f.dealt, stale: f.stale, team: f.team };
+  const keep = { stocks: f.stocks, kos: f.kos, falls: f.falls, dealt: f.dealt, meter: f.meter, stale: f.stale, team: f.team };
   f.spawnAt([-90, 90, -220, 220][f.slot] || 0, -330);
   Object.assign(f, keep); f.damage = 0; f.burstAvail = true; f.shieldHP = 100; f.lastHitBy = null;
   f.facing = f.x < 0 ? 1 : -1;
@@ -3392,6 +3878,8 @@ function targetPose(f, out) {
       return 0.6;
     }
     case 'SHIELD': out.fa1 = 100; out.fa2 = 70; out.ba1 = 90; out.ba2 = 80; out.lean = 8; out.crouch = 0.28; out.twist = 0.3; return 0.6;
+    case 'CLASH': { const w = Math.sin(game.frame * 1.7 + f.slot * 2) * 3, o = bySlot(f.clashW), push = o ? clamp((f.clashN - o.clashN) * 2.5, -14, 14) : 0;
+      Object.assign(out, { lean: 26 + push + w, crouch: .42, twist: 0.35, fa1: 84 + w, fa2: 6, ba1: 74 + w, ba2: 14, wpn: f.key === 'EUREKA' ? 0 : 62 + w * 2, fl1: 62, fl2: -56, bl1: -58, bl2: 2 }); return 0.7; }
     case 'DIZZY': out.lean = -6 + Math.sin(T * 5) * 12; out.fa1 = 10; out.fa2 = 10; out.ba1 = -10; out.ba2 = 10; out.crouch = 0.3; out.rot = Math.sin(T * 5) * 6; return 0.3;
     case 'DASH': if (f.stateT >= DASH_ANTIC + 3) {      // after the burst the dash flows into a full-stretch sprint stride
         const ph = f.runPh, leg = q => [14 + 58 * Math.sin(q), -(16 + 105 * Math.pow(Math.max(0, Math.cos(q)), 1.2))];
@@ -3612,6 +4100,7 @@ function tipSrcOf(f, m) { const armed = (f.key === 'REND' && !f.swordOut) || f.k
 function tipLive(f, m, F) {
   if (m.grapple || m.flight) return false;
   // crescents are drawn exactly while the hitboxes are live (1:1); sub-sampling from the previous frame draws the arc into frame f0
+  if (m.trailW) return m.trailW.some(w => F >= w[0] && F <= w[1]);        // ultimates: scripted slashes with no hitbox of their own
   if (m.jStrike) return F >= m.jA0 && F <= m.jA1 + (m.kin ? 1 : 0);
   for (const w of sprMoveInfo(m).W) if (F >= w.f0 && F <= w.f1) return true;
   return false;
@@ -3743,7 +4232,9 @@ class AI {
   step() {
     const f = this.f, inp = f.inp, foe = nearestFoe(f);
     if (this.q.length) { const q = this.q[0]; if (--q.w <= 0) { this.q.shift(); q.fn(); } }
-    if (this.wait > 0) this.wait--; else if (foe) this.decide(foe);
+    if (f.state === 'CLASH') { clearInput(inp); this.q.length = 0; if (R() < [0.07, 0.1, 0.13][this.lv - 1]) inp.p.atk = BUF; return; }
+    if (f.techT > 0 && R() < 0.03 * this.lv) this.tap('atk');
+    if (this.wait > 0) this.wait--; else if (foe && !(f.move && f.move.lock && f.move.key !== 'throw')) this.decide(foe);
     inp.left = this.hold.l > 0; inp.right = this.hold.r > 0; inp.up = this.hold.u > 0; inp.down = this.hold.d > 0;
     inp.jump = this.jumpHold > 0; inp.smash = this.hold.smash > 0; inp.atk = false; inp.spc = false; inp.dodge = false; inp.guard = this.hold.g > 0;
     for (const k in this.hold) if (this.hold[k] > 0) this.hold[k]--; if (this.jumpHold > 0) this.jumpHold--;
@@ -3769,6 +4260,17 @@ class AI {
     const off = !f.grounded && (f.x < S.left - 6 || f.x > S.right + 6 || f.y > S.top + 30);
     if (off) { this.recover(); return; }
     if (foe.state === 'DEAD' || foe.state === 'RESPAWN') { if (Math.abs(f.x) > 120) this.dir(-sign(f.x), 0, 8); this.wait = 10; return; }
+    if (f.state === 'ATTACK' && f.move && f.move.key === 'throw') {                    // pick the throw: up / down to combo, back / forward to kill
+      if (f.moveF < 9) { this.wait = 1; return; }
+      const r = R(), toEdge = f.facing * f.x > 0; if (foe.damage > 90) this.dir(toEdge ? f.facing : -f.facing, 0, 5); else if (r < 0.5) this.dir(0, -1, 5); else if (r < 0.8) this.dir(0, 1, 5); else this.dir(f.facing, 0, 5); this.wait = 6; return;
+    }
+    // Spark Gauge: ultimate off a hit (or at point blank), Drive to keep a dying combo alive, Reversal out of pressure
+    const press = b => { this.hold.g = 3; this.tap(b); this.wait = 6; };
+    const confirmed = foe.state === 'HITSTUN' && foe.comboBy === f.slot && adx < 170 && Math.abs(dy) < 90;
+    if (f.meter >= METER_MAX && ((confirmed && f.hasHit && R() < [0.12, 0.3, 0.5][lv - 1]) || (adx < 150 && Math.abs(dy) < 50 && foe.state === 'ATTACK' && !foe.hasHit && R() < 0.03 * lv))) { press('spc'); return; }
+    if (f.meter >= DRIVE_COST && confirmed && f.state === 'ATTACK' && f.hasHit && f.cHits >= 4 && f.cHits < 14 && f.moveF > f.hitF + 8 && R() < [0, 0.05, 0.1][lv - 1] * (f.meter > 200 ? 0.5 : 1)) { this.dir(0, 0, 3); press('smash'); return; }
+    if (f.state === 'SHIELD' && f.shieldStun > 0 && f.meter >= DRIVE_COST && f.shieldHP < 45 && R() < 0.12 * lv) { press('smash'); return; }
+    if (f.grounded && adx < 74 && Math.abs(dy) < 40 && (f.state === 'IDLE' || f.state === 'RUN' || f.state === 'DASH') && canGrab(foe) && R() < (foe.state === 'SHIELD' ? [0.3, 0.55, 0.8] : [0.03, 0.05, 0.07])[lv - 1]) { this.dir(sx, 0, 1); press('atk'); return; }
     // spark-cancel combo continuation
     if (f.canSparkCancel && foe.state === 'HITSTUN' && R() < [0.2, 0.55, 0.85][lv - 1]) {
       const up = dy < -30 ? -1 : 0; this.dir(sx, up, 6); this.tap('dodge');
@@ -3778,8 +4280,10 @@ class AI {
     }
     // hit-confirm jab strings
     if (f.state === 'ATTACK' && f.hasHit && f.grounded && f.move && f.move.jStrike && f.moveF > f.hitF) {      // manual hit-confirm links
-      const r = R();
-      if (f.heavyCD <= 0 && foe.state === 'HITSTUN' && (f.comboStep >= f.maxSteps - 1 || foe.damage > 80) && r < [0.15, 0.3, 0.45][lv - 1]) {   // confirm into a heavy
+      const r = R(), open = t => !(f.routeM & RBIT[t]);
+      if (foe.state === 'HITSTUN' && f.comboType === 'ulight' && r < 0.35 + 0.2 * lv) { this.dir(0, 0, 3); this.tap('atk'); }          // launcher: chase + aerial
+      else if (foe.state === 'HITSTUN' && (f.comboStep >= f.maxSteps - 1 || r > 0.8) && (open('ulight') || open('dlight')) && R() < [0.2, 0.45, 0.7][lv - 1]) { this.dir(0, open('dlight') && f.comboType !== 'ulight' && R() < 0.4 ? 1 : -1, 5); this.tap('atk'); }   // branch the route
+      else if (f.heavyCD <= 0 && foe.state === 'HITSTUN' && (f.comboStep >= f.maxSteps - 1 || foe.damage > 80) && r < [0.15, 0.3, 0.45][lv - 1]) {   // confirm into a heavy
         const up = (foe.y - foe.h * .5) - (f.y - f.h * .5) < -40; this.dir(up ? 0 : sx, up ? -1 : 0, 3); this.tap('smash');
       }
       else if (canAdvanceString(f)) { if (r < [0.55, 0.8, 0.95][lv - 1]) this.tap('atk'); }                     // keep the string going
@@ -3788,6 +4292,9 @@ class AI {
         f.inp.p[sx > 0 ? 'right' : 'left'] = BUF; this.dir(sx, 0, 2); this.q.push({ w: 3, fn: () => { this.dir(0, 0, 3); this.tap('atk'); } });
       }
       this.wait = 4; return;
+    }
+    if (f.state === 'ATTACK' && f.hasHit && !f.grounded && f.move && f.move.jStrike && foe.state === 'HITSTUN') {                    // aerial links
+      if (R() < [0.3, 0.6, 0.85][lv - 1]) { const d = foe.damage > 90 && R() < 0.5 ? 1 : 0; this.dir(0, d, 3); this.tap('atk'); } this.wait = 3; return;
     }
     // defense
     if (foe.move && (foe.state === 'ATTACK') && adx < 140 && Math.abs(dy) < 100 && foe.move.hb[0] && foe.moveF < foe.move.hb[0].f0 && R() < [0.05, 0.14, 0.3][lv - 1]) {
@@ -4479,7 +4986,7 @@ function sprMoveName(f) {
     case 'TECH': case 'ROLL': case 'AIRDODGE': return 'curl';
     case 'SHIELD': return 'guard'; case 'DIZZY': return 'dizzy' + (Math.sin(T * 5) > 0 ? 1 : 0); case 'DASH': return 'dash'; case 'SPARK': return 'spark';
     case 'HITSTUN': case 'PARRIED': return (f.tumble || (!f.grounded && f.launchSpd > 900)) ? 'tumble' : 'hurt' + ((game.frame >> 2) & 1);
-    case 'LEDGE': return 'ledge'; case 'LEDGE_CLIMB': return 'climb';
+    case 'LEDGE': return 'ledge'; case 'LEDGE_CLIMB': return 'climb'; case 'CLASH': return 'guard';
   }
   if (f.wallDir && f.vy > 0) return 'wall';
   if (f.fastFall) return 'dive';
@@ -4550,7 +5057,7 @@ function sprAttackPhase(m, F) {
   const i = lastKey(m.kf, F);
   return { ph: 'f' + i, F: clamp(Math.max(m.kf[i][0], w.f1 + 3), 0, m.t - 1) };
 }
-function sprBowPull(m, F) { const mk = m && m.key; if (m && m.inv) F = m.inv(F); return (mk === 'arrow' && F < 8) || (mk === 'starburst' && F < 18) || (mk === 'volley' && F >= 10 && F < 18); }
+function sprBowPull(m, F) { const mk = m && m.key; if (m && m.inv) F = m.inv(F); return (mk === 'arrow' && F < 8) || (mk === 'starburst' && F < 18) || (mk === 'volley' && F >= 10 && F < 18) || (mk === 'ultKnockt' && F > 12 && F < 106); }
 function sprWeapons(f, J, pull) {
   const L = J.L, w = { b: null, f: null }, d = nrm(J.wdir[0], J.wdir[1]);
   switch (f.key) {
@@ -5132,7 +5639,12 @@ function updateCamera3D(list, fdt) {
   for (const f of list) if ((f.state === 'ATTACK' || f.state === 'UP_SPECIAL') && f.move && f.move.sig && f.moveF <= f.move.sig + 2) { const p = clamp((f.moveF + (f.chargeHeld ? f.charge * 0.5 : 0)) / f.move.sig, 0, 1); if (p > boost) { boost = p; bx = f.x; by = f.y - f.h * 0.6; } }
   for (const f of list) if (f.state === 'ATTACK' && f.move && f.move.jStrike && f.comboType && f.hasHit && f.maxSteps > 1) {   // a string in progress: the camera leans in a little more each hit
     const b = 0.35 + 0.22 * f.comboStep; if (b > boost) { boost = b; bx = f.x + f.facing * 40; by = f.y - f.h * 0.6; } }
-  if (boost) { fov *= 1 - 0.13 * boost; cx = lerp(cx, bx, 0.3 * boost); cy = lerp(cy, by, 0.2 * boost); }
+  for (const f of list) {
+    if (f.ult && f.ult.vs[0]) { const v = f.ult.vs[0].v; boost = 2.1; bx = (f.x + v.x * 2) / 3; by = (f.y + v.y * 2) / 3 - f.h * 0.6; }
+    else if (f.state === 'CLASH' && boost < 2) { boost = 1.9; bx = f.x + f.facing * 46; by = f.y - f.h * 0.6; }
+  }
+  if (boost > 1.5) { fov = Math.min(fov, 15.5); cx = bx; cy = by; }                          // ultimates and clashes: tight close-up
+  else if (boost) { fov *= 1 - 0.13 * boost; cx = lerp(cx, bx, 0.3 * boost); cy = lerp(cy, by, 0.2 * boost); }
   const k = 1 - Math.exp(-fdt * (boost ? 9 : 5.5));
   camS.x = lerp(camS.x, cx * U, k); camS.y = lerp(camS.y, -cy * U, k); camS.fov = lerp(camS.fov, fov, 1 - Math.exp(-fdt * (boost ? 9 : 4)));
 }
@@ -5189,9 +5701,10 @@ function portraitURL(key, col, full) {
   const f = new Fighter(0, key, false, 1, true); f.col = col; f.trailCol = key === 'NINJA' ? '#eceaff' : col.glow; f.grounded = true; f.state = 'IDLE'; f.facing = 1;
   const mp = sprMovePose(f, 'idle0'), J = computeJoints(f, 0, 0, mp.pose, 1);
   let box, cx, cy;
-  if (full) { const top = J.head[1] - 30 * J.s; box = (8 - top) * 1.12; cx = 6; cy = (top + 8) / 2; }
+  if (full === 'cut') { box = 96 * J.s; cx = J.head[0] + 2 * J.s; cy = J.head[1] + 27 * J.s; }
+  else if (full) { const top = J.head[1] - 30 * J.s; box = (8 - top) * 1.12; cx = 6; cy = (top + 8) / 2; }
   else { box = 30 * J.s; cx = J.head[0] + 3 * J.s; cy = J.head[1] + 3 * J.s; }
-  const size = full ? 220 : 112, c = document.createElement('canvas'); c.width = c.height = size;
+  const size = full === 'cut' ? 760 : full ? 220 : 112, c = document.createElement('canvas'); c.width = c.height = size;
   const g = c.getContext('2d'), sc = size / (box * SPR_K);
   g.setTransform(sc, 0, 0, sc, -(SPR_CX + (cx - box / 2) * SPR_K) * sc, -(SPR_CY + (cy - box / 2) * SPR_K) * sc);
   sprPaint(g, f, mp.pose, { ink: SPR_INK, grounded: true, state: 'IDLE', wind: [-0.3, 0] });
@@ -5254,7 +5767,17 @@ function renderMoon(list) {
   scene.fog = fog; renderer.autoClear = true;
   for (const o of hidden) o.visible = true;
 }
+// a tint between the stage and the fighters (ultimates, clashes, perfect dodges, Spark Drive): the world goes dark, the fighters don't
+const dimMesh = new THREE.Mesh(new THREE.PlaneGeometry(200, 120), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }));
+dimMesh.renderOrder = 7; dimMesh.frustumCulled = false; dimMesh.visible = false; scene.add(dimMesh);
+let dimO = 0;
+function updateDim() {
+  const want = game.mode !== 'select' && game.dimT > 0 ? game.dimA * Math.min(1, game.dimT / 10) : 0; dimO += (want - dimO) * 0.3;
+  dimMesh.visible = dimO > 0.01 && !game.moon; if (!dimMesh.visible) return;
+  dimMesh.material.color.set(game.dimC || '#000000'); dimMesh.material.opacity = dimO; dimMesh.position.set(camS.x, camS.y, -2);
+}
 function renderFrame(list, a, fdt) {
+  updateDim();
   for (const k in PL) PL[k].begin();
   labelN = 0;
   ensureRigs(list);
@@ -5343,10 +5866,10 @@ function startMatch() {
     f.tagCol = game.teams ? TEAM_COL[s.team] : SLOT_COL[s.i]; f.tagText = s.type === 'cpu' ? 'CPU' : 'P' + (s.i + 1) + (netIsMine(s) ? ' · YOU' : '');
     return f;
   });
-  game.mode = 'fight'; game.countdown = 180; game.goT = 0; game.paused = false; game.winner = null; game.winTeam = null; game.hitstop = 0; game.slowT = 0; game.hintT = 420; game.punch = 0;
+  game.mode = 'fight'; game.countdown = 180; game.goT = 0; game.paused = false; game.winner = null; game.winTeam = null; game.hitstop = 0; game.slowT = 0; game.hintT = 600; game.punch = 0; game.dimT = 0; hideCutin();
   showScreen(null); buildHUD(); SFX.beep(false); saveSlots();
 }
-function toSelect() { if (NET.role === 'host') netSendAll(['back'], true); for (const f of fighters) disposeRig(f); fighters = []; projs = []; parts = []; game.mode = 'select'; game.paused = false; document.getElementById('hud').classList.add('hidden'); showScreen('select'); renderSelect(); }
+function toSelect() { if (NET.role === 'host') netSendAll(['back'], true); for (const f of fighters) disposeRig(f); fighters = []; projs = []; parts = []; game.mode = 'select'; game.paused = false; hideCutin(); $('clash').classList.add('hidden'); document.getElementById('hud').classList.add('hidden'); showScreen('select'); renderSelect(); }
 
 // =====================================================================
 //  STEP — fixed 60 Hz simulation
@@ -5394,9 +5917,9 @@ function simCore() {
     game.hitstop -= dt; if (game.moon) game.moon.t++;
     for (const f of fighters) { f.px = f.x; f.py = f.y; } game.shake *= 0.9; return;
   }
-  game.moon = null;
+  game.moon = null; if (game.dimT > 0) game.dimT--;
   // local hitstop: only the attacker and victim of a hit freeze, everyone else keeps moving
-  for (const f of fighters) { f.px = f.x; f.py = f.y; f.frozen = f.hsF > 0; if (f.frozen) { f.hsF--; if (f.hitFlash > 2) f.hitFlash--; } else updateFighter(f); }
+  for (const f of fighters) { f.px = f.x; f.py = f.y; if (f.hsF > 0) { f.frozen = true; f.hsF--; if (f.hitFlash > 2) f.hitFlash--; } else { f.frozen = f.slowF > 0 && (f.slowF-- & 1) === 1; if (!f.frozen) updateFighter(f); } }   // slowF: this fighter runs every other frame
   for (let i = 0; i < SUBSTEPS; i++) for (const f of fighters) if (!f.frozen) physicsSub(f, subDt);
   for (const f of fighters) if (!f.frozen) postUpdate(f);
   updateProjs();
@@ -5529,15 +6052,23 @@ function showVictory() {
 //  HUD — pinned inside bottom: 24px
 // =====================================================================
 const hudEl = $('hud');
+// ultimate cut-in: the fighter's portrait and the move's name slash across the frozen screen
+function showCutin(f) {
+  const el = $('cutin'), I = ULT_INFO[f.key]; el.style.setProperty('--c', f.col.glow); el.style.setProperty('--d', f.col.accent); el.classList.toggle('flip', f.facing < 0);
+  $('cutImg').src = portraitURL(f.key, f.col, 'cut'); $('cutName').textContent = I[0]; $('cutSub').textContent = I[1];
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(el._h); el._h = setTimeout(hideCutin, 1000);
+}
+function hideCutin() { $('cutin').classList.remove('on'); }
 function buildHUD() {
   hudEl.innerHTML = ''; hudEl.classList.remove('hidden'); hudEl.style.setProperty('--n', fighters.length);
   for (const f of fighters) {
     const card = document.createElement('div'); card.className = 'card';
     card.style.setProperty('--c', f.col.glow); card.style.setProperty('--t', f.tagCol);
-    card.innerHTML = `<img alt="" src="${portraitURL(f.key, f.col)}"><div class="info"><div class="top"><span class="name"></span><span class="tag"></span></div><div class="pct">0<small>%</small></div><div class="stocks"></div><div class="badges"><span class="burst">BURST READY</span>${f.key === 'KNOCKT' ? '<span class="fuel" title="Wing fuel"><i></i></span>' : ''}${f.key === 'EUREKA' ? '<span class="fuel laser" title="Laser charge"><i></i></span>' : ''}</div></div>`;
+    card.innerHTML = `<img alt="" src="${portraitURL(f.key, f.col)}"><div class="info"><div class="top"><span class="name"></span><span class="tag"></span></div><div class="pct">0<small>%</small></div><div class="stocks"></div><div class="sg" title="Spark Gauge"><i></i><i></i><i></i></div><div class="badges"><span class="burst">BURST READY</span>${f.key === 'KNOCKT' ? '<span class="fuel" title="Wing fuel"><i></i></span>' : ''}${f.key === 'EUREKA' ? '<span class="fuel laser" title="Laser charge"><i></i></span>' : ''}</div></div><div class="cmb"><b></b><span></span><em></em></div>`;
     card.querySelector('.name').textContent = f.ch.name; card.querySelector('.tag').textContent = f.tagText;
     hudEl.appendChild(card);
-    f.hud = { card, pct: card.querySelector('.pct'), stocks: card.querySelector('.stocks'), burst: card.querySelector('.burst'), fuel: card.querySelector('.fuel i'), d: -1, st: -1, b: null, fu: -1 };
+    portraitURL(f.key, f.col, 'cut');                     // paint the ultimate cut-in art up front, so the freeze never hitches
+    f.hud = { card, pct: card.querySelector('.pct'), stocks: card.querySelector('.stocks'), burst: card.querySelector('.burst'), fuel: card.querySelector('.fuel i'), sg: [...card.querySelectorAll('.sg i')], sgBox: card.querySelector('.sg'), cmb: card.querySelector('.cmb'), m: -1, ch: -1, d: -1, st: -1, b: null, fu: -1 };
   }
 }
 function dmgColor(d) { const t = clamp(d / 150, 0, 1); return `rgb(255,${Math.round(lerp(255, 60, t))},${Math.round(lerp(255, 50, Math.min(1, t * 1.6)))})`; }
@@ -5547,10 +6078,20 @@ function updateHUD() {
     const d = Math.min(999, Math.floor(f.damage));
     if (d !== h.d) { if (d > h.d && h.d >= 0) { h.pct.classList.remove('bump'); void h.pct.offsetWidth; h.pct.classList.add('bump'); } h.d = d; h.pct.innerHTML = d + '<small>%</small>'; h.pct.style.color = dmgColor(d); }
     if (f.stocks !== h.st) { h.st = f.stocks; h.stocks.innerHTML = [0, 1, 2].map(i => `<span class="stock${i < f.stocks ? '' : ' lost'}"></span>`).join(''); h.card.classList.toggle('out', f.stocks <= 0); }
-    if (f.burstAvail !== h.b) { h.b = f.burstAvail; h.burst.classList.toggle('used', !f.burstAvail); h.burst.textContent = f.burstAvail ? 'BURST READY' : 'BURST USED'; }
+    const bs = f.burstAvail ? 'BURST READY' : f.meter >= BURST_COST ? 'BURST: 2 BARS' : 'BURST USED';
+    if (bs !== h.b) { h.b = bs; h.burst.classList.toggle('used', bs === 'BURST USED'); h.burst.textContent = bs; }
+    const mt = Math.round(f.meter);
+    if (mt !== h.m) { h.m = mt; h.sg.forEach((el, i) => { const q = clamp((mt - i * BAR) / BAR, 0, 1); el.style.setProperty('--q', q); el.classList.toggle('on', q >= 1); }); h.sgBox.classList.toggle('max', mt >= METER_MAX); }
+    const ch = f.cHits > 1 && f.cT > 0 ? f.cHits + ':' + Math.round(f.cDmg) : 0;
+    if (ch !== h.ch) { if (ch) { const [b, sp, em] = h.cmb.children; b.textContent = f.cHits; sp.textContent = `HITS  ${Math.round(f.cDmg)}%`; em.textContent = comboRank(f); if (f.cHits !== h.chN) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } h.chN = f.cHits; } h.cmb.classList.toggle('on', !!ch); h.ch = ch; }
     if (h.fuel && f.key === 'EUREKA') { const fu = 1 - f.beamCD / BEAM_CD; if (Math.abs(fu - h.fu) > 0.01) { h.fu = fu; h.fuel.style.width = (fu * 100).toFixed(0) + '%'; h.fuel.parentNode.classList.toggle('ready', fu >= 1); } }
     else if (h.fuel) { const flying = f.state === 'UP_SPECIAL' && f.move && f.move.flight; const fu = flying ? f.flightFuel / FLIGHT_TIME : (f.upB ? 1 : 0); if (Math.abs(fu - h.fu) > 0.01) { h.fu = fu; h.fuel.style.width = (fu * 100).toFixed(0) + '%'; h.fuel.parentNode.classList.toggle('low', fu < 0.3); } }
   }
+  const ca = fighters.find(f => f.state === 'CLASH'), cb = ca && bySlot(ca.clashW), cl = $('clash');
+  if (ca && cb && cb.state === 'CLASH') {
+    const [L, Rr] = ca.x < cb.x ? [ca, cb] : [cb, ca]; cl.classList.remove('hidden'); cl.style.setProperty('--l', L.tagCol); cl.style.setProperty('--r', Rr.tagCol); cl.style.setProperty('--p', clamp(50 + (L.clashN - Rr.clashN) * 50 / CLASH_LEAD, 0, 100) + '%');
+    $('clashL').textContent = L.ch.name + ' ' + L.clashN; $('clashR').textContent = Rr.clashN + ' ' + Rr.ch.name; $('clashT').style.width = (ca.clashT / CLASH_FRAMES * 100) + '%';
+  } else if (!cl.classList.contains('hidden')) cl.classList.add('hidden');
   const cd = $('count');
   if (game.countdown > 0) { cd.textContent = Math.ceil(game.countdown / 60); cd.className = 'on'; }
   else if (game.goT > 0) { cd.textContent = 'GO!'; cd.className = 'on go'; cd.style.opacity = Math.min(1, game.goT / 20); }
@@ -5992,7 +6533,7 @@ setInterval(() => {
 }, 50);
 window.__sp_Fighter = Fighter; window.__sp_getMove = getMove; window.__sp_doSmash = doSmash; window.__sp_samplePose = samplePose; window.__sp_cj = computeJoints; window.__sp_chains = updateChains; window.__sp_dispose = disposeRig; window.__sp_trailPts = trailPts; window.__sp_sig = (f, d) => SIGS[f.key][d](f);
 window.__scNet = NET;
-window.__sparkclash = { game, get fighters() { return fighters; }, step, startMatch, toSelect, keyDown, keyPressed, cam, get projs() { return projs; }, get slots() { return slots; }, renderFrame, renderer, scene, camera, SFX, SND };
+window.__sparkclash = { game, get fighters() { return fighters; }, step, startMatch, toSelect, keyDown, keyPressed, cam, get projs() { return projs; }, get slots() { return slots; }, renderFrame, renderer, scene, camera, SFX, SND, updateHUD };
 function boot(d) {
   if (d && Array.isArray(d.slots)) { slots = d.slots; game.teams = !!d.teams; }
   onResize(); camS.fov = 17; camS.y = -0.55;
