@@ -1364,7 +1364,7 @@ function buildJ(f, key, e) {
   // low "catch" hitbox for grounded strikes so they don't sail over crouching or freshly popped enemies
   if (!air && key !== 'dj' && hb.length) { const h0 = hb[0]; hb.push(Object.assign({}, h0, { x: h0.x * 0.8, y: Math.max(h0.y, -24 * s), r: h0.r * 0.8 })); }
   const step = air ? {} : J_STEP[key] || { lunge: e.lunge || 0 };
-  return applySwing({ key, name: e.name, jStrike: true, t: tp.T, iasa: tp.IASA, jS: tp.S, jA0: tp.A0, jA1: tp.A1, kin: tp.kin, spline: !!tp.kin, chain: null, chainF: 0, lunge: step.lunge || 0, slide: step.slide || 0, lift: e.hop ? 0 : step.lift || 0, air, landLag: e.landLag || 6, smash: false, charge: 0, set, special: false,
+  SWF = f; return applySwing({ key, name: e.name, jStrike: true, t: tp.T, iasa: tp.IASA, jS: tp.S, jA0: tp.A0, jA1: tp.A1, kin: tp.kin, spline: !!tp.kin, chain: null, chainF: 0, lunge: step.lunge || 0, slide: step.slide || 0, lift: e.hop ? 0 : step.lift || 0, air, landLag: e.landLag || 6, smash: false, charge: 0, set, special: false,
     hb, kf: afqmStages(e.kf.map(([fr, p]) => [jRemap(fr, tp), Object.assign({}, base, p || {})]), base, air, tp,
       { key, set, fk: f.key, trail: e.trail || (set === 'W' ? 'w' : 'ff'), two: set === 'W' && (f.key === 'REND' || f.key === 'SARISSAE' || f.key === 'KNOCKT') && moveProfile(f).jid === f.key }), trailSrc: e.trail || (set === 'W' ? 'w' : 'ff'), trail2: e.trail2 || null, trailFrom: e.trailFrom ? Math.round(jRemap(e.trailFrom, tp)) : 0, ribbon: e.ribbon || null, sfxF: tp.S,
     noFric: e.noFric || 0, noDrift: false, hop: e.hop || 0, dive: e.dive || null, bounce: e.bounce || 0, push: e.push || null, wind: !!e.wind, glow: !!e.glow, palm: !!e.palm, vortex: !!e.vortex, speed: e.speed || null, thrust: !!e.thrust, blast: e.blast || null }, jid, key, base);
@@ -1409,8 +1409,8 @@ const SWINGS = {
     jab: { c: { h: [-10, 40], f: [13], b: [-21], L: -10, t: .9, a: -34, e: 44, w: -98 }, m: { h: [4, 36], f: [24, 3], b: [-24], L: 16, t: .1, a: 28, e: 22, w: -8, len: .5 },
       k: { h: [12, 34], f: [28], b: [-29], L: 25, t: -.6, a: 82, e: 6, w: 88 }, t: { h: [14, 36], f: [28], b: [-28], L: 20, t: -.9, a: 128, e: 14, w: 154, len: .9 }, f: { h: [13, 39], f: [28], b: [-26, 3], L: 8, t: -1.1, a: 166, e: 34, w: 232 } },
     jab2: { slam: 1, c: { h: [-5, 43], f: [16, 4], b: [-18], L: -16, t: .8, a: 172, e: 48, w: 254 }, k: { h: [13, 34], f: [30], b: [-29], L: 32, t: -.4, a: 84, e: 2, w: 93 }, f: { h: [16, 27], f: [31], b: [-31], L: 48, t: -.8, a: 44, e: 6, w: 69 } },
-    jab3: { c: { h: [-6, 34], f: [14], b: [-22], L: 12, a: 78, e: 8, w: 92, spin: 78 }, m: { h: [0, 34], f: [16], b: [-16], L: 10, a: 88, e: 0, w: 92, spin: -160 }, k: { h: [9, 33], f: [28], b: [-28], L: 16, a: 90, e: 0, w: 93, spin: -352 },
-      t: { h: [11, 33], f: [29], b: [-28], L: 18, a: 92, e: 0, w: 96, spin: -388 }, f: { h: [11, 34], f: [29], b: [-28], L: 14, a: 94, e: 4, w: 102, spin: -412 } },
+    jab3: { c: { h: [-6, 34], f: [14], b: [-22], L: 12, a: 78, e: 8, w: 92, spin: 64 }, m: { h: [0, 34], f: [16], b: [-16], L: 10, a: 88, e: 0, w: 92, spin: 230 }, k: { h: [9, 33], f: [28], b: [-28], L: 16, a: 90, e: 0, w: 93, spin: 354 },
+      t: { h: [11, 33], f: [29], b: [-28], L: 18, a: 92, e: 0, w: 96, spin: 384 }, f: { h: [11, 34], f: [29], b: [-28], L: 14, a: 94, e: 4, w: 102, spin: 404 } },
     fj2: { slam: 1, c: { h: [-11, 44], f: [2, 13], b: [-15], L: -20, t: 1, a: 176, e: 62, w: 264 }, k: { h: [17, 31], f: [38], b: [-30], L: 36, t: -.4, a: 84, e: 0, w: 94 }, f: { h: [21, 24], f: [40], b: [-32], L: 54, t: -.9, a: 42, e: 4, w: 71 } },
     fjm: { c: { h: [-2, 27], f: [26], b: [-26], L: 34, t: 1, a: -24, e: 14, w: -68 }, m: { h: [8, 31], f: [30], b: [-26], L: 24, t: .3, a: 24, e: 6, w: 6, len: .42 }, k: { h: [14, 38], f: [32], b: [-24], L: 12, t: -.4, a: 90, e: 0, w: 100 },
       f: { h: [9, 46], f: [27], b: [-15, 6], L: -12, t: -1.1, a: 172, e: 12, w: 196 } },
@@ -1429,7 +1429,7 @@ const SWINGS = {
     jab2: { club: 1, c: { h: [-4, 45], f: [15, 5], b: [-14], L: -16, t: .9, a: 172, e: 54, w: 260 }, k: { h: [12, 35], f: [27], b: [-26], L: 31, t: -.4, a: 84, e: 0, w: 92 }, f: { h: [15, 30], f: [28], b: [-28], L: 46, t: -.9, a: 36, e: 6, w: 50 } },
     jab3: { shot: 128 }, fj3: { shot: 98, deep: 1 },
     fj: { club: 1, c: { h: [-7, 31], f: [10], b: [-30], L: 28, t: 1, a: -38, e: 26, w: -76 }, m: { h: [6, 32], f: [28, 3], b: [-32], L: 28, t: .2, a: 22, e: 10, w: 8, len: .55 }, k: { h: [15, 32], f: [34], b: [-34], L: 27, t: -.5, a: 86, e: 0, w: 90 }, f: { h: [14, 41], f: [32], b: [-26, 5], L: 2, t: -1.1, a: 162, e: 20, w: 208 } },
-    fj2: { club: 1, c: { h: [-4, 36], f: [14], b: [-18], L: 6, a: 76, e: 10, w: 92, spin: 78 }, m: { h: [0, 36], f: [14], b: [-14], L: 6, a: 88, e: 0, w: 92, spin: -160 }, k: { h: [10, 35], f: [26], b: [-26], L: 16, a: 90, e: 0, w: 92, spin: -352 }, f: { h: [12, 36], f: [27], b: [-26], L: 14, a: 94, e: 4, w: 100, spin: -408 } },
+    fj2: { club: 1, c: { h: [-4, 36], f: [14], b: [-18], L: 6, a: 76, e: 10, w: 92, spin: -66 }, m: { h: [0, 36], f: [14], b: [-14], L: 6, a: 88, e: 0, w: 92, spin: -236 }, k: { h: [10, 35], f: [26], b: [-26], L: 16, a: 90, e: 0, w: 92, spin: -352 }, f: { h: [12, 36], f: [27], b: [-26], L: 14, a: 94, e: 4, w: 100, spin: -408 } },
     fair: { club: 1, c: { h: [0, 32], f: [16], b: [-8, 8], L: -26, t: .9, a: 178, e: 56, w: 262 }, k: { h: [0, 41], f: [16, 12], b: [-22, 16], L: 26, t: -.4, a: 94, e: 0, w: 102 }, f: { h: [0, 38], f: [20, 18], b: [-28, 20], L: 44, t: -.9, a: 12, e: 4, w: 10 } },
     uair: { club: 1, c: { h: [0, 32], f: [16, 4], b: [-10, 8], L: 18, t: -.6, a: 56, e: 14, w: 52 }, k: { h: [0, 43], f: [12, 6], b: [-14, 10], L: -8, t: .2, a: 146, e: 0, w: 160 }, f: { h: [0, 41], f: [20, 12], b: [-10, 14], L: -26, t: .9, a: 206, e: 10, w: 258 } }
   },
@@ -1437,10 +1437,10 @@ const SWINGS = {
   EUREKA: {
     jab: { c: { h: [-8, 41], f: [12], b: [-17], L: -4, t: 1, a: -38, e: 122, A: 62, E: 92 }, k: { h: [13, 37], f: [27], b: [-26, 3], L: 23, t: -1.1, a: 90, e: 2, A: -24, E: 116 }, f: { h: [14, 38], f: [27], b: [-25, 4], L: 20, t: -.9, a: 82, e: 22, A: -14, E: 116 } },
     jab2: { c: { h: [-1, 33], f: [18], b: [-18], L: 18, t: -1, A: -44, E: 104, a: 58, e: 104 }, k: { h: [11, 42], f: [24], b: [-19, 6], L: 10, t: 1.1, A: 104, E: 22, a: 20, e: 124 }, f: { h: [12, 46], f: [23], b: [-15, 9], L: -8, t: 1.2, A: 156, E: 26, a: 12, e: 126 } },
-    jab3: { c: { h: [0, 38], f: [14], b: [-14], L: 6, spin: 70, ...GUARDF }, m: { h: [0, 42], f: [10, 12], b: [-4], L: -8, spin: -170, ...GUARDF }, k: { h: [2, 45], b: [-2], L: -28, spin: -356, a: 30, e: 70, A: -46, E: 60, fl1: 112, fl2: 0 }, t: { h: [3, 45], b: [-2], L: -24, spin: -384, a: 34, e: 74, A: -40, E: 70, fl1: 104, fl2: -8 }, f: { h: [4, 43], b: [-4], L: -10, spin: -404, ...GUARDF, fl1: 72, fl2: -74 } },
+    jab3: { c: { h: [0, 38], f: [14], b: [-14], L: 6, spin: -112, ...GUARDF }, m: { h: [0, 42], f: [10, 12], b: [-4], L: -8, spin: -232, ...GUARDF }, k: { h: [2, 45], b: [-2], L: -28, spin: -356, a: 30, e: 70, A: -46, E: 60, fl1: 112, fl2: 0 }, t: { h: [3, 45], b: [-2], L: -24, spin: -384, a: 34, e: 74, A: -40, E: 70, fl1: 104, fl2: -8 }, f: { h: [4, 43], b: [-4], L: -10, spin: -404, ...GUARDF, fl1: 72, fl2: -74 } },
     fj: { c: { h: [-7, 43], b: [-6], L: -4, t: .4, ...GUARDF, fl1: 88, fl2: -138 }, k: { h: [9, 44], b: [-6], L: -30, t: .7, a: 40, e: 84, A: -34, E: 66, fl1: 98, fl2: 0 }, t: { h: [10, 44], b: [-6], L: -28, t: .7, a: 40, e: 84, A: -34, E: 66, fl1: 96, fl2: -4 }, f: { h: [10, 43], b: [-7], L: -12, t: .3, ...GUARDF, fl1: 82, fl2: -92 } },
-    fjm: { c: { h: [-4, 38], f: [14], b: [-16], L: 6, spin: 70, a: 40, e: 110, A: 30, E: 112 }, m: { h: [0, 39], f: [12], b: [-12], L: 6, spin: -150, a: 80, e: 40, A: 30, E: 112 }, k: { h: [9, 38], f: [25], b: [-24], L: 14, spin: -354, a: 98, e: 0, A: -20, E: 114 }, f: { h: [11, 39], f: [25], b: [-24], L: 10, spin: -400, a: 100, e: 14, A: -10, E: 114 } },
-    fj2: { c: { h: [-2, 37], f: [12], b: [-12], L: 10, spin: 60, ...GUARDF }, m: { h: [0, 42], b: [-3], L: -8, spin: -160, ...GUARDF, fl1: 70, fl2: -100 }, k: { h: [3, 46], b: [-2, 2], L: -32, spin: -356, a: 26, e: 60, A: -54, E: 50, fl1: 128, fl2: 0 }, t: { h: [3, 47], b: [-2, 4], L: -34, spin: -380, a: 26, e: 60, A: -54, E: 50, fl1: 138, fl2: 0 }, f: { h: [4, 44], b: [-4], L: -14, spin: -400, ...GUARDF, fl1: 90, fl2: -80 } },
+    fjm: { c: { h: [-4, 38], f: [14], b: [-16], L: 6, spin: 56, a: 40, e: 110, A: 30, E: 112 }, m: { h: [0, 39], f: [12], b: [-12], L: 6, spin: 225, a: 80, e: 40, A: 30, E: 112 }, k: { h: [9, 38], f: [25], b: [-24], L: 14, spin: 354, a: 98, e: 0, A: -20, E: 114 }, f: { h: [11, 39], f: [25], b: [-24], L: 10, spin: 400, a: 100, e: 14, A: -10, E: 114 } },
+    fj2: { c: { h: [-2, 37], f: [12], b: [-12], L: 10, spin: -112, ...GUARDF }, m: { h: [0, 42], b: [-3], L: -8, spin: -232, ...GUARDF, fl1: 70, fl2: -100 }, k: { h: [3, 46], b: [-2, 2], L: -32, spin: -356, a: 26, e: 60, A: -54, E: 50, fl1: 128, fl2: 0 }, t: { h: [3, 47], b: [-2, 4], L: -34, spin: -380, a: 26, e: 60, A: -54, E: 50, fl1: 138, fl2: 0 }, f: { h: [4, 44], b: [-4], L: -14, spin: -400, ...GUARDF, fl1: 90, fl2: -80 } },
     uj: { c: { h: [-3, 28], f: [16], b: [-20], L: 26, t: .8, a: -34, e: 50, A: -44, E: 50 }, k: { h: [6, 46], b: [-10, 4], L: -14, t: -.5, a: -40, e: 60, A: 120, E: 40, fl1: 128, fl2: -124 }, f: { h: [4, 47], b: [-12, 8], L: -24, t: -.7, a: -52, e: 56, A: 146, E: 30, fl1: 146, fl2: -138 } }
   },
   // ---------------- twin blades: low and fast, the short blade always chases the long one ----------------
@@ -1470,6 +1470,23 @@ const SWINGS = {
   }
 };
 SWINGS.SARISSAE_U = { jab: SWINGS.EUREKA.jab, jab3: SWINGS.EUREKA.jab3, fj: SWINGS.EUREKA.fj, fjm: SWINGS.EUREKA.fjm };
+// ---------- the last of the old snap-and-freeze moves, posed like everything else ----------
+Object.assign(SWINGS.KNOCKT, {
+  uj: { club: 1, c: { h: [-5, 28], f: [18], b: [-22], L: 30, t: 1, a: -28, e: 14, w: -66 }, m: { h: [3, 35], f: [18], b: [-18], L: 13, t: .2, a: 28, e: 8, w: 16, len: .55 }, k: { h: [7, 45], f: [18], b: [-13, 5], L: -4, t: -.4, a: 114, e: 0, w: 122 }, f: { h: [2, 47], f: [14], b: [-9, 9], L: -22, t: -1, a: 186, e: 8, w: 216 } },
+  dj: { club: 1, c: { h: [-9, 28], f: [16], b: [-27], L: 32, t: 1, a: -38, e: 14, w: -80 }, m: { h: [4, 24], f: [26], b: [-30], L: 42, t: .2, a: 14, e: 6, w: -2, len: .5 }, k: { h: [13, 21], f: [36], b: [-34], L: 48, t: -.4, a: 50, e: 4, w: 84 }, f: { h: [16, 23], f: [37], b: [-33], L: 40, t: -1, a: 88, e: 8, w: 134, len: .85 } },
+  bair: { c: { h: [0, 38], f: [12, 10], b: [-4, 14], L: 2, t: .2, a: 70, e: 30, w: 180, bl1: -6, bl2: -118 }, k: { h: [0, 40], f: [18, 16], b: [-20, 20], L: 32, t: -.4, a: 96, e: 10, w: 200, bl1: -98, bl2: -2 }, f: { h: [0, 40], f: [16, 14], b: [-20, 20], L: 24, t: .4, a: 80, e: 30, w: 196, bl1: -84, bl2: -34 } },
+  dair: { c: { h: [0, 24], f: [9, 2], b: [-1, 2], L: -6, t: .6, a: 96, e: 40, w: 214, A: -80, E: 40 }, k: { h: [0, 47], f: [6], b: [-5], L: 6, t: 0, a: 140, e: 10, w: 240, A: -128, E: 20 }, f: { h: [0, 43], f: [9, 1], b: [-9, 2], L: 10, t: -.6, a: 120, e: 30, w: 232, A: -100, E: 40 } }
+});
+Object.assign(SWINGS.EUREKA, {
+  dj: { c: { h: [-4, 26], f: [6, 7], b: [-13], L: 30, t: -1, a: 10, e: 100, A: -40, E: 60 }, k: { h: [4, 23], f: [47, 2], b: [-10], L: 14, t: .1, a: -34, e: 40, A: -60, E: 20 }, f: { h: [6, 24], f: [44, 2], b: [-10], L: 4, t: 1, a: -60, e: 50, A: 34, E: 96 } },
+  bair: { c: { h: [0, 38], f: [12, 10], b: [-4, 14], L: 0, t: .3, ...GUARDF, bl1: -6, bl2: -118 }, k: { h: [0, 40], f: [18, 16], b: [-20, 20], L: 34, t: -.4, a: 80, e: 70, A: 50, E: 90, bl1: -100, bl2: 0 }, f: { h: [0, 40], f: [16, 14], b: [-20, 20], L: 26, t: .4, ...GUARDF, bl1: -86, bl2: -30 } }
+});
+Object.assign(SWINGS.NINJA, {
+  dj: { c: { h: [-9, 26], f: [14], b: [-31], L: 36, t: 1, a: -44, e: 16, w: -88, A: -56, E: 24, W: -100 }, m: { h: [4, 22], f: [26], b: [-34], L: 44, t: .2, a: 12, e: 4, w: -4, len: .55, A: -50, E: 24, W: -90 }, k: { h: [15, 20], f: [38], b: [-37], L: 48, t: -.4, a: 54, e: 2, w: 84, A: -44, E: 20, W: -80 }, f: { h: [19, 23], f: [40], b: [-36], L: 38, t: -1, a: 94, e: 6, w: 132, A: 40, E: 6, W: 62 } },
+  bair: { c: { h: [0, 34], f: [14, 6], b: [-10, 6], L: -6, t: -.8, a: 124, e: 40, w: 178, A: 30, E: 60, W: 110 }, m: { h: [0, 36], f: [16, 6], b: [-12, 8], L: 2, t: 0, a: 212, e: 6, w: 232, A: 0, E: 40, W: 60 }, k: { h: [0, 40], f: [22, 10], b: [-16, 12], L: 20, t: .9, a: 272, e: 0, w: 276, A: -40, E: 20, W: -30 }, f: { h: [0, 40], f: [22, 12], b: [-16, 12], L: 28, t: 1.1, a: 304, e: 0, w: 326, A: -84, E: 6, W: -84 } }
+});
+SWINGS.REND.dair = { c: { h: [0, 28], f: [16, 6], b: [-6, 8], L: -12, t: .8, a: 150, e: -112, w: 2 }, k: { h: [0, 46], f: [6], b: [-7, 2], L: 10, t: -.2, a: 16, e: -4, w: 0 }, f: { h: [0, 43], f: [12, 4], b: [-14, 5], L: 16, t: -.8, a: 6, e: 0, w: -4 } };
+SWINGS.SARISSAE.bair = SWINGS.REND.bair; SWINGS.SARISSAE.dair = SWINGS.REND.dair; SWINGS.SARISSAE_U.dj = SWINGS.EUREKA.dj; SWINGS.SARISSAE_U.bair = SWINGS.EUREKA.bair;
 // bow shots: nock → full draw and hold → loose (string hand flies back, the body rocks with the recoil)
 function shotKeys(aim, deep) {
   const h = deep ? [-8, 33] : [-7, 38], f = [deep ? 26 : 20], b = [deep ? -30 : -24], up = (aim - 90) * 0.22;
@@ -1487,30 +1504,30 @@ function shotKeys(aim, deep) {
 //   Sorrel   whack · whack-whack · thwip — THWIP
 //   Marisol  stab-stab · SLAM · butt — CLEAVE
 const KICK = (deg, L, x = 6) => ({ h: [x, 44], b: [-4], L, t: .6, a: 40, e: 88, A: -34, E: 70, fl1: deg, fl2: 0 }), CHAMBER = (L = -6, x = 1) => ({ h: [x, 43], b: [-4], L, t: .4, ...GUARDF, fl1: 84, fl2: -128 });
-const STAB = w => ({ h: [15, 34], f: [32], b: [-32], L: 28, t: -.9, a: 88 + (w - 90) * .6, e: 2, w }), DRAWN = (w = 90) => ({ h: [4, 36], f: [28], b: [-28], L: 10, t: .7, a: -14, e: 100, w });
+const STAB = w => ({ h: [15, 34], f: [32], b: [-32], L: 28, t: -.6, a: 88 + (w - 90) * .6, e: 2, w }), DRAWN = (w = 90) => ({ h: [4, 36], f: [28], b: [-28], L: 10, t: .35, a: -14, e: 100, w });
 const BEATS = {
   NINJA: {
     jab: { c: SWINGS.NINJA.jab.c, beats: [
       { F: 8, d: .5, rk: 'up', src: ['w'], k: SWINGS.NINJA.jab.k, t: { h: [14, 33], f: [32], b: [-30], L: 18, t: -.8, a: 142, e: 12, w: 178, A: -60, E: 50, W: -90 } },
-      { F: 12, d: .5, rk: 'thrust', src: ['w2'], k: { h: [18, 31], f: [34], b: [-31, 2], L: 26, t: 1, a: 150, e: 34, w: 232, A: 92, E: 0, W: 96 } }],
+      { F: 13, d: .5, rk: 'thrust', src: ['w2'], k: { h: [18, 31], f: [34], b: [-31, 2], L: 26, t: 1, a: 150, e: 34, w: 232, A: 92, E: 0, W: 96 } }],
       f: { h: [17, 35], f: [34], b: [-27, 4], L: 10, t: 1.2, a: 164, e: 44, w: 252, A: 140, E: 6, W: 168 } },
     jab2: { c: { h: [-2, 42], f: [18, 4], b: [-18], L: -14, t: .9, a: 172, e: 46, w: 256, A: 150, E: 40, W: 226 }, beats: [
       { F: 8, d: .5, rk: 'down', src: ['w'], k: SWINGS.NINJA.jab2.k, t: { h: [14, 31], f: [31], b: [-30], L: 36, t: -.6, a: 40, e: 4, w: 36, A: 166, E: 24, W: 226 } },
-      { F: 12, d: .5, rk: 'down', src: ['w2'], k: { h: [18, 28], f: [34], b: [-32], L: 40, t: .9, a: -20, e: 24, w: -30, A: 90, E: 0, W: 92 } }],
+      { F: 13, d: .5, rk: 'down', src: ['w2'], k: { h: [18, 28], f: [34], b: [-32], L: 40, t: .9, a: -20, e: 24, w: -30, A: 90, E: 0, W: 92 } }],
       f: { h: [19, 26], f: [35], b: [-33], L: 46, t: 1.1, a: -40, e: 30, w: -60, A: 24, E: 4, W: 20 } },
     jab3: { c: { h: [2, 30], f: [30], b: [-28], L: 26, t: .8, a: -40, e: 40, w: -84, A: -20, E: 40, W: -40 }, beats: [
       { F: 8, d: .16, rk: 'up', src: ['w'], k: { h: [14, 31], f: [32], b: [-30], L: 24, t: -.7, a: 100, e: 0, w: 112, A: -50, E: 40, W: -84 } },
-      { F: 11, d: .16, rk: 'down', src: ['w2'], k: { h: [16, 31], f: [33], b: [-30], L: 26, t: .9, a: 150, e: 20, w: 200, A: 98, E: 0, W: 104 } },
-      { F: 14, d: .16, rk: 'down', src: ['w'], k: { h: [17, 30], f: [34], b: [-31], L: 30, t: -.8, a: 84, e: 0, w: 80, A: -30, E: 50, W: -70 } },
-      { F: 23, d: .52, rk: 'spin', src: ['w', 'w2'], wF: 18, w: { h: [2, 42], f: [24, 6], b: [-26], L: -20, t: 0, a: 160, e: 40, w: 246, A: 154, E: 44, W: 236 }, k: { h: [22, 27], f: [42], b: [-38], L: 38, t: 0, a: 88, e: 0, w: 76, A: 92, E: 0, W: 108 } }],
+      { F: 12, d: .16, rk: 'down', src: ['w2'], k: { h: [16, 31], f: [33], b: [-30], L: 26, t: .9, a: 150, e: 20, w: 200, A: 98, E: 0, W: 104 } },
+      { F: 16, d: .16, rk: 'down', src: ['w'], k: { h: [17, 30], f: [34], b: [-31], L: 30, t: -.8, a: 84, e: 0, w: 80, A: -30, E: 50, W: -70 } },
+      { F: 27, d: .52, rk: 'spin', src: ['w', 'w2'], wF: 21, w: { h: [2, 42], f: [24, 6], b: [-26], L: -20, t: 0, a: 160, e: 40, w: 246, A: 154, E: 44, W: 236 }, k: { h: [22, 27], f: [42], b: [-38], L: 38, t: 0, a: 88, e: 0, w: 76, A: 92, E: 0, W: 108 } }],
       f: { h: [25, 25], f: [44], b: [-39], L: 40, t: 0, a: 6, e: 4, w: -14, A: 168, E: 4, W: 194 } },
     fj: { c: SWINGS.NINJA.fj.c, beats: [
       { F: 8, d: .5, rk: 'up', src: ['w'], k: { h: [20, 27], f: [40], b: [-38], L: 38, t: -.5, a: 92, e: 0, w: 96, A: -50, E: 20, W: -80 }, t: { h: [21, 29], f: [41], b: [-37], L: 28, t: -.4, a: 140, e: 6, w: 164, A: -10, E: 10, W: -10 } },
-      { F: 11, d: .5, rk: 'up', src: ['w2'], k: { h: [23, 29], f: [42], b: [-37, 2], L: 28, t: .8, a: 156, e: 16, w: 200, A: 94, E: 0, W: 100 } }],
+      { F: 13, d: .5, rk: 'up', src: ['w2'], k: { h: [23, 29], f: [42], b: [-37, 2], L: 28, t: .8, a: 156, e: 16, w: 200, A: 94, E: 0, W: 100 } }],
       f: { h: [23, 34], f: [42], b: [-34, 4], L: 8, t: 1, a: 166, e: 24, w: 226, A: 156, E: 6, W: 184 } },
-    fjm: { c: { h: [0, 32], f: [18], b: [-20], L: 14, a: 84, e: 0, w: 92, A: -84, E: 0, W: -92, spin: 60 }, beats: [
+    fjm: { c: { h: [0, 32], f: [18], b: [-20], L: 14, a: 84, e: 0, w: 92, A: -84, E: 0, W: -92, spin: 24 }, beats: [
       { F: 8, d: .5, rk: 'spin', src: ['w2'], k: { h: [8, 32], f: [22], b: [-22], L: 14, a: 90, e: 0, w: 92, A: -90, E: 0, W: -92, spin: -172 } },
-      { F: 12, d: .5, rk: 'spin', src: ['w'], k: { h: [14, 31], f: [31], b: [-30], L: 18, a: 92, e: 0, w: 94, A: -90, E: 0, W: -94, spin: -352 } }],
+      { F: 15, d: .5, rk: 'spin', src: ['w'], k: { h: [14, 31], f: [31], b: [-30], L: 18, a: 92, e: 0, w: 94, A: -90, E: 0, W: -94, spin: -352 } }],
       f: { h: [15, 32], f: [32], b: [-30], L: 16, a: 96, e: 0, w: 102, A: -92, E: 0, W: -100, spin: -404 } },
     fj2: { c: { h: [-6, 34], f: [16], b: [-24], L: 8, t: 0, a: -20, e: 108, w: 90, A: -26, E: 112, W: 88 }, beats: [
       { F: 8, d: .35, rk: 'thrust', src: ['w', 'w2'], k: { h: [22, 28], f: [40], b: [-38], L: 34, t: 0, a: 90, e: 0, w: 92, A: 86, E: 0, W: 88 } },
@@ -1520,61 +1537,61 @@ const BEATS = {
   EUREKA: {
     jab: { c: SWINGS.EUREKA.jab.c, beats: [
       { F: 8, d: .45, rk: 'thrust', src: ['fh'], k: SWINGS.EUREKA.jab.k },
-      { F: 12, d: .55, rk: 'thrust', src: ['bh'], k: { h: [18, 36], f: [29], b: [-24, 6], L: 24, t: 1.1, a: 22, e: 124, A: 92, E: 0 } }],
+      { F: 14, d: .55, rk: 'thrust', src: ['bh'], k: { h: [18, 36], f: [29], b: [-24, 6], L: 24, t: 1.1, a: 22, e: 124, A: 92, E: 0 } }],
       f: { h: [18, 37], f: [29], b: [-24, 6], L: 20, t: .9, a: 28, e: 120, A: 84, E: 22 } },
     jab2: { c: { h: [2, 34], f: [22], b: [-20], L: 16, t: 1, a: -30, e: 96, A: 40, E: 108 }, beats: [
       { F: 8, d: .4, rk: 'down', src: ['fh'], k: { h: [13, 33], f: [27], b: [-24, 3], L: 28, t: -1, a: 72, e: 22, A: -30, E: 112 } },
-      { F: 14, d: .6, rk: 'up', src: ['bh'], wF: 11, w: { h: [9, 28], f: [27], b: [-24], L: 30, t: -1.1, a: 40, e: 110, A: -40, E: 76 }, k: { h: [17, 43], f: [27], b: [-18, 8], L: 4, t: 1.1, a: 16, e: 126, A: 108, E: 24 } }],
+      { F: 16, d: .6, rk: 'up', src: ['bh'], wF: 12, w: { h: [9, 28], f: [27], b: [-24], L: 30, t: -.5, a: 40, e: 110, A: -40, E: 76 }, k: { h: [17, 43], f: [27], b: [-18, 8], L: 4, t: 1.1, a: 16, e: 126, A: 108, E: 24 } }],
       f: { h: [16, 48], f: [25], b: [-14, 11], L: -12, t: 1.2, a: 8, e: 128, A: 162, E: 22 } },
     jab3: { c: CHAMBER(-4), beats: [
       { F: 8, d: .15, rk: 'down', src: ['ff'], k: KICK(66, -14) },
-      { F: 12, d: .15, rk: 'thrust', src: ['ff'], wF: 10, w: CHAMBER(-12, 3), k: KICK(92, -26, 8) },
-      { F: 16, d: .15, rk: 'up', src: ['ff'], wF: 14, w: CHAMBER(-18, 5), k: KICK(120, -36, 9) },
-      { F: 26, d: .55, rk: 'spin', src: ['ff'], wF: 21, w: { h: [2, 36], f: [16], b: [-14], L: 12, spin: -70, ...GUARDF }, k: { h: [8, 45], b: [-2], L: -28, spin: -356, a: 30, e: 70, A: -46, E: 60, fl1: 108, fl2: 0 } }],
+      { F: 13, d: .15, rk: 'thrust', src: ['ff'], wF: 11, w: CHAMBER(-12, 3), k: KICK(92, -26, 8) },
+      { F: 18, d: .15, rk: 'up', src: ['ff'], wF: 16, w: CHAMBER(-18, 5), k: KICK(120, -36, 9) },
+      { F: 32, d: .55, rk: 'spin', src: ['ff'], wF: 23, w: { h: [2, 36], f: [16], b: [-14], L: 12, spin: -125, ...GUARDF }, k: { h: [8, 45], b: [-2], L: -28, spin: -356, a: 30, e: 70, A: -46, E: 60, fl1: 108, fl2: 0 } }],
       f: { h: [9, 43], b: [-4], L: -14, spin: -400, ...GUARDF, fl1: 82, fl2: -50 } },
     fj: { c: SWINGS.EUREKA.fj.c, beats: [
       { F: 8, d: .5, rk: 'down', src: ['ff'], k: KICK(72, -16, 8) },
-      { F: 13, d: .5, rk: 'up', src: ['ff'], wF: 11, w: CHAMBER(-14, 6), k: KICK(112, -36, 11) }],
+      { F: 14, d: .5, rk: 'up', src: ['ff'], wF: 11, w: CHAMBER(-14, 6), k: KICK(112, -36, 11) }],
       f: { h: [11, 43], b: [-6], L: -14, t: .3, ...GUARDF, fl1: 86, fl2: -92 } },
     fj2: { c: { h: [-4, 34], f: [14], b: [-18], L: 20, t: .4, a: 100, e: 40, A: 80, E: 60 }, beats: [
       { F: 8, d: .4, rk: 'down', src: ['ff'], k: { h: [18, 42], b: [-8, 4], L: 14, t: .2, a: 60, e: 50, A: 30, E: 80, fl1: 96, fl2: -112 } },
-      { F: 17, d: .6, rk: 'up', src: ['ff'], wF: 13, w: { h: [6, 36], f: [16], b: [-12], L: 12, spin: -60, ...GUARDF }, k: { h: [9, 46], b: [-2, 2], L: -34, spin: -356, a: 26, e: 60, A: -54, E: 50, fl1: 128, fl2: 0 } }],
+      { F: 21, d: .6, rk: 'up', src: ['ff'], wF: 13, w: { h: [6, 36], f: [16], b: [-12], L: 12, spin: -130, ...GUARDF }, k: { h: [9, 46], b: [-2, 2], L: -34, spin: -356, a: 26, e: 60, A: -54, E: 50, fl1: 128, fl2: 0 } }],
       f: { h: [9, 45], b: [-4], L: -18, spin: -400, ...GUARDF, fl1: 98, fl2: -70 } }
   },
   KNOCKT: {
     jab2: { club: 1, c: SWINGS.KNOCKT.jab2.c, beats: [
       { F: 8, d: .5, rk: 'down', src: ['w'], k: SWINGS.KNOCKT.jab2.k },
-      { F: 14, d: .5, rk: 'up', src: ['w'], wF: 11, w: { h: [12, 29], f: [28], b: [-28], L: 40, t: .8, a: 10, e: 10, w: 4 }, k: { h: [17, 36], f: [31], b: [-27, 2], L: 14, t: -.5, a: 90, e: 0, w: 98 } }],
+      { F: 16, d: .5, rk: 'up', src: ['w'], wF: 12, w: { h: [12, 29], f: [28], b: [-28], L: 40, t: .8, a: 10, e: 10, w: 4 }, k: { h: [17, 36], f: [31], b: [-27, 2], L: 14, t: -.5, a: 90, e: 0, w: 98 } }],
       f: { h: [15, 43], f: [30], b: [-22, 5], L: -6, t: -1.1, a: 160, e: 26, w: 214 } },
     fj2: { club: 1, c: SWINGS.KNOCKT.fj2.c, beats: [
       { F: 8, d: .5, rk: 'spin', src: ['w'], k: { h: [8, 35], f: [22], b: [-22], L: 14, a: 90, e: 0, w: 92, spin: -352 } },
-      { F: 14, d: .5, rk: 'spin', src: ['w'], k: { h: [15, 34], f: [29], b: [-28], L: 18, a: 90, e: 0, w: 94, spin: -712 } }],
+      { F: 22, d: .5, rk: 'spin', src: ['w'], k: { h: [15, 34], f: [29], b: [-28], L: 18, a: 90, e: 0, w: 94, spin: -712 } }],
       f: { h: [16, 35], f: [30], b: [-28], L: 14, a: 94, e: 4, w: 102, spin: -764 } },
     jab3: { shot: 128, shots: [[8, 96, .3], [20, 128, .7]] }
   },
   SARISSAE: {
     jab: { c: SWINGS.SARISSAE.jab.c, beats: [
       { F: 8, d: .5, rk: 'thrust', src: ['w'], k: STAB(86) },
-      { F: 13, d: .5, rk: 'thrust', src: ['w'], wF: 11, w: DRAWN(90), k: { h: [19, 32], f: [36], b: [-34], L: 32, t: -1, a: 90, e: 0, w: 92 } }],
+      { F: 16, d: .5, rk: 'thrust', src: ['w'], wF: 12, w: DRAWN(90), k: { h: [19, 32], f: [36], b: [-34], L: 32, t: -1, a: 90, e: 0, w: 92 } }],
       f: { h: [18, 33], f: [35], b: [-33], L: 26, t: -.7, a: 72, e: 26, w: 91 } },
-    jab3: { c: { h: [0, 33], f: [24], b: [-26], L: 26, t: -.8, a: 30, e: 20, w: 200 }, beats: [
-      { F: 8, d: .35, rk: 'thrust', src: ['w'], k: { h: [14, 34], f: [30], b: [-28], L: 20, t: .9, a: 66, e: 24, w: 264 } },
-      { F: 17, d: .65, rk: 'up', src: ['w'], wF: 13, w: { h: [2, 29], f: [26], b: [-28], L: 30, t: 1, a: -24, e: 14, w: -66 }, m: { h: [9, 32], f: [29], b: [-27], L: 24, t: .2, a: 30, e: 6, w: 10, len: .42 }, k: { h: [17, 37], f: [33], b: [-28], L: 14, t: -.6, a: 90, e: 0, w: 98 } }],
+    jab3: { c: { h: [0, 33], f: [24], b: [-26], L: 26, t: .8, a: 30, e: 20, w: 200 }, beats: [
+      { F: 8, d: .35, rk: 'thrust', src: ['w'], k: { h: [14, 34], f: [30], b: [-28], L: 20, t: -.1, a: 66, e: 24, w: 264 } },
+      { F: 19, d: .65, rk: 'up', src: ['w'], wF: 13, w: { h: [2, 29], f: [26], b: [-28], L: 30, t: .8, a: -24, e: 14, w: -66 }, m: { h: [9, 32], f: [29], b: [-27], L: 24, t: .2, a: 30, e: 6, w: 10, len: .42 }, k: { h: [17, 37], f: [33], b: [-28], L: 14, t: -.6, a: 90, e: 0, w: 98 } }],
       f: { h: [14, 45], f: [31], b: [-20, 6], L: -10, t: -1.1, a: 168, e: 14, w: 206 } },
     fj3: { c: DRAWN(84), beats: [
       { F: 8, d: .15, rk: 'thrust', src: ['w'], k: STAB(80) },
-      { F: 12, d: .15, rk: 'thrust', src: ['w'], wF: 10, w: DRAWN(94), k: STAB(97) },
-      { F: 16, d: .15, rk: 'thrust', src: ['w'], wF: 14, w: DRAWN(88), k: STAB(88) },
-      { F: 25, d: .55, rk: 'up', src: ['w'], wF: 21, w: SWINGS.SARISSAE.fj3.c, k: SWINGS.SARISSAE.fj3.k }],
+      { F: 13, d: .15, rk: 'thrust', src: ['w'], wF: 10, w: DRAWN(94), k: STAB(97) },
+      { F: 18, d: .15, rk: 'thrust', src: ['w'], wF: 15, w: DRAWN(88), k: STAB(88) },
+      { F: 27, d: .55, rk: 'up', src: ['w'], wF: 22, w: SWINGS.SARISSAE.fj3.c, k: SWINGS.SARISSAE.fj3.k }],
       f: SWINGS.SARISSAE.fj3.f }
   }
 };
 // ---------- air strings: the same voices off the ground ----------
 const AF = { f: [14, 8], b: [-12, 10] };
 Object.assign(BEATS.NINJA, {
-  nair: { air: 1, c: { h: [0, 31], ...AF, L: 10, a: 40, e: 60, w: 60, A: -40, E: 60, W: -70, spin: 60 }, beats: [
+  nair: { air: 1, c: { h: [0, 31], ...AF, L: 10, a: 40, e: 60, w: 60, A: -40, E: 60, W: -70, spin: 24 }, beats: [
     { F: 8, d: .45, src: ['w2'], k: { h: [0, 32], ...AF, L: 12, a: 92, e: 0, w: 96, A: -90, E: 0, W: -94, spin: -172 } },
-    { F: 12, d: .55, src: ['w'], k: { h: [0, 32], ...AF, L: 14, a: 92, e: 0, w: 94, A: -90, E: 0, W: -92, spin: -352 } }], f: { h: [0, 33], ...AF, L: 10, a: 98, e: 0, w: 104, A: -94, E: 0, W: -100, spin: -410 } },
+    { F: 15, d: .55, src: ['w'], k: { h: [0, 32], ...AF, L: 14, a: 92, e: 0, w: 94, A: -90, E: 0, W: -92, spin: -352 } }], f: { h: [0, 33], ...AF, L: 10, a: 98, e: 0, w: 104, A: -94, E: 0, W: -100, spin: -410 } },
   fair: { air: 1, c: SWINGS.NINJA.fair.c, beats: [
     { F: 8, d: .45, src: ['w'], k: { h: [0, 40], f: [16, 12], b: [-22, 16], L: 22, t: -.4, a: 92, e: 0, w: 96, A: 160, E: 30, W: 226 }, t: { h: [0, 39], f: [18, 14], b: [-24, 18], L: 30, t: 0, a: 40, e: 2, w: 40, A: 140, E: 16, W: 180 } },
     { F: 12, d: .55, src: ['w2'], k: { h: [0, 39], f: [20, 16], b: [-26, 19], L: 36, t: .7, a: 6, e: 14, w: 0, A: 90, E: 0, W: 94 } }], f: { h: [0, 37], f: [20, 18], b: [-28, 20], L: 44, t: .8, a: -20, e: 20, w: -30, A: 20, E: 4, W: 16 } },
@@ -1586,7 +1603,7 @@ const AKICK = (deg, L, o) => ({ h: [0, 42], b: [-14, 16], L, t: .4, a: 30, e: 84
 Object.assign(BEATS.EUREKA, {
   nair: { air: 1, c: ACH(4, { spin: 50 }), beats: [
     { F: 8, d: .45, src: ['ff'], k: AKICK(84, -14) },
-    { F: 14, d: .55, src: ['ff'], wF: 10, w: ACH(0, { spin: -90 }), k: AKICK(98, -24, { spin: -356 }) }], f: AKICK(88, -16, { spin: -404, fl2: -30 }) },
+    { F: 18, d: .55, src: ['ff'], wF: 10, w: ACH(0, { spin: -90 }), k: AKICK(98, -24, { spin: -356 }) }], f: AKICK(88, -16, { spin: -404, fl2: -30 }) },
   fair: { air: 1, c: ACH(-6), beats: [
     { F: 8, d: .45, src: ['ff'], k: AKICK(74, -18) },
     { F: 13, d: .55, src: ['ff'], wF: 11, w: ACH(-14), k: AKICK(116, -38) }], f: AKICK(92, -22, { fl2: -60 }) },
@@ -1596,17 +1613,17 @@ Object.assign(BEATS.EUREKA, {
     { F: 17, d: .4, src: ['ff'], k: AKICK(168, -74, { bl1: 50, bl2: -110 }) }], f: AKICK(150, -50, { fl2: -40, bl1: 30, bl2: -80 }) }
 });
 Object.assign(BEATS.KNOCKT, {
-  nair: { air: 1, club: 1, c: { h: [0, 31], ...AF, L: 10, a: 60, e: 30, w: 80, spin: 70 }, beats: [
+  nair: { air: 1, club: 1, c: { h: [0, 31], ...AF, L: 10, a: 60, e: 30, w: 80, spin: -110 }, beats: [
     { F: 8, d: .45, src: ['w'], k: { h: [0, 33], ...AF, L: 12, a: 90, e: 0, w: 92, spin: -352 } },
-    { F: 14, d: .55, src: ['w'], k: { h: [0, 33], ...AF, L: 14, a: 92, e: 0, w: 95, spin: -712 } }], f: { h: [0, 34], ...AF, L: 10, a: 96, e: 4, w: 104, spin: -770 } },
+    { F: 20, d: .55, src: ['w'], k: { h: [0, 33], ...AF, L: 14, a: 92, e: 0, w: 95, spin: -712 } }], f: { h: [0, 34], ...AF, L: 10, a: 96, e: 4, w: 104, spin: -770 } },
   fair: { air: 1, club: 1, c: SWINGS.KNOCKT.fair.c, beats: [
     { F: 8, d: .45, src: ['w'], k: SWINGS.KNOCKT.fair.k },
     { F: 14, d: .55, src: ['w'], wF: 11, w: { h: [0, 37], f: [20, 18], b: [-28, 20], L: 42, t: .8, a: 4, e: 10, w: -4 }, k: { h: [0, 41], f: [18, 12], b: [-20, 16], L: 8, t: -.6, a: 92, e: 0, w: 102 } }], f: { h: [0, 42], f: [16, 10], b: [-16, 14], L: -14, t: -1.1, a: 164, e: 24, w: 216 } }
 });
 Object.assign(BEATS.SARISSAE, {
-  nair: { air: 1, c: { h: [0, 31], ...AF, L: 8, a: 60, e: 20, w: 92, spin: 60 }, beats: [
+  nair: { air: 1, c: { h: [0, 31], ...AF, L: 8, a: 60, e: 20, w: 92, spin: -110 }, beats: [
     { F: 8, d: .45, src: ['w'], k: { h: [0, 33], ...AF, L: 8, a: 90, e: 0, w: 92, spin: -352 } },
-    { F: 14, d: .55, src: ['w'], k: { h: [0, 33], ...AF, L: 10, a: 92, e: 0, w: 94, spin: -712 } }], f: { h: [0, 34], ...AF, L: 8, a: 96, e: 4, w: 102, spin: -764 } },
+    { F: 20, d: .55, src: ['w'], k: { h: [0, 33], ...AF, L: 10, a: 92, e: 0, w: 94, spin: -712 } }], f: { h: [0, 34], ...AF, L: 8, a: 96, e: 4, w: 102, spin: -764 } },
   uair: { air: 1, c: SWINGS.SARISSAE.uair.c, beats: [
     { F: 8, d: .45, src: ['w'], k: { h: [0, 44], f: [10, 4], b: [-12, 10], L: -10, t: -.5, a: 158, e: 4, w: 168 } },
     { F: 13, d: .55, src: ['w'], wF: 11, w: { h: [0, 38], f: [14, 10], b: [-12, 12], L: 4, t: .3, a: 96, e: 70, w: 172 }, k: { h: [0, 46], f: [10, 2], b: [-14, 8], L: -14, t: -.7, a: 170, e: 0, w: 176 } }], f: { h: [0, 42], f: [16, 10], b: [-12, 14], L: -22, t: -.4, a: 196, e: 8, w: 226 } }
@@ -1641,7 +1658,63 @@ function applyBeats(m, jid, key, base) {
     m.hb.push(o, Object.assign({}, o, { x: X0 * 0.75, y: -24, r: 32 })); });
   return true;
 }
-function applySwing(m, jid, key, base) {
+// ---------- THE WHOLE BODY TURNS ----------
+// A strike is one slow turn of hips, chest and shoulders that starts with the wind-up, passes through the blow and only comes to
+// rest well after it. The arms and the weapon keep their snap; the body underneath them never jerks.
+//   · degrees of chest turn at the coil → at rest. + opens the chest to the camera, − shows the back
+//   · every string alternates, so each blow winds up exactly where the last one came to rest: left, right, and round
+//   · the held direction picks the turn: neutral swivels on the spot, side drives the hips through, up corkscrews, down sweeps low, back looks behind
+const TURN = {
+  REND: { jab: [64, -62], jab2: [-60, 60], fj2: [62, -64], fjm: [-62, 62], fj3: [64, -74], fj: [70, -74], uj: [78, -86], dj: [84, -78], fair: [52, -56], uair: [-50, 62], nair: [58, -40], bair: [-36, 100], dair: [52, -50] },
+  KNOCKT: { uj: [74, -80], dj: [80, -74], bair: [-24, 56], dair: [44, -44], jab: [60, -60], fj: [64, -58], fair: [50, -54], uair: [-48, 60] },
+  EUREKA: { fj: [30, 40], uj: [66, -60], dj: [-66, 72], bair: [-24, 56] },
+  NINJA: { uj: [76, -82], dj: [82, -76], uair: [-46, 60], bair: [-36, 100] },
+  SARISSAE: { jab2: [-54, 58], fjm: [-54, 60], fj: [66, -58], uj: [74, -80], dj: [82, -76], fair: [52, -54], bair: [-36, 100], dair: [52, -50] }
+};
+function monoCurve(X, Y) {                    // monotone cubic: passes through every point with no overshoot and no corner
+  const n = X.length, d = [], M = []; for (let i = 0; i < n - 1; i++) d.push((Y[i + 1] - Y[i]) / (X[i + 1] - X[i]));
+  M.push(0); for (let i = 1; i < n - 1; i++) { const a = d[i - 1], b = d[i], h0 = X[i] - X[i - 1], h1 = X[i + 1] - X[i]; M.push(a * b <= 0 ? 0 : 3 * (h0 + h1) / ((2 * h1 + h0) / a + (h1 + 2 * h0) / b)); } M.push(0);
+  return x => { if (x <= X[0]) return Y[0]; if (x >= X[n - 1]) return Y[n - 1]; let i = 0; while (x > X[i + 1]) i++; const h = X[i + 1] - X[i], t = (x - X[i]) / h, u = t * t, w = u * t; return (2 * w - 3 * u + 1) * Y[i] + (w - 2 * u + t) * h * M[i] + (3 * u - 2 * w) * Y[i + 1] + (w - u) * h * M[i + 1]; };
+}
+const GAUSS = [0.32, 0.23, 0.09, 0.02], soften = a => a.map((_, i) => { let s = 0, w = 0; for (let k = -3; k <= 3; k++) { const j = i + k; if (j < 0 || j >= a.length) continue; const g = GAUSS[Math.abs(k)]; s += a[j] * g; w += g; } return s / w; });
+const TWD = 0.9 / D2R;                        // degrees of chest turn per unit of twist
+// finishers get a longer breath before the blow; a spinning one starts turning on its very first frame
+const PRE = jid => -(FIN_WIND[jid] || 0);
+function swivel(m, jid, key, f) {
+  if (!m.ex || !m.kf || m.swv) return m; m.swv = true;
+  const T = m.t, end = m.beats ? m.jEnd : m.jA0, rest = Math.min(T - 3, end + 11), legs = jid !== 'EUREKA' && jid !== 'SARISSAE_U', w0 = !m.beats && TURN[jid] && TURN[jid][key], cur = f && f.pose ? pv(f.pose, 'twist') * TWD : 0, want = w0 && key !== 'bair' && Math.abs(cur) > 22 && cur * w0[0] < 0 ? [-w0[0], -w0[1]] : w0,      // already turned the other way? then this swing goes round the other way too
+     at = F => samplePose(m.kf, F, {}), D = [];
+  for (let F = 0; F <= T; F++) D.push(at(F));
+  const ks = m.beats ? m.beats[0].F : end, pre = Math.abs(pv(D[ks], 'yaw') - pv(D[0], 'yaw')) > 150 ? PRE(jid) : 0; m.pre = pre; for (let i = 0; i < pre; i++) D.unshift(Object.assign({}, D[0]));
+  const spin = D.some(p => Math.abs(pv(p, 'yaw')) > 30), X = [0]; for (const b of m.beats || [{ F: end }]) { if (b.wF) X.push(b.wF); X.push(b.F); } X.push(rest, T);
+  const turn = want && !spin ? monoCurve([0, rest, T], [want[0] * (want[0] < 0 ? 1.2 : 1), want[1] * (want[1] < 0 ? 1.2 : 1), pv(D[T + pre], 'twist') * TWD]) : monoCurve(X, X.map(F => pv(D[Math.round(F) + pre], 'twist') * TWD)), yaw = spin ? monoCurve(X.map((F, i) => i ? F : -pre), X.map(F => pv(D[Math.round(F) + pre], 'yaw'))) : null;
+  const HK = spin ? 0.3 : legs ? 0.72 : 0.38, foot = (p, s, c) => { const q = s === 'f' ? [42, 88] : [30, 82], a = (p[s + 'l1'] + c * q[0]) * D2R, b = a + (p[s + 'l2'] - c * q[1]) * D2R; return [23.5 * Math.sin(a) + 24.5 * Math.sin(b), 23.5 * Math.cos(a) + 24.5 * Math.cos(b)]; };
+  const ft = D.map(p => { const c = clamp(p.crouch, -0.2, 1), a = foot(p, 'f', c), b = foot(p, 'b', c); return [a[0] + 1.8, a[1], b[0] - 1.8, b[1]]; });
+  const sm = legs && !spin ? [0, 1, 2, 3].map(i => soften(ft.map(q => q[i]))) : [0, 1, 2, 3].map(i => ft.map(q => q[i])), ox = soften(D.map(p => pv(p, 'ox'))), ln = soften(D.map(p => p.lean));
+  D.forEach((p, n) => {
+    const F = n - pre;
+    const t0 = pv(p, 'twist'), tw = turn(F) / TWD, hy = HK * tw * 0.9; p.ox = ox[n]; p.lean = ln[n];
+    p.fy = pv(p, 'fy') + 48 * t0 - TWD * tw; p.by = pv(p, 'by') + 48 * t0 - TWD * tw; p.hip = pv(p, 'hip') - 0.39 * t0 + (hy + 0.35 * tw) / 0.9; p.twist = tw;
+    if (yaw) p.yaw = yaw(F);
+    else {                                    // the hips turn over planted feet: solve the legs again from the turned pelvis
+      const c = clamp(p.crouch, -0.2, 1), C = Math.cos(hy), S = Math.sin(hy), [f1, f2] = legIK((sm[0][n] - 1.8 * C + 5.8 * S) / C, sm[1][n]), [b1, b2] = legIK((sm[2][n] + 1.8 * C - 5.8 * S) / C, sm[3][n]);
+      p.fl1 = f1 - c * 42; p.fl2 = f2 + c * 88; p.bl1 = b1 - c * 30; p.bl2 = b2 + c * 82;
+    }
+  });
+  m.kf = D.map((p, n) => [n - pre, p, 'lin']); return m;
+}
+// heavies: the same body under them. The wind-up gathers instead of jumping into place, and the turn rolls on long after the blow
+function heavyTurn(m) {
+  const T = m.t, s = m.sig, D = [], a = s - 2, rest = Math.min(T - 4, s + 14); if (!(s > 5) || rest <= s) return m;
+  for (let F = 0; F <= T; F++) { const u = F / a; D.push(samplePose(m.kf, F < a ? a * u * u * (3 - 2 * u) : F, {})); }
+  if (D.some(p => Math.abs(pv(p, 'yaw')) > 30 || Math.abs(pv(p, 'rot')) > 30)) return m;
+  const t = D.map(p => pv(p, 'twist')), c = t[a - 1], h = t[Math.min(T, s + 2)], d = Math.sign(h - c) || 1, tw = monoCurve([0, a, rest, T], [t[0], clamp(c - d * 0.3, -1.7, 1.7), clamp(h + d * 0.5, -1.7, 1.7), t[T]]), ln = soften(D.map(p => p.lean));
+  D.forEach((p, F) => { const q = tw(F) - t[F]; p.twist = tw(F); p.fy = pv(p, 'fy') - TWD * q; p.by = pv(p, 'by') - TWD * q; p.hip = clamp(pv(p, 'hip') + q * 0.8, -1.5, 1.5); p.lean = ln[F]; });
+  m.kf = D.map((p, F) => [F, p, 'lin']); return m;
+}
+function applySwing(m, jid, key, base) { return swivel(applySwing0(m, jid, key, base), jid, key, SWF); }
+let SWF = null;      // whose strike is being built
+function applySwing0(m, jid, key, base) {
   if (applyBeats(m, jid, key, base)) return m;
   let s = SWINGS[jid] && SWINGS[jid][key]; if (!s) return m;
   if (s.shot) s = Object.assign({}, s, shotKeys(s.shot, s.deep));
@@ -1831,7 +1904,7 @@ function startMove(f, keyOrMove) {
   f.beatOn = m.jStrike && f.beatP ? 1 : 0; f.beatN = f.beatOn ? f.beatN + 1 : 0; f.beatP = 0; if (f.beatOn && f.rig && f.rig.hitLight) f.rig.hitLight(f.facing, -0.6, '#ffe27a', 0.55);
   f.move = m; f.jSlide = 0; f.moveUse = (f.moveUse || 0) + 1; f.staleF = undefined; f.moveF = 0; f.hitList.clear(); f.hasHit = false; f.canCancelAttack = f.canJumpCancel = false; f.hitF = 0; f.charge = 0; f.chargeHeld = !!m.charge; f.tumble = false;
   f.state = m.isUpB ? 'UP_SPECIAL' : 'ATTACK'; f.stateT = 0; f.counter = 0;
-  if (chained) { const fin = f.comboStep > 0 && f.comboStep >= f.maxSteps - 1 && f.grounded; f.moveF = m.beats ? 2 : fin ? (FIN_WIND[f.key] || 0) : 2; f.chainF0 = f.moveF; }
+  if (chained) { const fin = f.comboStep > 0 && f.comboStep >= f.maxSteps - 1 && f.grounded; f.moveF = m.pre ? -m.pre : m.beats ? 2 : fin ? (FIN_WIND[f.key] || 0) : 2; f.chainF0 = f.moveF; }
   else if (m.jStrike && !m.air && f.key !== 'REND') f.moveF = 1;                                 // light hands: the opener is a frame quicker
                          // string stages flow: skip the first 3 wind-up frames
   f.startPose = Object.assign({}, f.pose); f.startF0 = f.moveF;
@@ -1948,7 +2021,7 @@ const HIT_WEIGHT = { REND: 1.4, SARISSAE: 1.1, KNOCKT: 1.05, EUREKA: 1, NINJA: 0
 //  spacing  every fighter has a sweet spot; each hit knocks the foe back onto it and the next step-in closes exactly that gap
 //  grip     while the string can still go on the foe is held; when it lapses they keep only the stun the hit itself earned
 //  inputs   any J pressed after the swing starts carries over, and there are STR_WIN frames after each hit to press the next one
-const STR_WIN = 24, FIN_BEAT = 12, FIN_WIND = { REND: -3, SARISSAE: -2, KNOCKT: -2, EUREKA: -2, NINJA: -2 };
+const STR_WIN = 24, FIN_BEAT = 12, FIN_WIND = { REND: -8, SARISSAE: -4, KNOCKT: -4, EUREKA: -4, NINJA: -4 };
 const SWEET = { REND: 73, SARISSAE: 91, KNOCKT: 74, NINJA: 74, EUREKA: 68, SARISSAE_U: 62 };
 const sweetSpot = f => (SWEET[moveProfile(f).jid] || 58) * f.ch.scale;
 const isStr = f => f.comboType === 'nlight' || f.comboType === 'slight';
@@ -2597,7 +2670,7 @@ function sig(f, o) {
     if (fr === act) SFX.swing(1);
     if (user) user(f, fr);
   };
-  return mkMove(f, Object.assign({ landLag: 14, smash: true }, o));
+  return heavyTurn(mkMove(f, Object.assign({ landLag: 14, smash: true }, o)));
 }
 const SM = { smash: true };
 const K = (fr, o, ez) => ez ? [fr, o, ez] : [fr, o];
@@ -3901,7 +3974,7 @@ function updateFighter(f) {
       if (groundActionable(f)) break;
       if (dx) {
         if (f.state !== 'RUN') { setState(f, 'RUN'); if (Math.abs(f.vx) < 120) dustFX(f.x - dx * 10, f.y, 4, 0.7, undefined, dx); }
-        if (dx !== f.facing) { f.facing = dx; f.turnT = 7; if (Math.abs(f.vx) > 220) dustFX(f.x, f.y, 5, 0.9, undefined, -dx); }
+        if (dx !== f.facing) { f.facing = dx; f.turnT = TURN_F; if (Math.abs(f.vx) > 220) dustFX(f.x, f.y, 5, 0.9, undefined, -dx); }
       } else if (inp.down) { if (f.state !== 'CROUCH') setState(f, 'CROUCH'); }
       else if (f.state !== 'IDLE') setState(f, 'IDLE');
       break;
@@ -4340,7 +4413,8 @@ function targetPose(f, out) {
     if (f.chargeHeld && F === m.charge) { out.lean += (R() - .5) * 4; out.crouch += 0.05; }
     if (F < bl && f.startPose) {                          // flow out of the previous pose into the coil
       const n = F - F0, t = clamp(n / (bl - F0), 0, 1), V = f.poseVel, e = V ? t * t * (3 - 2 * t) : 1 - (1 - t) * (1 - t), go = V ? 2.2 * (1 - Math.exp(-n / 2.2)) : 0;     // a chained swing: the last one's momentum runs out as the new coil takes over
-      for (const q of PK) { let a = pv(f.startPose, q); const b = pv(out, q); if (ANGLE_KEYS.has(q)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } out[q] = lerp(a + (V ? V[q] * go : 0), b, e); }
+      const y0 = m.swv ? pv(m.kf[0][1], 'yaw') : 0;
+      for (const q of PK) { let a = pv(f.startPose, q); const b = pv(out, q); if (m.swv && q === 'yaw') a += Math.round((y0 - a) / 360) * 360; else if (ANGLE_KEYS.has(q)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } out[q] = lerp(a + (V ? V[q] * go : 0), b, e); }
     }
     return 1;
   }
@@ -4496,13 +4570,14 @@ function smoothPose(cur, tgt, rate) {
     cur[k] = c + (t - c) * rate;
   }
 }
+const TURN_F = 9;
 function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
   // Local frame: x = forward, y = down, z = toward the camera (px). The renderer mirrors x by facing.
   const c = clamp(pose.crouch + f.squash * 0.55, -0.2, 1);
   const fl1 = pose.fl1 + c * 42, fl2 = pose.fl2 - c * 88, bl1 = pose.bl1 + c * 30, bl2 = pose.bl2 - c * 82;
   // sleek athletic anime proportions: long tapered legs (room for wide, low sprinter lunges), longer arms, a narrow waist pivot
-  const T = 23.5, Sh = 24.5, TO = 26, UA = 15.5, FA = 15, NK = 5.2, HR = 7.2, SW = 8.2, HW = 5.4;
-  const tw = clamp(pv(pose, 'twist'), -1.8, 1.8), yaw = pv(pose, 'yaw') * D2R;
+  const T = 23.5, Sh = 24.5, TO = 26, UA = 15.5, FA = 15, NK = 5.2, HR = 7.2, SW = 9.8, HW = 5.8;
+  const tn = f.turnT > 0 && (f.state === 'IDLE' || f.state === 'RUN' || f.state === 'LAND') ? f.turnT / TURN_F : 0, tw = clamp(pv(pose, 'twist'), -1.8, 1.8), yaw = (pv(pose, 'yaw') + 180 * tn * tn * (3 - 2 * tn)) * D2R;
   const hy = yaw - tw * 0.35 + clamp(pv(pose, 'hip'), -1.6, 1.6) * 0.9, sy = yaw + tw * 0.9;   // pelvis (own joint) vs. shoulder yaw
   const Ry = (a, v) => { const C = Math.cos(a), S = Math.sin(a); return [v[0] * C - v[2] * S, v[1], v[0] * S + v[2] * C]; };
   const dv = (a, yw) => { a *= D2R; return Ry(yw, [Math.sin(a), Math.cos(a), 0]); };
@@ -4572,7 +4647,7 @@ function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
   const ox = pv(pose, 'ox'), wl = pv(pose, 'wl') * (f.move && f.move.ex && Math.abs(pv(pose, 'yaw')) > 25 ? Math.max(0.3, Math.abs(Math.cos(yaw))) : 1);
   for (const k of keys) { const p = L[k]; OUT[k] = [(p[0] + ox) * sc, (p[1] + hipY) * sc, p[2] * sc]; }
   OUT.w3 = w3; OUT.wn = wn; OUT.b3 = b3; OUT.b3w = b3w; OUT.fFootD = L.fFootD; OUT.bFootD = L.bFootD;
-  const J = { s: sc, face, ox: x, oy: y, L: OUT, tilt: (pose.lean * 0.25 + pose.rot) * D2R, wdir: [w3[0] * face, w3[1]], bdir: [b3[0] * face, b3[1]], wsc: wl, tw };
+  const J = { s: sc, face, ox: x, oy: y, L: OUT, tilt: (pose.lean * 0.25 + pose.rot) * D2R, wdir: [w3[0] * face, w3[1]], bdir: [b3[0] * face, b3[1]], wsc: wl, tw, sy, hy, hd: yaw + tw * 0.3 };
   for (const k of keys) { const p = OUT[k]; J[k] = [x + p[0] * face, y + p[1]]; }
   return J;
 }
@@ -5464,15 +5539,15 @@ function paintFighter(g, f, J, o) {
   const add = (z, list) => { for (const q of list) if (q) { q.z = z; S.push(q); } }; PZ.ink = o.ink;
   const R1 = key === 'REND', K1 = key === 'KNOCKT', E1 = key === 'EUREKA', N1 = key === 'NINJA', M1 = key === 'SARISSAE';
   const hot = mx(C.glow, '#ffffff', .55), gold = C.gold || C.trim, goldS = C.gold2 || C.steel2, pg = pts => polyPath(pts), D = (pts, c) => ({ p: polyPath(pts), c }), ln = (pts, c, w) => ({ p: linePath(pts), c, w: w * m }), cur = (p, c, w) => ({ p, c, w: w * m });
-  const hp = P(J.hip), cp = P(J.chest), u = nrm(cp[0] - hp[0], cp[1] - hp[1]), n = [-u[1], u[0]], Lt = Math.hypot(cp[0] - hp[0], cp[1] - hp[1]), wide = 1 + .16 * Math.min(1, Math.abs(J.tw)), pt = (t, w) => [hp[0] + u[0] * t * Lt + n[0] * w * m, hp[1] + u[1] * t * Lt + n[1] * w * m];
+  const hp = P(J.hip), cp = P(J.chest), u = nrm(cp[0] - hp[0], cp[1] - hp[1]), n = [-u[1], u[0]], Lt = Math.hypot(cp[0] - hp[0], cp[1] - hp[1]), sy = J.sy || 0, hy0 = J.hy || 0, thA = t => lerp(hy0, sy, clamp(t / .9, 0, 1)) + .3, rnd = t => Math.hypot(Math.cos(thA(t)), 1.24 * Math.sin(thA(t))), away = Math.sin(sy + .12) < -.5, pt = (t, w) => [hp[0] + u[0] * t * Lt + n[0] * w * m, hp[1] + u[1] * t * Lt + n[1] * w * m];
   // ---- cloth: a long gradient, a bound hem, folds that follow it
   const ch = o.chains, grad = (p, stops) => { const a = p.mid[0], b = p.mid[p.mid.length - 1], q = g.createLinearGradient(a[0], a[1], b[0] + .01, b[1]); for (const [t, c] of stops) q.addColorStop(t, c); return q; };
   const cloth = (i, z, stops, s2, w0, w1, opt, deco) => { if (!ch[i]) return; const p = clothShape(ch[i].p.map(p => P([p.x, p.y])), w0 * m, w1 * m, Object.assign({ ph }, opt)); add(z, [{ p, c: grad(p, stops), s: s2, d: 1.5, clip: deco ? deco(p) : null }]); return p; };
   const ember = (p, z, k, len) => { for (let i = 0; i < k; i++) { const q = p.at(1, lerp(-.8, .8, i / (k - 1 || 1))), l = len * (.7 + .5 * Math.sin(ph * 2.3 + i * 2.1)) * m; add(z, [{ p: lickPath(q, p.te, l, 4.4 * m, ph * 2 + i), c: C.accent, det: true }, { p: lickPath(q, p.te, l * .55, 2.4 * m, ph * 2 + i), c: hot, det: true }]); } };
   const crim = mx(C.accent, '#7a0f1e', .55), night = '#120a22';
   switch (key) {
-    case 'REND': { const p = cloth(0, -60, [[0, C.accent], [.45, mx(C.accent, '#b3200f', .45)], [.8, '#5a1020'], [1, '#1c0c18']], '#4a0f16', 6, 14.5, { wave: 3 * m, forks: 4, tear: 11 * m }, p => [cur(p.line(.45, .1, .98), '#5e1210', 1.6), cur(p.line(-.35, .2, .98), '#6e180f', 1.2), cur(p, pw > .2 ? hot : C.accent, 1.9)]); if (p && pw > .2) ember(p, -61, 5, 12 + 16 * pw); break; }
-    case 'KNOCKT': cloth(0, -55, [[0, C.scarf || C.accent], [.6, mx(C.scarf || C.accent, C.scarf2 || C.accent2, .4)], [1, C.scarf2 || C.accent2]], C.scarf2 || C.accent2, 5, 5.4, { wave: 2.4 * m, forks: 2, tear: 9 * m }, p => [cur(p.line(.2), C.scarf2 || C.accent2, 1), cur(p, C.accent, 1.5)]); break;
+    case 'REND': { const p = cloth(0, away ? .3 : -60, [[0, C.accent], [.45, mx(C.accent, '#b3200f', .45)], [.8, '#5a1020'], [1, '#1c0c18']], '#4a0f16', 6, 14.5, { wave: 3 * m, forks: 4, tear: 11 * m }, p => [cur(p.line(.45, .1, .98), '#5e1210', 1.6), cur(p.line(-.35, .2, .98), '#6e180f', 1.2), cur(p, pw > .2 ? hot : C.accent, 1.9)]); if (p && pw > .2) ember(p, away ? .29 : -61, 5, 12 + 16 * pw); break; }
+    case 'KNOCKT': cloth(0, away ? .36 : -55, [[0, C.scarf || C.accent], [.6, mx(C.scarf || C.accent, C.scarf2 || C.accent2, .4)], [1, C.scarf2 || C.accent2]], C.scarf2 || C.accent2, 5, 5.4, { wave: 2.4 * m, forks: 2, tear: 9 * m }, p => [cur(p.line(.2), C.scarf2 || C.accent2, 1), cur(p, C.accent, 1.5)]); break;
     case 'EUREKA': cloth(0, -24, [[0, C.accent], [.55, C.accent], [1, '#e9feff']], C.accent2, 2.4, 1.7, { wave: 3 * m }, p => [cur(p.line(-.2), hot, .8)]); cloth(1, -26, [[0, C.accent2], [1, C.accent]], C.dark, 2.4, 1.5, { wave: 3 * m, ph: 1.6 + ph }); break;
     case 'NINJA': { const a = cloth(0, -34, [[0, C.accent], [.5, C.accent], [1, '#3a0f6b']], C.accent2, 3.2, 2.8, { wave: 4 * m }, p => [cur(p.line(.1), C.accent2, 1.1), cur(p.line(-.55), hot, .7)]), b = cloth(1, -36, [[0, C.accent2], [.6, '#3a1266'], [1, night]], C.dark, 3.2, 2.5, { wave: 4 * m, ph: 2 + ph }, p => [cur(p, C.accent, .9)]); if (pw > .2) for (const q of [a, b]) if (q) ember(q, -37, 2, 9 + 15 * pw); break; }
     case 'SARISSAE': cloth(0, -16, [[0, C.accent], [.5, mx(C.accent, '#ff3f7f', .5)], [1, '#7a1a5e']], C.accent2, 3.8, 3.4, { wave: 2 * m }, p => [cur(p.line(.15), C.accent2, 1.1), cur(p.line(-.5), '#ffb38a', .8)]); break;
@@ -5481,8 +5556,8 @@ function paintFighter(g, f, J, o) {
   if (K1) {                 // wings: long knife feathers, folded into a cloak of blades at rest, lifting as the combo climbs
     const full = o.wing ? 1 : 0, open = Math.max(full, pw * .55), flap = o.wing === 2 ? 0.35 : o.wing === 3 ? -0.35 : pw * .05 * Math.sin(ph), an = P([lerp(J.chest[0], J.hip[0], 0.2) - 4 * s, lerp(J.chest[1], J.hip[1], 0.2)]);
     for (const lay of [1, 0]) for (let i = 5; i >= 0; i--) { const a = (lerp(200 + i * 9, 150 + i * 21, open) + flap * 42 * (1 - i / 8) + lay * 7) * D2R, Lf = lerp(25 + i * 4.2, 90 - i * 8, open) * m * (lay ? .72 : 1), w = lerp(3, 6 - i * .4, open) * m, q = [Math.sin(a), Math.cos(a)], k = [-q[1], q[0]], at = (t, e) => [an[0] + q[0] * t * Lf + k[0] * e * w, an[1] + q[1] * t * Lf + k[1] * e * w];
-      add(-70 - i - lay * 10, [{ p: pg([at(0, .3), at(.3, 1), at(.78, 1.05), at(1.08, .2), at(.86, -.55), at(.3, -.7), at(0, -.3)]), c: lay ? '#c98a17' : i % 2 ? C.accent : C.glow, s: '#8a5a10', h: lay ? null : '#fffbe8', clip: lay ? null : [{ p: linePath([at(.1, 0), at(.95, .15)]), c: '#a8690f', w: .8 * m }, D([at(.8, 2), at(1.2, 2), at(1.2, -2), at(.88, -2)], pw > .3 ? '#ffffff' : '#fff1c4')] }]); }
-    const q = (a, b) => pt(a, b); add(-6, [{ p: pg([q(.06, -8), q(.86, -15), q(.94, -10.4), q(.14, -3.6)]), c: '#5a2f22', s: '#2a1420', h: '#9a5d3f', clip: [ln([q(.3, -20), q(.3, 0)], C.accent, 1.4), ln([q(.72, -20), q(.72, 0)], C.accent, 1.4)] }]); for (const [a, b] of [[-15.5, 1.24], [-13, 1.32], [-10.6, 1.22]]) add(-6.5, [{ p: pg([q(.86, a + 2.8), q(b - .02, a - .6), q(b + .08, a - 2.4), q(b - .06, a - 3), q(.82, a + 1.6)]), c: C.scarf || C.accent, s: C.scarf2 || C.accent2 }]);
+      add((away ? .34 : -70) - (away ? .001 : 1) * (i + lay * 10), [{ p: pg([at(0, .3), at(.3, 1), at(.78, 1.05), at(1.08, .2), at(.86, -.55), at(.3, -.7), at(0, -.3)]), c: lay ? '#c98a17' : i % 2 ? C.accent : C.glow, s: '#8a5a10', h: lay ? null : '#fffbe8', clip: lay ? null : [{ p: linePath([at(.1, 0), at(.95, .15)]), c: '#a8690f', w: .8 * m }, D([at(.8, 2), at(1.2, 2), at(1.2, -2), at(.88, -2)], pw > .3 ? '#ffffff' : '#fff1c4')] }]); }
+    const q = (a, b) => pt(a, b); add(away ? .31 : -6, [{ p: pg([q(.06, -8), q(.86, -15), q(.94, -10.4), q(.14, -3.6)]), c: '#5a2f22', s: '#2a1420', h: '#9a5d3f', clip: [ln([q(.3, -20), q(.3, 0)], C.accent, 1.4), ln([q(.72, -20), q(.72, 0)], C.accent, 1.4)] }]); for (const [a, b] of [[-15.5, 1.24], [-13, 1.32], [-10.6, 1.22]]) add(away ? .305 : -6.5, [{ p: pg([q(.86, a + 2.8), q(b - .02, a - .6), q(b + .08, a - 2.4), q(b - .06, a - 3), q(.82, a + 1.6)]), c: C.scarf || C.accent, s: C.scarf2 || C.accent2 }]);
   }
   if (E1) {                 // the split tail of the star-coat
     for (const [sd, k] of [['b', -1], ['f', 1]]) { const h0 = P(J[sd + 'Hip']), k0 = P(J[sd + 'Knee']), sw = Math.sin(ph * .8 + k) * 2, a = mix2(h0, k0, .9), e = [a[0] - (11 + sw) * m, a[1] + (6 + k * 2) * m], p = pg([pt(.3, -4), pt(.1, -6.4), [lerp(h0[0], e[0], .55) - 4 * m, lerp(h0[1], e[1], .5)], [e[0] - 3 * m, e[1] - 2 * m], [e[0] + 1 * m, e[1] + 6 * m], [e[0] + 5.5 * m, e[1] - 1.5 * m], pt(.0, 1.5)]); add(k > 0 ? -5 : -28, [{ p, c: k > 0 ? C.top : far(C.top), s: C.top2, r: C.rim, h: k > 0 ? '#ffffff' : null, clip: [{ p, c: C.accent, w: 1.8 * m }] }]); }
@@ -5491,7 +5566,7 @@ function paintFighter(g, f, J, o) {
   // ---- legs
   for (const sd of ['b', 'f']) {
     const back = sd === 'b', t = c => back ? far(c) : c, H = P(J[sd + 'Hip']), Kn = P(J[sd + 'Knee']); let Ft = P(J[sd + 'Foot']); const k = lim(sd, 'f'); if (k) Ft = [Kn[0] + (Ft[0] - Kn[0]) * (1 + .3 * k), Kn[1] + (Ft[1] - Kn[1]) * (1 + .3 * k)];
-    const fd = [L[sd + 'FootD'][0], L[sd + 'FootD'][1]], up = nrm(Kn[0] - Ft[0], Kn[1] - Ft[1]), fs = (1 + .3 * k) * m * (R1 ? 1.2 : 1), ft = (x, y) => [Ft[0] + (fd[0] * x - up[0] * y) * fs, Ft[1] + (fd[1] * x - up[1] * y) * fs], z = zf(sd + 'Hip', sd + 'Knee', sd + 'Foot');
+    const fd = [Math.abs(L[sd + 'FootD'][0]) < .42 ? (L[sd + 'FootD'][0] < 0 ? -.42 : .42) : L[sd + 'FootD'][0], L[sd + 'FootD'][1]], up = nrm(Kn[0] - Ft[0], Kn[1] - Ft[1]), fs = (1 + .3 * k) * m * (R1 ? 1.2 : 1), ft = (x, y) => [Ft[0] + (fd[0] * x - up[0] * y) * fs, Ft[1] + (fd[1] * x - up[1] * y) * fs], z = zf(sd + 'Hip', sd + 'Knee', sd + 'Foot');
     const armor = t(C.trim), arS = t(C.steel2), hi = back ? null : (C.hi || '#ffffff'), rim = back ? null : C.rim, out = [], th = boneAt(H, Kn, m), sh = boneAt(Kn, Ft, m), kn = boneFa(Kn, Ft, m), w = W.leg.map(q => q * m);
     const boot = R1 ? { p: pg([ft(-3, -4), ft(-4, 2.4), ft(10.8, 2.4), ft(9, -.2), ft(4.4, -2.4), ft(3, -4.4)]), c: armor, s: arS, h: hi, clip: [ln([ft(2.2, -4), ft(3.4, 3)], t('#12101a'), .7), ln([ft(5.8, -3), ft(6.6, 3)], t('#12101a'), .7)] } : { p: pg([ft(-2.6, -3.4), ft(-3.4, 2.4), ft(9.6, 2.4), ft(8.4, .5), ft(3.4, -1.7), ft(2.6, -3.6)]), c: t(M1 ? gold : C.boot), s: t(M1 ? goldS : C.dark), h: back ? null : mx(C.boot, '#ffffff', .3) };
     if (E1) {               // split war-hakama cut from the night sky: teal at the hip, stars at the hem
@@ -5518,15 +5593,19 @@ function paintFighter(g, f, J, o) {
   }
   // ---- torso
   const [hw, ww, cw, sw] = W.tor;
-  const tor = pg([pt(-.22, hw * .55), pt(.02, hw), pt(.36, ww), pt(.62, cw * .95 * wide), pt(.86, cw * wide), pt(1.04, sw * .72), pt(1.12, 2.4), pt(1.12, -2.4), pt(1.04, -sw * .8), pt(.84, -cw * 1.02 * wide), pt(.6, -cw * .86 * wide), pt(.36, -ww * 1.02), pt(.02, -hw * 1.02), pt(-.22, -hw * .6)]);
+  const tor = pg([[-.22, hw * .55], [.02, hw], [.36, ww], [.62, cw * .95], [.86, cw], [1.04, sw * .72], [1.12, 2.4], [1.12, -2.4], [1.04, -sw * .8], [.84, -cw * 1.02], [.6, -cw * .86], [.36, -ww * 1.02], [.02, -hw * 1.02], [-.22, -hw * .6]].map(([t, w]) => pt(t, w * rnd(t))));
+  // [t, azimuth] on the body → the screen. Azimuth 0 is the breastbone, 90° the near side, 180° the spine; each mark is drawn on both flanks unless it sits on the centre line
+  const HP = Math.PI / 2, hwA = t => t < .02 ? hw : t < .36 ? lerp(hw, ww, (t - .02) / .34) : t < .62 ? lerp(ww, cw * .95, (t - .36) / .26) : t < .86 ? lerp(cw * .95, cw, (t - .62) / .24) : lerp(cw, sw * .72, clamp((t - .86) / .18, 0, 1));
+  const R_ = (t, w) => [t, Math.acos(clamp(w / hwA(t), -1, 1))], az = (t, d) => [t, d * D2R], onBody = (P, flip) => { let q = P.map(([t, a]) => (flip ? -a : a) + thA(t) - HP), c = Math.round(q.reduce((x, y) => x + y, 0) / q.length / TAU) * TAU; q = q.map(v => v - c); return q.every(v => Math.abs(v) >= HP - .02) ? null : P.map(([t], i) => pt(t, -hwA(t) * rnd(t) * Math.sin(clamp(q[i], -HP, HP)))); };
+  const two = (P, mk) => [onBody(P, 0), onBody(P, 1)].map(q => q && mk(q)), one = (P, mk) => { const q = onBody(P, 0); return q && mk(q); }, Dc = (P, c) => two(P, q => D(q, c)), lc = (P, c, w) => two(P, q => ln(q, c, w)), D1 = (P, c) => one(P, q => D(q, c)), l1 = (P, c, w) => one(P, q => ln(q, c, w));
   add(-.2, [{ p: segPoly(P(J.chest), P(J.head), 2.7 * m, 2.3 * m, 2.9 * m, 2.5 * m), c: E1 || M1 ? C.skin2 : C.dark, flat: true }]);
-  const deco = { REND: () => [D([pt(.46, 20), pt(1.2, 20), pt(1.2, -20), pt(.54, -20), pt(.6, 0)], C.trim), D([pt(.6, -1), pt(1.2, -2), pt(1.2, -20), pt(.44, -20)], C.steel2), D([pt(.98, 12), pt(1.12, 4), pt(1.02, 2.6), pt(.8, 9)], C.hi), ln([pt(.6, 0), pt(1.12, 1)], '#12101a', .9), ln([pt(.42, 20), pt(.36, 0), pt(.42, -20)], C.steel2, 2.6), ln([pt(.26, 20), pt(.2, 0), pt(.26, -20)], C.steel2, 2.6),
-      D([pt(.98, 4.6), pt(.8, 8.4), pt(.62, 4.6), pt(.8, 1.6)], '#12060a'), D([pt(.93, 4.7), pt(.8, 7.4), pt(.67, 4.7), pt(.8, 2.6)], C.accent), D([pt(.88, 4.8), pt(.8, 6.2), pt(.72, 4.8), pt(.8, 3.6)], hot), pw > .3 ? ln([pt(.62, 4.6), pt(.48, 2), pt(.4, 4.4), pt(.26, 1)], hot, .8 + pw) : null, pw > .5 ? ln([pt(.8, 1.6), pt(.9, -3), pt(.78, -6), pt(.88, -11)], C.accent, 1.3) : null, D([pt(-.04, 20), pt(.14, 20), pt(.14, -20), pt(-.04, -20)], '#12101a'), D([pt(-.05, 1.2), pt(.18, 1.2), pt(.18, 5.8), pt(-.05, 5.8)], C.accent), D([pt(.0, 2.4), pt(.13, 2.4), pt(.13, 4.6), pt(.0, 4.6)], '#12101a')],
-    KNOCKT: () => [D([pt(.6, 20), pt(1.0, 20), pt(.78, 0), pt(1.0, -20), pt(.6, -20), pt(.48, 0)], C.accent), D([pt(.6, -.5), pt(1.0, -20), pt(.6, -20), pt(.48, -.5)], '#a8690f'), ln([pt(.6, 20), pt(.48, 0), pt(.6, -20)], '#fffbe8', .9), D([pt(.46, 3), pt(.46, -1.6), pt(.14, -1), pt(.14, 3)], '#5a2f22'), ...[.2, .29, .38].map(a => ln([pt(a, 3), pt(a + .04, -1.4)], C.accent, .7)), D([pt(.0, 20), pt(.13, 20), pt(.1, -20), pt(-.03, -20)], C.accent), D([pt(-.03, .8), pt(.15, .8), pt(.15, 4.4), pt(-.03, 4.4)], '#fffbe8'), ln([pt(1.1, 5), pt(.62, -2), pt(.1, -7)], '#5a2f22', 1.7)],
-    EUREKA: () => [D([pt(1.2, 20), pt(1.0, 4.4), pt(.18, 1), pt(.18, 20)], C.skin), D([pt(1.0, 5), pt(.62, 6.4), pt(.6, 2.4), pt(.9, 3.6)], mx(C.skin, '#ffe9c8', .35)), ln([pt(.6, 1.8), pt(.56, 7)], C.skin2, .8), ln([pt(.44, 1.4), pt(.4, 6)], C.skin2, .7), D([pt(1.2, 1), pt(.94, -2), pt(.34, -20), pt(1.2, -20)], C.top2), ln([pt(1.1, 4.8), pt(.9, 4), pt(.16, .8)], C.accent, 1.7), ln([pt(1.02, 4.3), pt(.2, 1)], hot, .6), D([pt(-.02, 20), pt(.2, 20), pt(.2, -20), pt(-.02, -20)], C.accent), ln([pt(.09, 20), pt(.09, -20)], C.accent2, .9), D([pt(-.05, 1.4), pt(.09, -.4), pt(.23, 1.4), pt(.09, 4)], '#ffffff')],
-    NINJA: () => [D([pt(1.2, 20), pt(1.0, 5), pt(.5, 1), pt(.3, 20)], '#1c1530'), ...[.92, .78, .64, .5].map(a => ln([pt(a, 4.6), pt(a - .1, -20)], '#241a40', .8)), ln([pt(1.1, 5), pt(.5, .4), pt(.12, -5)], C.accent, 1.5), ln([pt(1.02, 5.2), pt(.5, 1.2)], hot, .6), D([pt(.0, 20), pt(.24, 20), pt(.24, -20), pt(.0, -20)], C.accent2), ln([pt(.17, 20), pt(.17, -20)], C.accent, .9), D([pt(-.02, 1), pt(.26, 1), pt(.26, 4.4), pt(-.02, 4.4)], gold)],
-    SARISSAE: () => [D([pt(.42, 20), pt(1.2, 20), pt(1.2, -20), pt(.48, -20), pt(.36, 0)], C.trim), D([pt(.36, -.5), pt(1.2, -1.5), pt(1.2, -20), pt(.34, -20)], C.steel2), D([pt(.9, 7.6), pt(.68, 7.4), pt(.64, 2), pt(.84, 1.4)], '#ffffff'), ln([pt(.64, 8), pt(.58, .8), pt(.66, -8)], C.steel2, .9), ln([pt(.5, 6), pt(.44, .8)], C.steel2, .7), ln([pt(1.06, 7), pt(.92, .5), pt(1.04, -8)], gold, 1.8), D([pt(.98, .6), pt(.86, 2.4), pt(.76, .6), pt(.86, -1.2)], C.glow), D([pt(-.02, 20), pt(.16, 20), pt(.16, -20), pt(-.02, -20)], gold), ln([pt(.07, 20), pt(.07, -20)], goldS, .8)] }[key]();
-  add(0, [{ p: tor, c: E1 ? C.top : C.main, s: E1 ? C.top2 : C.dark, r: C.rim, d: 1.5, h: E1 ? '#ffffff' : null, clip: deco }]);
+  const deco = { REND: () => [Dc([R_(.46, 20), R_(1.2, 20), R_(1.2, -20), R_(.54, -20), R_(.6, 0)], C.trim), Dc([R_(.6, -1), R_(1.2, -2), R_(1.2, -20), R_(.44, -20)], C.steel2), Dc([R_(.98, 12), R_(1.12, 4), R_(1.02, 2.6), R_(.8, 9)], C.hi), lc([R_(.6, 0), R_(1.12, 1)], '#12101a', .9), lc([R_(.42, 20), R_(.36, 0), R_(.42, -20)], C.steel2, 2.6), lc([R_(.26, 20), R_(.2, 0), R_(.26, -20)], C.steel2, 2.6),
+      D1([az(1, 4), az(.8, -36), az(.6, 4), az(.8, 44)], '#12060a'), D1([az(.95, 4), az(.8, -26), az(.65, 4), az(.8, 34)], C.accent), D1([az(.89, 4), az(.8, -13), az(.71, 4), az(.8, 21)], hot), l1([az(1.1, 180), az(.1, 180)], '#12101a', 1.2), ...[.95, .74, .53].map(t => D1([az(t, 168), az(t - .07, 180), az(t, 192), az(t + .05, 180)], pw > .2 ? C.accent : C.steel2)), pw > .3 ? lc([R_(.62, 4.6), R_(.48, 2), R_(.4, 4.4), R_(.26, 1)], hot, .8 + pw) : null, pw > .5 ? lc([R_(.8, 1.6), R_(.9, -3), R_(.78, -6), R_(.88, -11)], C.accent, 1.3) : null, Dc([R_(-.04, 20), R_(.14, 20), R_(.14, -20), R_(-.04, -20)], '#12101a'), Dc([R_(-.05, 1.2), R_(.18, 1.2), R_(.18, 5.8), R_(-.05, 5.8)], C.accent), Dc([R_(.0, 2.4), R_(.13, 2.4), R_(.13, 4.6), R_(.0, 4.6)], '#12101a')],
+    KNOCKT: () => [Dc([R_(.6, 20), R_(1.0, 20), R_(.78, 0), R_(1.0, -20), R_(.6, -20), R_(.48, 0)], C.accent), Dc([R_(.6, -.5), R_(1.0, -20), R_(.6, -20), R_(.48, -.5)], '#a8690f'), lc([R_(.6, 20), R_(.48, 0), R_(.6, -20)], '#fffbe8', .9), Dc([R_(.46, 3), R_(.46, -1.6), R_(.14, -1), R_(.14, 3)], '#5a2f22'), ...[.2, .29, .38].map(a => lc([R_(a, 3), R_(a + .04, -1.4)], C.accent, .7)), Dc([R_(.0, 20), R_(.13, 20), R_(.1, -20), R_(-.03, -20)], C.accent), Dc([R_(-.03, .8), R_(.15, .8), R_(.15, 4.4), R_(-.03, 4.4)], '#fffbe8'), l1([az(1.1, 60), az(.62, 100), az(.1, 150)], '#5a2f22', 1.7), l1([az(1.1, 180), az(.1, 180)], C.dark, 1)],
+    EUREKA: () => [Dc([R_(1.2, 20), R_(1.0, 4.4), R_(.18, 1), R_(.18, 20)], C.skin), Dc([R_(1.0, 5), R_(.62, 6.4), R_(.6, 2.4), R_(.9, 3.6)], mx(C.skin, '#ffe9c8', .35)), lc([R_(.6, 1.8), R_(.56, 7)], C.skin2, .8), lc([R_(.44, 1.4), R_(.4, 6)], C.skin2, .7), Dc([R_(1.2, 1), R_(.94, -2), R_(.34, -20), R_(1.2, -20)], C.top2), lc([R_(1.1, 4.8), R_(.9, 4), R_(.16, .8)], C.accent, 1.7), lc([R_(1.02, 4.3), R_(.2, 1)], hot, .6), Dc([R_(-.02, 20), R_(.2, 20), R_(.2, -20), R_(-.02, -20)], C.accent), lc([R_(.09, 20), R_(.09, -20)], C.accent2, .9), D1([az(-.05, 30), az(.09, 6), az(.23, 30), az(.09, 54)], '#ffffff'), D1([az(.9, 180), az(.74, 160), az(.5, 180), az(.74, 200)], C.accent), D1([az(.84, 180), az(.74, 168), az(.6, 180), az(.74, 192)], '#ffffff')],
+    NINJA: () => [Dc([R_(1.2, 20), R_(1.0, 5), R_(.5, 1), R_(.3, 20)], '#1c1530'), ...[.92, .78, .64, .5].map(a => lc([R_(a, 4.6), R_(a - .1, -20)], '#241a40', .8)), lc([R_(1.1, 5), R_(.5, .4), R_(.12, -5)], C.accent, 1.5), l1([az(1.1, 180), az(.2, 180)], C.accent2, 1.6), lc([R_(1.02, 5.2), R_(.5, 1.2)], hot, .6), Dc([R_(.0, 20), R_(.24, 20), R_(.24, -20), R_(.0, -20)], C.accent2), lc([R_(.17, 20), R_(.17, -20)], C.accent, .9), Dc([R_(-.02, 1), R_(.26, 1), R_(.26, 4.4), R_(-.02, 4.4)], gold)],
+    SARISSAE: () => [Dc([R_(.42, 20), R_(1.2, 20), R_(1.2, -20), R_(.48, -20), R_(.36, 0)], C.trim), Dc([R_(.36, -.5), R_(1.2, -1.5), R_(1.2, -20), R_(.34, -20)], C.steel2), Dc([R_(.9, 7.6), R_(.68, 7.4), R_(.64, 2), R_(.84, 1.4)], '#ffffff'), lc([R_(.64, 8), R_(.58, .8), R_(.66, -8)], C.steel2, .9), lc([R_(.5, 6), R_(.44, .8)], C.steel2, .7), lc([R_(1.06, 7), R_(.92, .5), R_(1.04, -8)], gold, 1.8), D1([az(1, 2), az(.87, -16), az(.74, 2), az(.87, 20)], gold), D1([az(.96, 2), az(.87, -10), az(.78, 2), az(.87, 14)], C.glow), l1([az(1.1, 180), az(.1, 180)], C.steel2, 1.2), Dc([R_(-.02, 20), R_(.16, 20), R_(.16, -20), R_(-.02, -20)], gold), lc([R_(.07, 20), R_(.07, -20)], goldS, .8)] }[key]();
+  add(0, [{ p: tor, c: E1 ? C.top : C.main, s: E1 ? C.top2 : C.dark, r: C.rim, d: 1.5, h: E1 ? '#ffffff' : null, clip: deco.flat(3).filter(Boolean) }]);
   if (!E1) {   // tassets / coat tails: hard panels that swing with the thighs
     const a = mix2(P(J.fHip), P(J.fKnee), .62), b = mix2(P(J.bHip), P(J.bKnee), .6), md = mix2(a, b, .5), c = N1 ? '#2b2342' : R1 ? C.trim : K1 ? '#6b2130' : C.main, s2 = R1 ? C.steel2 : K1 ? '#35101c' : C.dark, x = (q, dx, dy) => [q[0] + dx * m, q[1] + dy * m], cE = K1 && C.scarf ? mx(C.scarf, C.scarf2, .4) : c;
     const F = pg([pt(.12, hw * 1.12), pt(.14, -1.5), x(a, -6, -1), x(a, -.5, 6.5), x(a, 5.2, -.5)]), Bk = pg([pt(.12, 1), pt(.08, -hw * 1.15), x(b, -6, -1), x(b, -1, 6), x(md, 0, -3)]), tr = N1 ? C.accent : R1 ? (pw > .2 ? hot : C.accent) : K1 ? C.accent : gold;
@@ -5535,8 +5614,8 @@ function paintFighter(g, f, J, o) {
     add(zf('fHip') + 1, [{ p: F, c: cE, s: s2, h: R1 ? C.hi : mx(cE, '#ffffff', .35), clip: [...lam, { p: F, c: tr, w: 1.7 * m }] }]);
   }
   // ---- head
-  const hr = W.head * m, nk = P(J.neck), h0 = P(J.head), upv = nrm(h0[0] - nk[0], h0[1] - nk[1]), hd = R1 ? -1.6 : 1.8, hc = [h0[0] - upv[0] * hd * m + (R1 ? 1.5 * m : 0), h0[1] - upv[1] * hd * m], ct = Math.cos(J.tilt), st = Math.sin(J.tilt), hT = p => [hc[0] + (p[0] * ct - p[1] * st) * hr, hc[1] + (p[0] * st + p[1] * ct) * hr];
-  add(.5, headShapes(f, C, hT, hr, pw));
+  const hr = W.head * m, nk = P(J.neck), h0 = P(J.head), upv = nrm(h0[0] - nk[0], h0[1] - nk[1]), hd = R1 ? -1.6 : 1.8, hc = [h0[0] - upv[0] * hd * m + (R1 ? 1.5 * m : 0), h0[1] - upv[1] * hd * m], ct = Math.cos(J.tilt), st = Math.sin(J.tilt), hd1 = (J.hd || 0) - Math.round((J.hd || 0) / TAU) * TAU, hC = Math.cos(hd1), hS = Math.sin(hd1), hX = Math.abs(hC) < .5 ? (hC < 0 ? -.5 : .5) : hC, hT = p => { const x = p[0] * hX - Math.sqrt(Math.max(0, 1.2 - p[0] * p[0] - p[1] * p[1])) * hS * .72; return [hc[0] + (x * ct - p[1] * st) * hr, hc[1] + (x * st + p[1] * ct) * hr]; };
+  { const hs = headShapes(f, C, hT, hr, pw); add(.5, hS < -.72 ? hs.filter(q => !q.det) : hs); }      // from behind there is no face
   { const sh = P(mix2(J.bShoulder, J.fShoulder, .5)), q = [-upv[1], upv[0]], at = (a, c) => [sh[0] + (upv[0] * a + q[0] * c) * m, sh[1] + (upv[1] * a + q[1] * c) * m];      // mantle
     if (R1) add(.4, [{ p: pg([at(-2, 10), at(2.4, 10.4), at(2.6, 7.6), at(7, 7), at(5.4, 3.6), at(8.4, 1), at(6, -1.6), at(10, -5), at(6.4, -6), at(9, -10.4), at(3.6, -9.4), at(4, -14), at(-.6, -11), at(-3.4, -14), at(-5.6, -9), at(-9, -9.6), at(-7, -4), at(-4, 3)]), c: '#2a2130', s: '#0f0b14', r: C.accent, h: '#7a6a86', clip: [ln([at(4, 6), at(1, 7)], '#0f0b14', .9), ln([at(5, -1), at(1, 0)], '#0f0b14', .9), ln([at(5, -7), at(0, -5)], '#0f0b14', .9), ln([at(0, -11), at(-3, -6)], '#0f0b14', .9)] }]);      // black pelt
     if (N1) add(.4, [{ p: pg([at(-2, 7), at(6, 7.2), at(4.4, 1.4), at(7.4, -5.4), at(1, -8), at(-5, -3)]), c: C.accent, s: C.accent2, h: hot, clip: [ln([at(4, 7), at(0, 0), at(3, -7)], C.accent2, 1), ln([at(1, 7), at(-3, 0)], C.accent2, .8)] }]);
@@ -5572,7 +5651,7 @@ function paintFighter(g, f, J, o) {
     roots.forEach(([r, q], i) => { const l = (20 + 26 * pw) * q * (.75 + .35 * Math.sin(ph * 2.7 + i * 2.4)) * m, a = nrm(dr[0] + Math.sin(ph * .8 + i * 1.9) * .16, dr[1]), b = [r[0] - a[0] * 5 * m, r[1] - a[1] * 5 * m]; back.push([lickPath(b, a, l * 1.3, 11 * q * m, ph * 1.7 + i), ac, 0], [lickPath(b, a, l * .86, 5.6 * q * m, ph * 1.7 + i), ah, 1]); });
     back.sort((a, b) => a[2] - b[2]);
   }
-  if (pw > .1) { const e = hT(N1 ? [.66, .1] : R1 ? [.7, -.12] : [.76, -.02]), l = (9 + 13 * pw) * (1 + .18 * Math.sin(ph * 3)) * m, t = 1.5 * m, k = (a, b) => [e[0] + a, e[1] + b], X = (l, t, y) => polyPath([k(-l * 1.5, l * .1), k(-t, -t), k(0, -y), k(t, -t), k(l, -l * .16), k(t, t), k(0, y), k(-t, t)]); front.push([X(l, t, l * .3), E1 || M1 ? C.glow : C.accent], [X(l * .7, t * .6, l * .2), '#ffffff']); }
+  if (pw > .1 && hS > -.72) { const e = hT(N1 ? [.66, .1] : R1 ? [.7, -.12] : [.76, -.02]), l = (9 + 13 * pw) * (1 + .18 * Math.sin(ph * 3)) * m, t = 1.5 * m, k = (a, b) => [e[0] + a, e[1] + b], X = (l, t, y) => polyPath([k(-l * 1.5, l * .1), k(-t, -t), k(0, -y), k(t, -t), k(l, -l * .16), k(t, t), k(0, y), k(-t, t)]); front.push([X(l, t, l * .3), E1 || M1 ? C.glow : C.accent], [X(l * .7, t * .6, l * .2), '#ffffff']); }
   for (const [p, c] of back) { g.fillStyle = c; g.fill(p); }
   S.forEach((q, i) => { q.i = i; }); S.sort((a, c) => a.z - c.z || a.i - c.i); paintShapes(g, S, o.ink, ow, m);
   for (const [p, c] of front) { g.fillStyle = c; g.fill(p); }
@@ -5988,7 +6067,7 @@ class SpriteRig {
     const ck = (f.tipFX ? f.tipFX.clock : game.frame) + ':' + f.state; if (this.le && (key === this.lk || (f.frozen && this.fz === ck))) return this.le; if (f.frozen) this.fz = ck;
     // nothing visibly changed since the last painting (sub-pixel breathing / cloth drift)? reuse it — keeps idle cheap
     const wing = sprWing(f), lp = this.lp;
-    if (this.le && lp && lp.st === f.state && lp.g === f.grounded && lp.w === wing && lp.so === f.swordOut && lp.sh === f.spearHeld && !(this.pw > 0.1) && (((f.tipFX ? f.tipFX.clock : game.frame) + f.slot * 47) % 190) > 18 && lp.mv === (m && f.moveF)) {
+    if (this.le && lp && lp.st === f.state && lp.g === f.grounded && lp.w === wing && lp.so === f.swordOut && lp.sh === f.spearHeld && !(this.pw > 0.1) && (((f.tipFX ? f.tipFX.clock : game.frame) + f.slot * 47) % 190) > 18 && lp.mv === (m && f.moveF) && !(f.turnT > 0)) {
       let same = true;
       for (const k of PK) if (Math.abs(pv(f.pose, k) - lp.p[k]) > (k === 'crouch' || k === 'twist' || k === 'hip' || k === 'wsc' ? 0.006 : 0.35)) { same = false; break; }
       if (same) for (let i = 0; i < f.chains.length; i++) { const c = f.chains[i], t = c.p[c.n - 1]; if (Math.hypot(t.x - f.x - lp.c[i][0], t.y - f.y - lp.c[i][1]) > 0.8) { same = false; break; } }
