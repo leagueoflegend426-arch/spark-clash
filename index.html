@@ -36,7 +36,7 @@ canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 <div id="labels"></div>
 <div id="hype" aria-hidden="true"><div class="hn"><b></b><div><span class="hh"></span><span class="hd"></span></div></div><div class="hr"></div><div class="hb"><i></i></div></div>
 <div id="count"></div>
-<div id="hint">WASD move · Space jump · Z / Shift dash &amp; dodge · I / Ctrl guard &amp; parry · J strike (+ direction) · K special · L heavy · Guard + J grab · Guard + L Spark Drive · Guard + K ultimate · Esc pause</div>
+<div id="hint">WASD move · Space jump · Z / Shift dash &amp; dodge · I / Ctrl guard &amp; parry · J strike (+ direction), tap as each hit lands for PERFECT · K special · L heavy · Guard + J grab · Guard + L Spark Drive · Guard + K ultimate · Esc pause</div>
 <div id="toast" role="status"></div>
 <div id="topbar">
   <button id="pauseBtn" aria-label="Pause"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg></button>
@@ -618,7 +618,7 @@ function makeInput() {
 function readKeys(inp, map) {
   const any = a => a.some(c => keyDown.has(c)), pr = a => a.some(c => keyPressed.has(c));
   for (const k of ACTIONS) inp[k] = any(map[k]);
-  for (const k of ACTIONS) if (pr(map[k])) inp.p[k] = BUF;
+  for (const k of ACTIONS) if (pr(map[k])) { inp.p[k] = BUF; if (k === 'atk') inp.aP = 1; }
 }
 // sandboxed previews (iframes without the gamepad permission) throw a SecurityError from getGamepads(): treat that as "no pads"
 function safeGamepads() { try { return (navigator.getGamepads && navigator.getGamepads()) || []; } catch (e) { return []; } }
@@ -633,10 +633,18 @@ function padState(i) {
 function readPad(inp, i) {
   const st = padState(i); if (!st) { for (const k of ACTIONS) inp[k] = false; return; }
   const prev = padPrev[i];
-  for (const k of ACTIONS) { inp[k] = !!st[k]; if (st[k] && !prev[k]) inp.p[k] = BUF; }
+  for (const k of ACTIONS) { inp[k] = !!st[k]; if (st[k] && !prev[k]) { inp.p[k] = BUF; if (k === 'atk') inp.aP = 1; } }
   padPrev[i] = st;
 }
 function padPressed(i, k) { const st = padState(i); return st && st[k] && !padPrev[i]['_' + k] ? (padPrev[i]['_' + k] = true) : (st && !st[k] && (padPrev[i]['_' + k] = false), false); }
+const LIGHT_DMG = { REND: 0.78, KNOCKT: 1.06, EUREKA: 1.04, NINJA: 1, SARISSAE: 0.96 };      // light strings carry their own numbers (CHARS.dmg never reaches them), so they are levelled here
+const BEAT_GAP = 10, BEAT_WIN = 6, BEAT_MUL = 1.12;      // frames since the last J press · how long after the blow still counts · damage
+function beatTick(f) {
+  const inp = f.inp, m = f.move; f.aGap = Math.min(99, f.aGap + 1); if (!f.cHits) f.beatP = 0;
+  if (!inp || !inp.aP) return; inp.aP = 0; const gap = f.aGap; f.aGap = 0;
+  const land = m ? Math.max(f.hitF, m.jEnd || 0) : 0;
+  f.beatP = f.state === 'ATTACK' && m && m.jStrike && f.hasHit && gap >= BEAT_GAP && f.moveF >= land && f.moveF <= land + BEAT_WIN ? 1 : 0;
+}
 function clearInput(inp) { for (const k in inp.p) inp.p[k] = 0; for (const k of ACTIONS) inp[k] = false; }
 function tickInput(inp, hold, froze) {   // hold: keep buffered presses alive (hitstop / J startup)
   const ag = inp.age || (inp.age = {});
@@ -660,9 +668,9 @@ const dirY = inp => (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
 //  FIGHTERS — roster data
 // =====================================================================
 const CHARS = {
-  REND: { name: 'BRAMM', title: 'Cinder Vanguard', scale: 1.1, weight: 118, grav: 2750, fall: 780, airAccel: 1900, airMax: 320, airJump: -720,
-    col: { main: '#343b52', dark: '#141722', trim: '#b9c2d6', steel2: '#5a6480', skin: '#b9c2d6', skin2: '#5a6480', accent: '#ff6a13', accent2: '#8f2f08', glow: '#ff8a2b', rim: '#7886ad', boot: '#2a3046', hand: '#2a3046', hair: '#ff6a13', eye: '#ff8a2b' },
-    alt: { main: '#3b3a2e', dark: '#17160f', trim: '#d8c690', steel2: '#806b36', skin: '#d8c690', skin2: '#806b36', accent: '#3fd08a', accent2: '#12633f', glow: '#7dffbb', rim: '#8d8a66', boot: '#2c2b21', hand: '#2c2b21', hair: '#3fd08a', eye: '#7dffbb' },
+  REND: { name: 'BRAMM', title: 'Cinder Vanguard', scale: 1.1, weight: 108, grav: 2750, fall: 780, airAccel: 1900, airMax: 320, airJump: -720,
+    col: { main: '#343b52', dark: '#141722', trim: '#8f9ab6', steel2: '#434b66', hi: '#eef2ff', skin: '#8f9ab6', skin2: '#434b66', accent: '#ff6a13', accent2: '#8f2f08', glow: '#ff8a2b', rim: '#7886ad', boot: '#2a3046', hand: '#2a3046', hair: '#ff6a13', eye: '#ff8a2b' },
+    alt: { main: '#3b3a2e', dark: '#17160f', trim: '#bfae7c', steel2: '#6b5a30', hi: '#fff6d8', skin: '#d8c690', skin2: '#806b36', accent: '#3fd08a', accent2: '#12633f', glow: '#7dffbb', rim: '#8d8a66', boot: '#2c2b21', hand: '#2c2b21', hair: '#3fd08a', eye: '#7dffbb' },
     weapon: 'greatsword', set: 'W', reach: 1.3, dmg: 1.2, spd: 1.12, wlen: 114, torsoW: 1.25,
     stance: { lean: 4, crouch: .2, fa1: 20, fa2: 55, ba1: 30, ba2: 45, fl1: 26, fl2: -26, bl1: -24, bl2: -10, wpn: -15, rot: 0 } },
   KNOCKT: { name: 'SORREL', title: 'Sunwing Archer', scale: 0.98, weight: 86, grav: 2450, fall: 640, airAccel: 2300, airMax: 380, airJump: -760,
@@ -675,13 +683,13 @@ const CHARS = {
     alt: { main: '#4a2f78', dark: '#1a0f30', trim: '#efe6ff', steel2: '#9a86bd', skin: '#b87750', skin2: '#74402a', top: '#2a2338', top2: '#15101f', accent: '#ff5fa0', accent2: '#8f1f50', glow: '#ffa3cb', rim: '#8a62d0', boot: '#22153a', hand: '#b87750', hair: '#1f1830', hair2: '#0e0a18', eye: '#ffa3cb' },
     weapon: null, set: 'M', reach: 1.0, dmg: 1.0, spd: 0.92, wlen: 0, torsoW: 0.9,
     stance: { lean: 6, crouch: .12, fa1: 55, fa2: 100, ba1: 35, ba2: 105, fl1: 20, fl2: -22, bl1: -16, bl2: -12, wpn: 0, rot: 0 } },
-  NINJA: { name: 'VESPER', title: 'Dusk Duelist', scale: 0.97, weight: 90, grav: 2900, fall: 860, airAccel: 2400, airMax: 390, airJump: -780,
-    col: { main: '#3a2f5c', dark: '#130d24', trim: '#8678b8', steel2: '#453a6e', skin: '#3a2f5c', skin2: '#130d24', accent: '#b44dff', accent2: '#5a1c94', glow: '#c67dff', rim: '#7a5fc4', boot: '#1d1535', hand: '#1d1535', hair: '#130d24', eye: '#ffffff', scarf: '#b44dff', hat: '#2b2342', hat2: '#120c20' },
+  NINJA: { name: 'VESPER', title: 'Dusk Duelist', scale: 0.97, weight: 94, grav: 2900, fall: 860, airAccel: 2400, airMax: 390, airJump: -780,
+    col: { main: '#3a2f5c', dark: '#130d24', trim: '#8678b8', steel2: '#453a6e', skin: '#3a2f5c', skin2: '#130d24', accent: '#b44dff', accent2: '#5a1c94', glow: '#c67dff', rim: '#7a5fc4', gold: '#e0b45a', gold2: '#7a5a1c', boot: '#1d1535', hand: '#1d1535', hair: '#130d24', eye: '#ffffff', scarf: '#b44dff', hat: '#2b2342', hat2: '#120c20' },
     alt: { main: '#c4cadb', dark: '#4a5372', trim: '#8f9bbd', steel2: '#5b678c', skin: '#c4cadb', skin2: '#4a5372', accent: '#ff3d57', accent2: '#8f1226', glow: '#ff8090', rim: '#ffffff', boot: '#3a4260', hand: '#3a4260', hair: '#4a5372', eye: '#ffffff', scarf: '#ff3d57', hat: '#e4e8f2', hat2: '#98a2c0' },
     weapon: 'katana', set: 'W', reach: 0.85, dmg: 0.88, spd: 0.8, wlen: 62, torsoW: 0.92,
     stance: { lean: 22, crouch: .38, fa1: 55, fa2: 55, ba1: -40, ba2: 70, fl1: 30, fl2: -30, bl1: -20, bl2: -15, wpn: -25, rot: 0 } },
-  SARISSAE: { name: 'MARISOL', title: 'Tidelance', scale: 1.02, weight: 100, grav: 2650, fall: 740, airAccel: 2050, airMax: 350, airJump: -740,
-    col: { main: '#1f4aa0', dark: '#0a1a42', trim: '#e3eaf8', steel2: '#7d8fb8', skin: '#a5683f', skin2: '#653822', accent: '#ff5a4a', accent2: '#8f1f1a', glow: '#6fb4ff', rim: '#5c93f0', boot: '#dfe7f7', hand: '#a5683f', hair: '#ff5a4a', eye: '#6fb4ff' },
+  SARISSAE: { name: 'MARISOL', title: 'Tidelance', scale: 1.02, weight: 108, grav: 2650, fall: 740, airAccel: 2050, airMax: 350, airJump: -740,
+    col: { main: '#1f4aa0', dark: '#0a1a42', trim: '#e3eaf8', steel2: '#7d8fb8', skin: '#a5683f', skin2: '#653822', accent: '#ff5a4a', accent2: '#8f1f1a', glow: '#6fb4ff', rim: '#5c93f0', gold: '#ffcb5c', gold2: '#a8690f', boot: '#dfe7f7', hand: '#a5683f', hair: '#ff5a4a', eye: '#6fb4ff' },
     alt: { main: '#7a1f33', dark: '#270811', trim: '#f0ddb8', steel2: '#a3854f', skin: '#a5683f', skin2: '#653822', accent: '#1fc4a0', accent2: '#0b5a4a', glow: '#8dffe0', rim: '#d05570', boot: '#f0ddb8', hand: '#a5683f', hair: '#1fc4a0', eye: '#8dffe0' },
     weapon: 'spear', set: 'W', reach: 1.5, dmg: 1.0, spd: 1.04, wlen: 130, torsoW: 1.0,
     stance: { lean: 5, crouch: .14, fa1: 40, fa2: 55, ba1: -15, ba2: 50, fl1: 22, fl2: -22, bl1: -18, bl2: -12, wpn: 25, rot: 0 } },
@@ -1820,6 +1828,7 @@ function startMove(f, keyOrMove) {
   f.poseVel = chained && f.move && f.move.ex ? swingVel(f.move, f.moveF) : null;      // the speed every joint had as the last swing was cut: the next one starts with it
   f.prevEndPose = chained ? Object.assign({}, f.pose) : null;
   if (!m.jStrike) { f.comboType = null; f.comboStep = 0; f.comboWindowTimer = 0; }
+  f.beatOn = m.jStrike && f.beatP ? 1 : 0; f.beatN = f.beatOn ? f.beatN + 1 : 0; f.beatP = 0; if (f.beatOn && f.rig && f.rig.hitLight) f.rig.hitLight(f.facing, -0.6, '#ffe27a', 0.55);
   f.move = m; f.jSlide = 0; f.moveUse = (f.moveUse || 0) + 1; f.staleF = undefined; f.moveF = 0; f.hitList.clear(); f.hasHit = false; f.canCancelAttack = f.canJumpCancel = false; f.hitF = 0; f.charge = 0; f.chargeHeld = !!m.charge; f.tumble = false;
   f.state = m.isUpB ? 'UP_SPECIAL' : 'ATTACK'; f.stateT = 0; f.counter = 0;
   if (chained) { const fin = f.comboStep > 0 && f.comboStep >= f.maxSteps - 1 && f.grounded; f.moveF = m.beats ? 2 : fin ? (FIN_WIND[f.key] || 0) : 2; f.chainF0 = f.moveF; }
@@ -1940,7 +1949,7 @@ const HIT_WEIGHT = { REND: 1.4, SARISSAE: 1.1, KNOCKT: 1.05, EUREKA: 1, NINJA: 0
 //  grip     while the string can still go on the foe is held; when it lapses they keep only the stun the hit itself earned
 //  inputs   any J pressed after the swing starts carries over, and there are STR_WIN frames after each hit to press the next one
 const STR_WIN = 24, FIN_BEAT = 12, FIN_WIND = { REND: -3, SARISSAE: -2, KNOCKT: -2, EUREKA: -2, NINJA: -2 };
-const SWEET = { REND: 82, SARISSAE: 84, KNOCKT: 74, NINJA: 74, EUREKA: 68, SARISSAE_U: 62 };
+const SWEET = { REND: 73, SARISSAE: 91, KNOCKT: 74, NINJA: 74, EUREKA: 68, SARISSAE_U: 62 };
 const sweetSpot = f => (SWEET[moveProfile(f).jid] || 58) * f.ch.scale;
 const isStr = f => f.comboType === 'nlight' || f.comboType === 'slight';
 const stringWin = f => isStr(f) && f.comboStep < f.maxSteps - 1 ? STR_WIN : COMBO_WINDOW;
@@ -2615,7 +2624,7 @@ const SIGS = {
         kf: [K(0, { crouch: .2 }), K(9, G({ h: [-13, 37], f: [14], b: [-26], L: -8, t: 1.1, a: -40, e: 40, w: -104 })), K(12, G({ h: [-15, 34], f: [14], b: [-27], L: -10, t: 1.25, a: -46, e: 38, w: -112 })),
           K(14, G({ h: [8, 32], f: [34], b: [-30], L: 22, t: .2, a: 24, e: 14, w: -4, len: .5 }), 'lin'), K(15, G({ h: [18, 29], f: [40], b: [-36], L: 32, t: -.6, a: 84, e: 2, w: 90 }), 'lin'), K(17, G({ h: [21, 31], f: [40], b: [-36], L: 28, t: -1, a: 132, e: 6, w: 150 }), 'lin'),
           K(21, G({ h: [20, 36], f: [40], b: [-32, 5], L: 10, t: -1.2, a: 170, e: 30, w: 236 })), K(34, G({ h: [18, 36], f: [39], b: [-32, 3], L: 12, t: -1.1, a: 164, e: 30, w: 228 }), 'io'), K(54, {}, 'io')],
-        hb: [HB(f, 15, 19, 64, -38, 38, 17, 26, 440, 9.8, 0, SM)],
+        hb: [HB(f, 15, 19, 64, -38, 38, 17, 26, 430, 8.3, 0, SM)],
         onFrame(f, fr) {
           if (fr === 13) { f.vx = f.facing * 560; dustFX(f.x, f.y, 8, 1.6, undefined, f.facing); }
           if (fr === 16) {
@@ -2680,7 +2689,7 @@ const SIGS = {
             SFX.hit(0.3);
           }
           if (fr === 27) {                                                                    // hit 4: 7% — heavy horizontal K.O. launch
-            for (const v of ia.marked) if (v.state !== 'DEAD') applyHit(f, v, Object.assign({ dmg: 7, ang: 30, bkb: 520, kbg: 11.5 }, SM), v.x, v.y - v.h * .5, -f.facing, false);
+            for (const v of ia.marked) if (v.state !== 'DEAD') applyHit(f, v, Object.assign({ dmg: 8, ang: 30, bkb: 550, kbg: 13.4 }, SM), v.x, v.y - v.h * .5, -f.facing, false);
             const cx = lerp(ia.x1, ia.x2, 0.5);
             crescentFX(cx, ia.y, Math.PI / 4, 260 * s, 44 * s, 28 * s, '#ffffff', 'rgba(140,40,255,0)', 18); crescentFX(cx, ia.y, -Math.PI / 4, 260 * s, 44 * s, 28 * s, '#b84dff', 'rgba(140,40,255,0)', 18);
             crescentFX(cx, ia.y, 0, 300 * s, 30 * s, 22 * s, '#b84dff', 'rgba(140,40,255,0)', 16);
@@ -2827,7 +2836,7 @@ const SIGS = {
         kf: armed ? [K(0, {}), K(10, { crouch: .42, lean: 10, fa1: -30, fa2: 90, wpn: 30, twist: -0.8, hip: -0.6, fl1: 40, fl2: -50, bl1: -50, bl2: 10 }), K(12, { crouch: .46, lean: 12, fa1: -34, fa2: 92, wpn: 32, twist: -0.8, hip: -0.6, fl1: 40, fl2: -50, bl1: -50, bl2: 10 }),
           K(14, { crouch: .3, lean: 36, fa1: 92, fa2: 0, wpn: -2, twist: 0.9, hip: 0.75, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }), K(26, { crouch: .3, lean: 34, fa1: 92, fa2: 0, wpn: -2, twist: 0.9, hip: 0.75, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }), K(52, {})]
           : [K(0, {}), K(10, { crouch: .5, fl1: 60, fl2: -110, lean: 10 }), K(12, { crouch: .55, fl1: 62, fl2: -112, lean: 12 }), K(14, { fl1: 95, fl2: 0, lean: -14, bl1: -20, bl2: -60, fa1: -40, ba1: -60 }), K(26, { fl1: 95, fl2: 0, lean: -14, bl1: -20, bl2: -60, fa1: -40, ba1: -60 }), K(52, {})],
-        hb: [0, 1, 2].flatMap(g => [HB(f, 14 + g * 3, 16 + g * 3, reach, -44, 34, 2, 12, 700, 0, g, { hs: 0.7 }), HB(f, 14 + g * 3, 16 + g * 3, reach * 0.45, -44, 30, 2, 12, 700, 0, g, { hs: 0.7 })]).concat([HB(f, 23, 26, reach + 6, -44, 40, 10, 34, 440, 9.4, 3, SM), HB(f, 23, 26, reach * 0.45, -44, 32, 10, 34, 440, 9.4, 3, SM)]),
+        hb: [0, 1, 2].flatMap(g => [HB(f, 14 + g * 3, 16 + g * 3, reach, -44, 34, 2, 12, 700, 0, g, { hs: 0.7 }), HB(f, 14 + g * 3, 16 + g * 3, reach * 0.45, -44, 30, 2, 12, 700, 0, g, { hs: 0.7 })]).concat([HB(f, 23, 26, reach + 6, -44, 44, 11, 32, 500, 12.6, 3, SM), HB(f, 23, 26, reach * 0.45, -44, 34, 11, 32, 500, 12.6, 3, SM)]),
         onFrame(f, fr) {
           const s = f.ch.scale;
           if (fr === 13) { f.vx = f.facing * 1000; f.vy = 0; f.gravityDisabledTimer = 0.3; dustFX(f.x, f.y, 8, 1.6, undefined, f.facing); }
@@ -2868,7 +2877,7 @@ const SIGS = {
           K(16, { crouch: .65, lean: 30, fa1: 88, fa2: 0, wpn: 12, wsc: 1.1, twist: 0.9 }), K(19, { crouch: .65, lean: 20, fa1: -20, fa2: 0, wpn: 120, wsc: -1.1, twist: -1.1 }), K(28, { crouch: .6, lean: 18, fa1: -22, fa2: 0, wpn: 122, wsc: -1.05, twist: -1 }), K(52, {})]
           : [K(0, {}), K(8, { crouch: .6, lean: 20 }), K(11, { crouch: .65, lean: 22 }), K(13, { crouch: .8, lean: 24, fl1: 88, fl2: -4, bl1: -50, bl2: -60, twist: 1 }), K(16, { crouch: .8, lean: 24, fl1: 86, fl2: -6, bl1: -50, bl2: -60, twist: 1 }),
             K(19, { crouch: .8, lean: 30, fl1: 40, fl2: -80, bl1: -95, bl2: 0, twist: -1 }), K(28, { crouch: .75, lean: 28, fl1: 40, fl2: -80, bl1: -95, bl2: 0, twist: -1 }), K(52, {})],
-        hb: [HB(f, 12, 15, rx, -10, 34, 17, 38, 420, 8.6, 0, SM), HB(f, 18, 22, -rx - 2, -12, 36, 17, 145, 430, 8.8, 1, SM)],
+        hb: [HB(f, 12, 15, rx, -10, 36, 17, 38, 460, 10.8, 0, SM), HB(f, 18, 22, -rx - 2, -12, 38, 17, 145, 470, 11, 1, SM)],
         onFrame(f, fr) {
           const s = f.ch.scale;
           if (fr === 13) { crescentFX(xF(f, rx * 0.7), f.y - 12, f.facing > 0 ? Math.PI / 2 : -Math.PI / 2, 130 * s, 30 * s, 18 * s, '#e8f4ff', 'rgba(79,163,255,0)', 12); dustFX(xF(f, 50), f.y, 6, 1.4, undefined, f.facing); }
@@ -2979,7 +2988,8 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   const chargeMul = (!isProj && att && att.charge) ? 1 + att.charge / 45 * 0.45 : 1;
   const stl = staleMul(att, hb, isProj);
   const counter = !isProj && att && att.move && att.move.jStrike && v.state === 'ATTACK' && v.move && v.move.smash && v.moveF < (v.move.heavyA0 || 0);
-  const dmg = hb.dmg * chargeMul * stl * (counter ? 1.5 : 1) * I.mul;   // COUNTER: light beats a heavy's wind-up — 1.5x damage + long stun
+  const perfect = !isProj && att && att.beatOn && att.move && att.move.jStrike;
+  const dmg = hb.dmg * chargeMul * stl * (counter ? 1.5 : 1) * I.mul * (perfect ? BEAT_MUL : 1) * (!isProj && att && att.move && att.move.jStrike ? LIGHT_DMG[att.key] || 1 : 1);   // COUNTER: light beats a heavy's wind-up — 1.5x damage + long stun
   if (att) att.dealt += dmg;
   v.damage = Math.min(999, v.damage + dmg);
   let lx, ly;
@@ -3298,7 +3308,7 @@ function updateOrb(f) {
 //  Every value that matters lives in plain numeric fighter fields, so online snapshots carry all of it.
 // =====================================================================
 const BAR = 100, METER_MAX = 300, DRIVE_COST = 100, BURST_COST = 200;
-const COMBAT0 = { cTick: 0, hypeT: 0, finP: 0, slowF: 0, critT: 0, armorT: 0, pdT: 0, clashT: 0, clashN: 0, clashW: -1, clashCD: 0, routeM: 0, lastVic: -1, cHits: 0, cDmg: 0, cVar: 0, cT: 0, comboBy: -1, gb: 0, gbUsed: false, driven: 0, techT: 0, pullT: 0, grabV: -1, ultHold: 0 };
+const COMBAT0 = { aGap: 99, beatP: 0, beatOn: 0, beatN: 0, cTick: 0, hypeT: 0, finP: 0, slowF: 0, critT: 0, armorT: 0, pdT: 0, clashT: 0, clashN: 0, clashW: -1, clashCD: 0, routeM: 0, lastVic: -1, cHits: 0, cDmg: 0, cVar: 0, cT: 0, comboBy: -1, gb: 0, gbUsed: false, driven: 0, techT: 0, pullT: 0, grabV: -1, ultHold: 0 };
 const RBIT = { nlight: 1, slight: 2, ulight: 4, dlight: 8, nair: 16, fair: 32, bair: 64, uair: 128, dair: 256, chase: 512 };
 const SPARK_BLOCKED = new Set(['HITSTUN', 'PARRIED', 'DIZZY', 'DEAD', 'RESPAWN', 'LEDGE', 'LEDGE_CLIMB', 'KNOCKDOWN', 'TECH', 'ROLL', 'CLASH', 'SPOTDODGE', 'AIRDODGE', 'JUMPSQUAT']);
 const GRAB_FROM = new Set(['IDLE', 'RUN', 'CROUCH', 'DASH', 'LAND', 'SHIELD']);
@@ -3751,6 +3761,7 @@ function sigHit(att, v, px, py, ang, pw, big, strong, col, stop, hb) {
 }
 // pw ≈ 0.4 for a first jab, 1 for a finisher, up to 1.5 deep into a combo
 function hypeHit(att, v, px, py, ang, pw, big, col, stop, strong, hb) {
+  if (v.rig && v.rig.hitLight) v.rig.hitLight(px - v.x, py - (v.y - v.h * 0.5), col, 0.35 + 0.65 * pw + (big ? 0.3 : 0)); if (att.rig && att.rig.hitLight) att.rig.hitLight(px - att.x, py - (att.y - att.h * 0.5), col, 0.2 + 0.4 * pw + (big ? 0.2 : 0));
   const n = att.cHits, tier = comboTier(att), up = tier > att.hypeT, c = Math.cos(ang), s = Math.sin(ang); att.hypeT = n < 2 ? 0 : tier;
   // --- burst: opens on contact, holds for the first half of the freeze, then gets sucked away so the recoil reads
   sigHit(att, v, px, py, ang, pw, big, strong, col, stop, hb);
@@ -3764,6 +3775,13 @@ function hypeHit(att, v, px, py, ang, pw, big, col, stop, strong, hb) {
   zoomPunch(px, py, (big ? 0.15 : 0.03 + 0.04 * pw) + tier * 0.008);
   if (!CALM) game.roll = (sign(c) || 1) * -(big ? 0.03 : 0.007 * pw);
   rumble(att, big ? 0.9 : 0.25 + 0.3 * pw, 0.5, big ? 200 : 70 + 40 * pw); rumble(v, big ? 1 : 0.4 + 0.35 * pw, 0.8, big ? 280 : 100 + 50 * pw);
+  // --- on the beat
+  if (att.beatOn && !hb.tick) {
+    addMeter(att, 3 + Math.min(5, att.beatN)); SFX.osc('sine', 1976 * Math.pow(2, Math.min(7, att.beatN) / 12), 3951, 0.055, 0.22); SFX.osc('triangle', 2960, 2960, 0.03, 0.3);
+    for (let i = 0; i < 4; i++) P({ type: 'cut', x: px, y: py, ang: i * Math.PI / 4, len: i % 2 ? 56 : 112 + 6 * Math.min(6, att.beatN), w: i % 2 ? 3 : 5, col: '#ffd84a', hold: 1, delay: 0, life: 7 });
+    for (const q of parts) if (q.beat === att.slot + 1) q.life = Math.min(q.life, 1);
+    P({ type: 'text', beat: att.slot + 1, x: att.x - att.facing * 26, y: att.y - att.h - 34, txt: att.beatN > 1 ? 'PERFECT \u00d7' + att.beatN : 'PERFECT', col: '#ffe27a', life: 30 });
+  }
   // --- the combo sings
   if (n >= 2) SFX.comboNote(Math.round(n - att.cTick * 0.5), tier); if (big && n >= 3) SFX.comboChord(n, tier);
   if (up && tier >= 2) {
@@ -4666,9 +4684,14 @@ function trimStroke(pts) {
   const walk = (i, s) => { let ref = d[i]; while (i + s >= 1 && i + s < n) { const e = d[i + s]; if (e[2] > 0.6) { if ((e[0] * ref[0] + e[1] * ref[1]) / (e[2] * (ref[2] || 1)) < 0.6) break; ref = e; } i += s; } return i; };
   const a = walk(big, -1), b = walk(big, 1); return a <= 1 && b >= n - 1 ? pts : pts.slice(a - 1, b + 1);
 }
+function lastTurn(pts) {      // a whirl shows its newest three-quarters of a turn: a blade, not a hoop
+  let sum = 0, pa = null;
+  for (let i = pts.length - 1; i > 0; i--) { const dx = pts[i].o[0] - pts[i - 1].o[0], dy = pts[i].o[1] - pts[i - 1].o[1]; if (dx * dx + dy * dy < 1) continue; const a = Math.atan2(dy, dx); if (pa !== null) { let d = a - pa; d -= Math.round(d / TAU) * TAU; sum += Math.abs(d); if (sum > 3.9) return pts.slice(i - 1); } pa = a; }
+  return pts;
+}
 function drawSplineSlash(st, age) {
   if (age >= 1) return;
-  const pts = trimStroke(st.pts), n = pts.length, cum = [0];
+  const pts = lastTurn(trimStroke(st.pts)), n = pts.length, cum = [0];
   for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].o[0] - pts[i - 1].o[0], pts[i].o[1] - pts[i - 1].o[1]));
   const L = cum[n - 1], s = st.s || 1; if (L < 10 * s) return;
   // visible span: live → the whole swept arc so far; lingering → the tail retracts toward the tip, the head stays put
@@ -4801,7 +4824,7 @@ class AI {
       if (f.grounded) { if (R() < 0.55 && f.shieldHP > 35) this.hold.g = 14 + (R() * 12 | 0); else { this.dir(0, 0, 2); this.tap('dodge'); } } else { this.dir(-sx, 0, 4); this.tap('dodge'); }
       this.wait = 16; return;
     }
-    const range = 60 * moveProfile(f).reach * f.ch.scale + 18;
+    const h0 = getMove(f, 'fj').hb[0], range = Math.min(60 * moveProfile(f).reach * f.ch.scale + 18, h0 ? Math.abs(h0.x) + h0.r + foe.hw - 8 : 999);      // swing from where the blade really reaches
     const fm = foe.move, foeAtk = foe.state === 'ATTACK' && fm;
     // heavy telegraph read: spot-dodge it, or stuff the wind-up with a fast light (COUNTER)
     if (f.grounded && foeAtk && fm.smash && foe.moveF < (fm.heavyA0 || 0) - 3 && adx < 170 && R() < [0.25, 0.55, 0.8][lv - 1]) {
@@ -4946,7 +4969,7 @@ function canvasTex(size, draw) { const c = document.createElement('canvas'); c.w
 const TEX = {
   // hard-edged anime ink style: every sprite texture is a crisp flat shape — no radial glows, gradients or shadow blur
   soft: canvasTex(64, (g, n) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(n / 2, n / 2, n * 0.46, 0, TAU); g.fill(); }),
-  ring: canvasTex(128, (g, n) => { g.strokeStyle = '#fff'; g.lineWidth = n * 0.06; g.beginPath(); g.arc(n / 2, n / 2, n * 0.44, 0, TAU); g.stroke(); }),
+  ring: canvasTex(256, (g, n) => { g.fillStyle = '#fff'; for (const o of [0, Math.PI]) { g.beginPath(); const N = 60; for (let i = 0; i <= N; i++) { const a = o + i / N * 2.75; g.lineTo(n / 2 + Math.cos(a) * n * 0.465, n / 2 + Math.sin(a) * n * 0.465); } for (let i = N; i >= 0; i--) { const u = i / N, a = o + u * 2.75, r = n * (0.465 - 0.062 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.7)), 0.8)); g.lineTo(n / 2 + Math.cos(a) * r, n / 2 + Math.sin(a) * r); } g.closePath(); g.fill(); } }),
   streak: canvasTex(64, (g, n) => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(0, n / 2); g.lineTo(n * 0.3, n * 0.12); g.lineTo(n * 0.72, n * 0.2); g.lineTo(n, n / 2); g.lineTo(n * 0.72, n * 0.8); g.lineTo(n * 0.3, n * 0.88); g.closePath(); g.fill(); }),   // needle: razor points at both ends
   star4: canvasTex(128, (g, n) => { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU - Math.PI / 2, r = i % 2 ? n * 0.07 : n * 0.5; g.lineTo(n / 2 + Math.cos(a) * r, n / 2 + Math.sin(a) * r); } g.closePath(); g.fill(); }),   // sharp 4-point anime impact star
   lens: canvasTex(256, (g, n) => { g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i <= 80; i++) { const u = i / 80, h = Math.pow(Math.sin(Math.PI * u), 1.7) * n * 0.5; g.lineTo(u * n, n / 2 - h); } for (let i = 80; i >= 0; i--) { const u = i / 80, h = Math.pow(Math.sin(Math.PI * u), 1.7) * n * 0.5; g.lineTo(u * n, n / 2 + h); } g.closePath(); g.fill(); }),      // hollow-ground needle: long razor points, body only in the middle
@@ -5298,22 +5321,26 @@ function flowLimb(A, B, C, w0, w1, w2, b1 = 0.12, b2 = 0.16, hem = 0) {      // 
 }
 const disc = (x, y, r, ry = r) => { const p = new Path2D(); p.ellipse(x, y, r, ry, 0, 0, TAU); return p; };
 const linePath = pts => { const p = new Path2D(); p.moveTo(...pts[0]); for (let i = 1; i < pts.length; i++) p.lineTo(...pts[i]); return p; };
-// ---------- hard cel shading: every part gets a rim-lit back edge, a sharp shadow plane and a lit plane, all with cut edges ----------
-// shapes: { p: Path2D, c: lit colour, s: shadow colour, r: rim colour, w: stroke width (a line), det: inner detail (no outline), clip: [details], flat: no shading }
+const segPoly = (A, B, a0, a1, b0, b1, t0 = 0, t1 = 1) => { const d = nrm(B[0] - A[0], B[1] - A[1]), n = [d[1], -d[0]], P = mix2(A, B, t0), Q = mix2(A, B, t1); return polyPath([[P[0] + n[0] * a0, P[1] + n[1] * a0], [Q[0] + n[0] * a1, Q[1] + n[1] * a1], [Q[0] - n[0] * b1, Q[1] - n[1] * b1], [P[0] - n[0] * b0, P[1] - n[1] * b0]]); };
+// ---------- materials: ink, a rim-lit back edge, a cut shadow plane, a lit plane and a hard highlight on the leading edge ----------
+// shapes: { p: Path2D, c: lit colour or gradient, s: shadow, r: rim, h: highlight, w: stroke width (a line), det: inner detail (no outline), clip: [details], flat, glow: painted over everything }
+const MIXC = new Map();
+const mx = (a, b, t) => { const k = a + b + t; let v = MIXC.get(k); if (!v) { if (MIXC.size > 4000) MIXC.clear(); MIXC.set(k, v = mixHex(a, b, t)); } return v; };
 function paintShapes(g, S, ink, ow, m = ow) {
   g.lineJoin = 'miter'; g.miterLimit = 2.6; g.lineCap = 'butt'; g.strokeStyle = g.fillStyle = ink;
   for (const s of S) if (!s.det) { g.lineWidth = ow * 2 + (s.w || 0); g.stroke(s.p); if (!s.w) g.fill(s.p); }
   for (const s of S) {
     if (s.w) { if (!s.det) { g.strokeStyle = ink; g.lineWidth = ow * 1.1 + s.w; g.stroke(s.p); } g.strokeStyle = s.c; g.lineWidth = s.w; g.stroke(s.p); if (s.hi) { g.strokeStyle = s.hi; g.lineWidth = s.w * 0.34; g.stroke(s.p); } continue; }
     if (!s.det && !s.noSep) { g.strokeStyle = ink; g.lineWidth = ow * 1.15; g.stroke(s.p); }
-    if (s.flat || s.det) { g.fillStyle = s.c; g.fill(s.p); }
-    else {
-      const sh = s.s || mixHex(s.c, '#07060f', 0.46), d = s.d || 1; g.save(); g.clip(s.p);
-      g.fillStyle = s.r || sh; g.fill(s.p); g.translate(0.62 * m * d, 0.2 * m * d); g.fillStyle = sh; g.fill(s.p); g.translate(1.15 * m * d, -1.35 * m * d); g.fillStyle = s.c; g.fill(s.p); g.restore();
-    }
-    if (s.clip) { g.save(); g.clip(s.p); for (const q of s.clip) { if (q.w) { g.strokeStyle = q.c; g.lineWidth = q.w; g.stroke(q.p); } else { g.fillStyle = q.c; g.fill(q.p); } } g.restore(); }
+    if (s.flat || s.det) { g.fillStyle = s.c; g.fill(s.p); if (s.clip) clipIn(g, s); continue; }
+    const sh = s.s || mx(s.c, '#07060f', 0.46), d = (s.d || 1) * m; g.save(); g.clip(s.p);
+    g.fillStyle = s.r || sh; g.fill(s.p); g.translate(0.62 * d, 0.2 * d); g.fillStyle = sh; g.fill(s.p); g.translate(1.15 * d, -1.35 * d);
+    if (s.h) { g.translate(0.62 * d, -0.62 * d); g.fillStyle = s.h; g.fill(s.p); g.translate(-0.8 * d, 0.8 * d); }
+    g.fillStyle = s.c; g.fill(s.p); g.restore();
+    if (s.clip) clipIn(g, s);
   }
 }
+function clipIn(g, s) { g.save(); g.clip(s.p); for (const q of s.clip) { if (!q) continue; if (q.w) { g.strokeStyle = q.c; g.lineWidth = q.w; g.stroke(q.p); } else { g.fillStyle = q.c; g.fill(q.p); } } g.restore(); }
 // an angular limb: flat facets, muscle or plate bulging on the correct side, a sharp knee / elbow
 function hardLimb(A, B, C, w, bulge = [1, 1]) {
   const d1 = nrm(B[0] - A[0], B[1] - A[1]), d2 = nrm(C[0] - B[0], C[1] - B[1]), n1 = [d1[1], -d1[0]], n2 = [d2[1], -d2[0]], nj = nrm(n1[0] + n2[0], n1[1] + n2[1]);
@@ -5322,147 +5349,233 @@ function hardLimb(A, B, C, w, bulge = [1, 1]) {
   const K = [at(A, B, -.04, n1, -w0 * .9), at(A, B, .34, n1, -w0 * .95), at(A, B, .85, n1, -w1 * .9), at(B, B, 0, nj, -w1 * .78), at(B, C, .24, n2, -w1 * 1.28 * bb), at(B, C, .5, n2, -w1 * 1.05 * bb), at(B, C, 1, n2, -w2 * .92)];
   return polyPath([...F, ...K.reverse()]);
 }
-const segPoly = (A, B, a0, a1, b0, b1, t0 = 0, t1 = 1) => { const d = nrm(B[0] - A[0], B[1] - A[1]), n = [d[1], -d[0]], P = mix2(A, B, t0), Q = mix2(A, B, t1); return polyPath([[P[0] + n[0] * a0, P[1] + n[1] * a0], [Q[0] + n[0] * a1, Q[1] + n[1] * a1], [Q[0] - n[0] * b1, Q[1] - n[1] * b1], [P[0] - n[0] * b0, P[1] - n[1] * b0]]); };
+// a frame along a bone: (t, w) → t along A→B (0…1), w px in front of it. fa: the same, but along the bone in px
+const boneAt = (A, B, m) => { const d = nrm(B[0] - A[0], B[1] - A[1]), n = [d[1], -d[0]]; return (t, w) => [lerp(A[0], B[0], t) + n[0] * w * m, lerp(A[1], B[1], t) + n[1] * w * m]; };
+const boneFa = (A, B, m) => { const d = nrm(B[0] - A[0], B[1] - A[1]), n = [d[1], -d[0]]; return (a, w) => [A[0] + (d[0] * a + n[0] * w) * m, A[1] + (d[1] * a + n[1] * w) * m]; };
 function weaponShapes(kind, h, d, m, C, o = {}) {
   const n = [-d[1], d[0]], ln = o.len === undefined ? 1 : o.len, at = (t0, w) => { const t = t0 > 10 ? 10 + (t0 - 10) * ln : t0; return [h[0] + d[0] * t * m + n[0] * w * m, h[1] + d[1] * t * m + n[1] * w * m]; }, S = [];
-  const lo = n[1] > 0 ? 1 : -1, steel = '#eef3ff', mid = '#7f8bab', deep = '#2b3148';      // lo: which edge is underneath
-  const po = (pts, c, x = {}) => S.push(Object.assign({ p: polyPath(pts.map(p => at(...p))), c, flat: true }, x)), D = (pts, c) => ({ p: polyPath(pts.map(p => at(...p))), c }), l = (pts, c, w) => ({ p: linePath(pts.map(p => at(...p))), c, w: w * m });
-  if (kind === 'greatsword') {          // blackened slab: honed white edges, a molten seam down the middle, a notch bitten out near the guard
-    po([[-17, -1.6], [8, -1.8], [8, 1.8], [-17, 1.6]], '#1a1620', { clip: [l([[-13, -3], [-10, 3]], C.accent, .8), l([[-7, -3], [-4, 3]], C.accent, .8), l([[-1, -3], [2, 3]], C.accent, .8)] }); po([[-22, 0], [-18, -3], [-15, 0], [-18, 3]], C.trim);
-    po([[13, -8.2], [22, -7], [25, -9.4], [88, -9.4], [111, 5.6], [104, 9.4], [30, 9.4], [26, 7], [13, 8.2]], '#3a4159', { clip: [D([[10, 0], [112, 0], [112, 12 * lo], [10, 12 * lo]], deep), l([[22, -8.9], [88, -8.9], [111, 5.9]], steel, 2.4), l([[22, 8.9], [104, 8.9], [111, 5.6]], steel, 2.4), l([[18, 0], [82, 0], [94, 3]], C.accent, 2.8), l([[20, 0], [78, 0]], '#ffe9c4', .9)] });
-    po([[7, -15], [11, -17], [15, -7], [15, 7], [11, 17], [7, 15], [9, 0]], C.trim, { clip: [D([[7, 0], [16, 0], [16, 18 * lo], [7, 18 * lo]], C.steel2 || mid)] });
+  const lo = n[1] > 0 ? 1 : -1, pw = o.pw || 0, steel = '#f4f7ff';      // lo: which edge is underneath
+  const pl = pts => polyPath(pts.map(p => at(...p))), po = (pts, c, x = {}) => S.push(Object.assign({ p: pl(pts), c, flat: true }, x)), D = (pts, c) => ({ p: pl(pts), c }), l = (pts, c, w) => ({ p: linePath(pts.map(p => at(...p))), c, w: w * m });
+  const gl = o.glint === undefined ? null : o.glint, hot = mx(C.glow, '#ffffff', .55 + .4 * pw);
+  if (kind === 'greatsword') {          // a slab of black iron still hot from the forge: honed edges, a molten seam that cracks wider as he heats up
+    po([[-18, -1.7], [8, -1.9], [8, 1.9], [-18, 1.7]], '#1a1620', { clip: [-14, -9, -4, 1].map(t => l([[t, -3], [t + 3, 3]], C.accent2, 1.1)) });
+    po([[-27, 0], [-21, -4.4], [-16, -2], [-16, 2], [-21, 4.4]], C.trim, { clip: [D([[-24, 0], [-20.5, -2], [-18, 0], [-20.5, 2]], C.accent)] });
+    po([[12, -8.4], [21, -7.2], [24.5, -10], [40, -10], [42.5, -8.2], [46, -10], [90, -10], [116, 6.4], [106, 10], [70, 10], [67, 8.1], [63, 10], [30, 10], [26, 7.2], [12, 8.4]], '#2f3447', { clip: [
+      D([[10, 0], [118, 0], [118, 13 * lo], [10, 13 * lo]], '#1c1f2e'), D([[20, -5.6], [86, -5.6], [103, 4.4], [98, 5.6], [20, 5.6]], '#12141f'),
+      l([[20, -9.5], [90, -9.5], [116, 6.8]], steel, 2.7), l([[20, 9.5], [106, 9.5], [116, 6.4]], '#aebad8', 2.4),
+      l([[17, 0], [84, 0], [99, 4]], C.accent2, 5.2 + 2.6 * pw), l([[17, 0], [84, 0], [98, 3.6]], C.accent, 3 + 1.6 * pw), l([[20, 0], [82, 0], [92, 2]], hot, 1 + 1.3 * pw),
+      ...[[30, 1], [44, -1], [57, 1], [72, -1]].map(([t, s]) => l([[t, 0], [t + 3, s * 3.4], [t + 7, s * (4.6 + 3.4 * pw)]], pw > .4 ? hot : C.accent, .9 + .7 * pw)), gl !== null ? D([[gl * 130 - 8, -12], [gl * 130 + 2, -12], [gl * 130 + 14, 12], [gl * 130 + 4, 12]], '#ffffff') : null] });
+    po([[6, -14.5], [9, -19.5], [14.5, -20], [13, -14], [16.5, -7], [16.5, 7], [13, 14], [14.5, 20], [9, 19.5], [6, 14.5], [9, 0]], C.trim, { clip: [D([[5, 0], [18, 0], [18, 22 * lo], [5, 22 * lo]], C.steel2), D([[9.4, 0], [12.4, -3.4], [15.4, 0], [12.4, 3.4]], hot)] });
   } else if (kind === 'katana' || kind === 'waki') {
-    const L = kind === 'katana' ? 54 : 34, c = L * .075;
-    po([[-11, -1.5], [2, -1.6], [2, 1.6], [-11, 1.5]], '#120d1c', { clip: [l([[-8, -2], [-6, 2]], C.accent, .8), l([[-3, -2], [-1, 2]], C.accent, .8)] });
-    po([[3, -2], [L * .55, -2 + c * .5], [L * .92, -1.2 + c], [L + 5, c * 1.7], [L * .9, 1.9 + c], [L * .5, 2 + c * .45], [3, 1.9]], '#aeb9d8', { clip: [l([[3, -1.8], [L * .55, -1.8 + c * .5], [L * .92, -1 + c], [L + 5, c * 1.7]], '#ffffff', 2), l([[3, 1.7], [L * .5, 1.8 + c * .45], [L * .9, 1.7 + c]], C.accent, 1.1)] });
-    po([[1.6, -4.4], [3.8, -4.4], [3.8, 4.4], [1.6, 4.4]], C.accent);
-  } else if (kind === 'spear') {        // long winged partisan
-    po([[-47, -1.3], [92, -1.3], [92, 1.3], [-47, 1.3]], '#26304d', { clip: [l([[-47, -.7 * lo], [92, -.7 * lo]], '#7f93c9', .9)] }); po([[-56, 0], [-46, -2.8], [-44, 2.8]], C.trim); po([[-4, -2], [8, -2], [8, 2], [-4, 2]], C.accent);
-    po([[88, -2], [84, -9.5], [97, -4.6], [103, -6.4], [131, 0], [103, 6.4], [97, 4.6], [84, 9.5], [88, 2]], '#c9d6f2', { clip: [D([[84, 0], [131, 0], [103, 10 * lo], [82, 10 * lo]], '#6f83b5'), l([[96, 0], [127, 0]], C.glow, 1.3)] });
-  } else if (kind === 'bow') {          // bladed recurve: gold limbs with honed outer edges
-    const club = o.club, sd = club ? (n[1] > 0 ? -1 : 1) : (o.wn[0] * n[0] + o.wn[1] * n[1] > 0 ? 1 : -1), y0 = club ? -8 : -41, y1 = club ? 72 : 41, ce = (y0 + y1) / 2, hf = (y1 - y0) / 2, off = club ? 0 : -9;
-    const q = (u, w) => { const t = ce + hf * u; return club ? at(t, w * sd) : [h[0] + d[0] * t * m + n[0] * w * sd * m, h[1] + d[1] * t * m + n[1] * w * sd * m]; }, tipA = q(-1, off), tipB = q(1, off);
-    S.push({ p: linePath([tipA, !club && o.pull ? o.pull : mix2(tipA, tipB, .5), tipB]), c: '#fff3d0', w: .7 * m, det: true });
-    const outer = [[-1.1, off - 3], [-.82, off + 7], [-.45, off + 15], [-.14, off + 15.5], [0, off + 13.5], [.14, off + 15.5], [.45, off + 15], [.82, off + 7], [1.1, off - 3]], inner = [[.8, off + 3], [.42, off + 10], [.14, off + 11], [0, off + 9.4], [-.14, off + 11], [-.42, off + 10], [-.8, off + 3]];
-    S.push({ p: polyPath([...outer, ...inner].map(p => q(...p))), c: C.accent, flat: true, clip: [{ p: linePath(outer.map(p => q(...p))), c: '#fff6d8', w: 2.2 * m }, { p: linePath(inner.map(p => q(...p))), c: '#8a5a10', w: 1.8 * m }] });
-    S.push({ p: polyPath([q(-.1, off + 9.4), q(-.1, off + 15), q(.1, off + 15), q(.1, off + 9.4)]), c: '#2a1420', flat: true });
-    if (!club && o.pull && o.arrowTo) { const e = nrm(o.arrowTo[0] - o.pull[0], o.arrowTo[1] - o.pull[1]), k = [-e[1], e[0]], T = o.arrowTo; S.push({ p: linePath([o.pull, T]), c: '#fff3d0', w: 1.2 * m }, { p: polyPath([[T[0] + e[0] * 9 * m, T[1] + e[1] * 9 * m], [T[0] + k[0] * 3.4 * m, T[1] + k[1] * 3.4 * m], [T[0] - k[0] * 3.4 * m, T[1] - k[1] * 3.4 * m]]), c: C.glow, flat: true }); }
+    const K = kind === 'katana', L = K ? 57 : 35, c = L * .08, edge = [[3, 1.7], [L * .5, 1.9 + c * .45], [L * .9, 1.8 + c], [L + 6, c * 1.8]];
+    po([[-13, -1.5], [2, -1.6], [2, 1.6], [-13, 1.5]], '#120d1c', { clip: [-11, -8, -5, -2].map(t => l([[t, -2], [t + 2, 2]], C.accent, .8)) }); po([[-14.6, -1.9], [-12.4, -1.9], [-12.4, 1.9], [-14.6, 1.9]], C.gold || C.trim);
+    if (K && o.ph !== undefined) for (const k of [0, 1]) { const q = Math.sin(o.ph * 1.1 + k * 1.4) * 2.4, e = at(-14, 0), y = m; S.push({ p: linePath([e, [e[0] - (3 + k * 2) * y, e[1] + (4 + q * .4) * y], [e[0] - (5 + k * 4 + q) * y, e[1] + (10 - k) * y]]), c: k ? C.accent2 : C.accent, w: 1.5 * m }); }      // sword-knot cords
+    po([[3, -2.1], [L * .55, -2.2 + c * .5], [L * .92, -1.3 + c], [L + 6, c * 1.8], [L * .9, 2.2 + c], [L * .5, 2.3 + c * .45], [3, 2]], '#8f9cc2', { clip: [D([[3, -2.4], [L * .55, -2.5 + c * .5], [L * .92, -1.6 + c], [L + 6, c * 1.8], [L * .9, -.2 + c], [L * .5, -.1 + c * .45], [3, -.4]], '#4a4f74'),
+      l([[3, .5], [L * .3, .7 + c * .25], [L * .42, .1 + c * .4], [L * .6, 1 + c * .6], [L * .75, .4 + c * .8], [L * .95, 1 + c * 1.1]], C.accent, 1 + 1.6 * pw), l(edge, '#ffffff', 2.2), gl !== null ? D([[gl * 74 - 6, -5], [gl * 74, -5], [gl * 74 + 8, 9], [gl * 74 + 2, 9]], '#ffffff') : null] });
+    po([[1.2, -5.2], [4, -4.4], [4, 4.4], [1.2, 5.2]], C.accent, { clip: [D([[0, -1.6], [5, -1.6], [5, 1.6], [0, 1.6]], C.accent2)] });
+  } else if (kind === 'spear') {        // tide-glaive: a winged leaf blade with a lit channel, a bound neck and a pennon
+    po([[-47, -1.4], [92, -1.4], [92, 1.4], [-47, 1.4]], '#1d2748', { clip: [l([[-47, -.7 * lo], [92, -.7 * lo]], '#8aa2dd', .9), ...[-30, -22, 26, 34, 42].map(t => l([[t, -3], [t + 2.4, 3]], C.gold || C.trim, 1.2))] });
+    po([[-60, 0], [-50, -3.4], [-46, -1.6], [-46, 1.6], [-50, 3.4]], C.trim, { clip: [D([[-60, 0], [-46, 0], [-46, 4 * lo], [-60, 4 * lo]], C.steel2)] }); po([[-5, -2.1], [9, -2.1], [9, 2.1], [-5, 2.1]], C.accent, { clip: [-3, 0, 3, 6].map(t => l([[t, -3], [t + 1.6, 3]], C.accent2, .8)) });
+    if (o.ph !== undefined) { const e = at(82, 0), q = o.ph; S.push({ p: polyPath([[0, -1.4], [-6, 3 + Math.sin(q) * 1.5], [-13, 4 + Math.sin(q + 1) * 3], [-20, 9 + Math.sin(q + 2) * 4], [-12, 9 + Math.sin(q + 1) * 3], [-5, 7 + Math.sin(q) * 2], [1, 2]].map(p => [e[0] + p[0] * m, e[1] + p[1] * m])), c: C.accent, s: C.accent2 }); }
+    po([[80, -2.2], [85, -3.4], [80, -11.5], [96, -5.2], [104, -7.6], [136, 0], [104, 7.6], [96, 5.2], [80, 11.5], [85, 3.4], [80, 2.2]], '#dbe6fb', { clip: [D([[78, 0], [138, 0], [104, 12 * lo], [76, 12 * lo]], '#6d84bd'), D([[92, 0], [104, -2.6 - pw * 1.6], [126, 0], [104, 2.6 + pw * 1.6]], C.glow), D([[96, 0], [104, -1.1], [118, 0], [104, 1.1]], '#ffffff'), l([[80, -11.5], [96, -5.2], [104, -7.6], [136, 0]], '#ffffff', 1.6), gl !== null ? D([[70 + gl * 76, -13], [76 + gl * 76, -13], [84 + gl * 76, 13], [78 + gl * 76, 13]], '#ffffff') : null] });
+    po([[78, -3], [84, -3], [84, 3], [78, 3]], C.gold || C.trim);
+  } else if (kind === 'bow') {          // sunwing bow: two long pinions of gold, honed on the outside, joined at a lit eye
+    const club = o.club, sd = club ? (n[1] > 0 ? -1 : 1) : (o.wn[0] * n[0] + o.wn[1] * n[1] > 0 ? 1 : -1), y0 = club ? -8 : -43, y1 = club ? 75 : 43, ce = (y0 + y1) / 2, hf = (y1 - y0) / 2, off = club ? 0 : -9;
+    const q = (u, w) => { const t = ce + hf * u; return club ? at(t, w * sd) : [h[0] + d[0] * t * m + n[0] * w * sd * m, h[1] + d[1] * t * m + n[1] * w * sd * m]; }, tipA = q(-.98, off), tipB = q(.98, off), Q = (pts, c) => ({ p: polyPath(pts.map(p => q(...p))), c });
+    S.push({ p: linePath([tipA, !club && o.pull ? o.pull : mix2(tipA, tipB, .5), tipB]), c: pw > .3 ? '#ffffff' : '#fff3d0', w: (.7 + .8 * pw) * m, det: true });
+    for (const e of [-1, 1]) S.push({ p: polyPath([[.34, off + 14], [.56, off + 19], [.62, off + 13], [.8, off + 14], [.82, off + 7], [.4, off + 9]].map(p => q(p[0] * e, p[1]))), c: '#c9820f', s: '#8a5a10', flat: true });      // barbs of the pinion
+    const outer = [[-1.12, off - 4], [-.84, off + 6], [-.5, off + 15], [-.16, off + 17], [0, off + 13.5], [.16, off + 17], [.5, off + 15], [.84, off + 6], [1.12, off - 4]], inner = [[.8, off + 2], [.42, off + 9.6], [.14, off + 11], [0, off + 9], [-.14, off + 11], [-.42, off + 9.6], [-.8, off + 2]];
+    S.push({ p: polyPath([...outer, ...inner].map(p => q(...p))), c: C.accent, flat: true, clip: [{ p: linePath(inner.map(p => q(...p))), c: '#8a5a10', w: 3 * m }, ...[-1, 1].map(e => ({ p: linePath([[.2, off + 13.6], [.5, off + 11.6], [.84, off + 3.4]].map(p => q(p[0] * e, p[1]))), c: '#c9820f', w: .9 * m })), { p: linePath(outer.map(p => q(...p))), c: '#fffbe8', w: 2.4 * m }, gl !== null ? Q([[gl * 2.6 - 1.4, off - 6], [gl * 2.6 - 1.2, off - 6], [gl * 2.6 - 1.1, off + 20], [gl * 2.6 - 1.3, off + 20]], '#ffffff') : null] });
+    S.push({ p: polyPath([q(-.13, off + 9), q(-.13, off + 16.4), q(0, off + 19), q(.13, off + 16.4), q(.13, off + 9)]), c: '#2a1420', flat: true, clip: [Q([[-.07, off + 13.6], [0, off + 11], [.07, off + 13.6], [0, off + 16.6]], pw > .3 ? '#ffffff' : C.glow)] });
+    if (!club && o.pull && o.arrowTo) { const e = nrm(o.arrowTo[0] - o.pull[0], o.arrowTo[1] - o.pull[1]), k = [-e[1], e[0]], T = o.arrowTo, a = (x, y) => [T[0] + (e[0] * x + k[0] * y) * m, T[1] + (e[1] * x + k[1] * y) * m]; S.push({ p: linePath([o.pull, T]), c: '#ffffff', w: 1.6 * m }, { p: polyPath([a(12, 0), a(1, 4.4), a(3, 0), a(1, -4.4)]), c: '#ffffff', flat: true, clip: [{ p: linePath([a(12, 0), a(1, 4.4), a(3, 0)]), c: C.accent, w: 1.6 * m }] }); }
   }
   return S;
 }
 function paintWeapon(g, kind, h, d, m, C, o = {}) { paintShapes(g, weaponShapes(kind, h, d, m, C, o), PZ.ink, 1.05 * m, m); }
-// cape / ribbon / tail: a flowing strip with knife-cut ends (forks: number of torn points)
+// cape / ribbon / tail: a flowing strip with knife-cut ends (forks: number of torn points). p.at(u, k): a point on it, k = -1…1 across
 function clothShape(pts0, w0, w1, o = {}) {
   const n = pts0.length, ph = o.ph || 0, amp = o.wave || 0, L = [], Rr = [];
   const pts = pts0.map((p, i) => { if (!amp || !i) return p; const a = pts0[i - 1], t = nrm(p[0] - a[0], p[1] - a[1]), u = i / (n - 1), k = Math.sin(u * TAU * 0.9 + ph) * amp * u; return [p[0] - t[1] * k, p[1] + t[0] * k]; });
   let te = [1, 0];
   for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], t = nrm(b[0] - a[0], b[1] - a[1]), u = i / (n - 1), w = o.forks ? lerp(w0, w1, Math.pow(u, 0.8)) : w0 * Math.pow(1 - u, 0.55) + w1 * Math.sin(Math.PI * u); te = t; L.push([pts[i][0] - t[1] * w, pts[i][1] + t[0] * w]); Rr.push([pts[i][0] + t[1] * w, pts[i][1] - t[0] * w]); }
-  const p = new Path2D(), run = (A, first) => { if (first) p.moveTo(...A[0]); else p.lineTo(...A[0]); for (let i = 1; i < A.length - 1; i++) { const q = mix2(A[i], A[i + 1], .5); p.quadraticCurveTo(...A[i], ...q); } p.lineTo(...A[A.length - 1]); };
+  const L0 = L.slice(), R0 = Rr.slice(), p = new Path2D(), run = (A, first) => { if (first) p.moveTo(...A[0]); else p.lineTo(...A[0]); for (let i = 1; i < A.length - 1; i++) { const q = mix2(A[i], A[i + 1], .5); p.quadraticCurveTo(...A[i], ...q); } p.lineTo(...A[A.length - 1]); };
   run(L, true);
   if (o.forks) { const A = L[n - 1], B = Rr[n - 1], F = o.forks; for (let k = 1; k < F * 2; k++) { const q = mix2(A, B, k / (F * 2)), dep = (k % 2 ? 1 : -.35) * o.tear * (1 - .35 * Math.abs(k / F - .8)); p.lineTo(q[0] + te[0] * dep, q[1] + te[1] * dep); } }
   else p.lineTo(pts[n - 1][0] + te[0] * 3, pts[n - 1][1] + te[1] * 3);
-  run(Rr.reverse()); p.closePath(); p.mid = pts; return p;
+  run(Rr.reverse()); p.closePath(); p.mid = pts; p.te = te;
+  p.at = (u, k) => { const f = clamp(u, 0, 1) * (n - 1), i = Math.min(n - 2, f | 0), a = mix2(L0[i], L0[i + 1], f - i), b = mix2(R0[i], R0[i + 1], f - i); return mix2(a, b, (k + 1) / 2); };
+  p.line = (k, u0 = .08, u1 = 1) => { const q = []; for (let i = 0; i <= 10; i++) q.push(p.at(lerp(u0, u1, i / 10), k)); return curvePath(q); };
+  return p;
 }
-// ---------- heads: local frame, +x forward, y down, unit = head radius. Visors and slit eyes, faceted planes ----------
-function headShapes(f, C, T, u) {
-  const po = (pts, c, x) => Object.assign({ p: polyPath(pts.map(T)), c }, x), D = (pts, c) => ({ p: polyPath(pts.map(T)), c }), ln = (pts, c, w) => ({ p: linePath(pts.map(T)), c, w: w * u });
-  const slit = (x, y, w, c = C.eye) => po([[x - w * .5, y + .02], [x + w * .5, y - .2], [x + w * .42, y + .04], [x - w * .2, y + .16]], c, { det: true });
-  // bare jaw with a hard cheek plane
-  const jaw = po([[-.55, -.5], [.8, -.62], [.98, -.1], [1.06, .12], [.9, .3], [.86, .62], [.48, 1.04], [.02, .98], [-.5, .5]], C.skin, { s: C.skin2, clip: [D([[-.6, -.3], [.12, .1], [.3, .62], [.1, 1.1], [-.7, 1]], C.skin2), ln([[.7, .56], [.9, .52]], C.dark, .07)] });
+const curvePath = q => { const p = new Path2D(); p.moveTo(...q[0]); for (let i = 1; i < q.length - 1; i++) p.quadraticCurveTo(...q[i], ...mix2(q[i], q[i + 1], .5)); p.lineTo(...q[q.length - 1]); return p; };
+// a lick of hard-edged fire: root, direction, length, width
+function lickPath(a, d, len, w, ph) {
+  const n = [-d[1], d[0]], A = [], B = [];
+  for (let i = 0; i <= 8; i++) { const u = i / 8, k = Math.sin(u * 3.6 - ph) * w * 1.25 * u * (1 - u * .35), h = w * Math.pow(1 - u, .85) * .5, x = a[0] + d[0] * len * u + n[0] * k, y = a[1] + d[1] * len * u + n[1] * k; A.push([x + n[0] * h, y + n[1] * h]); B.push([x - n[0] * h, y - n[1] * h]); }
+  return polyPath([...A, ...B.reverse()]);
+}
+// ---------- heads: local frame, +x forward, y down, unit = head radius ----------
+function headShapes(f, C, T, u, pw = 0) {
+  const pl = pts => polyPath(pts.map(T)), po = (pts, c, x) => Object.assign({ p: pl(pts), c }, x), D = (pts, c) => ({ p: pl(pts), c }), ln = (pts, c, w) => ({ p: linePath(pts.map(T)), c, w: w * u }), dl = (pts, c, w) => Object.assign(ln(pts, c, w), { det: true });
+  const slit = (x, y, w, c = C.eye, k = 1) => po([[x - w * .55, y + .04 * k], [x + w * .5, y - .26 * k], [x + w * .44, y + .05 * k], [x - w * .15, y + .2 * k]], c, { det: true });
+  const hot = mx(C.glow, '#ffffff', .6), gold = C.gold || C.trim, goldS = C.gold2 || C.steel2;
+  // bare jaw with a hard cheek plane, a nose and a set mouth
+  const jaw = po([[-.55, -.5], [.8, -.62], [.94, -.12], [1.12, .16], [.92, .3], [.94, .44], [.86, .66], [.5, 1.06], [.02, .96], [-.5, .5]], C.skin, { s: C.skin2, h: mx(C.skin, '#ffe9c8', .4), clip: [D([[-.6, -.3], [.12, .1], [.34, .6], [.16, 1.1], [-.7, 1]], C.skin2), ln([[.6, .56], [.96, .5]], '#1a0a12', .09), ln([[.2, -.2], [1.0, -.26]], C.skin2, .2)] });
   switch (f.key) {
-    case 'REND': return [       // war-helm: keeled faceplate, split visor burning from inside, a swept steel horn
-      po([[-.35, -.72], [-1.15, -1.3], [-2.35, -1.5], [-3.0, -1.15], [-2.0, -1.02], [-1.05, -.35]], C.trim, { s: C.steel2, r: C.accent }),
-      po([[-1.0, -.55], [-.55, -1.12], [.35, -1.2], [1.0, -.72], [1.28, .02], [1.02, .62], [.72, 1.18], [.1, 1.12], [-.72, .82], [-1.06, .2]], C.trim, { s: C.steel2, r: C.accent, clip: [D([[-1.3, -1.3], [-.3, -1.2], [-.05, -.2], [-.42, .5], [-.1, 1.3], [-1.4, 1.2]], C.steel2), ln([[.36, -1.2], [.62, -.36], [1.3, .02]], C.dark, .09)] }),
-      po([[-.12, -.3], [.6, -.36], [1.24, -.06], [1.16, .2], [.56, .06], [-.06, .1]], '#0b0a12', { det: true }), slit(.68, -.02, 1.0, C.accent), slit(.74, -.03, .6, '#ffe2b0'),
-      { p: linePath([[.62, .36], [.52, 1.02]].map(T)), c: '#0b0a12', w: .1 * u, det: true }, { p: linePath([[.9, .32], [.76, .86]].map(T)), c: '#0b0a12', w: .1 * u, det: true }];
-    case 'KNOCKT': return [     // falcon half-mask: gold beak visor, blade feathers swept off the back of the hood
-      ...[[-1.15, -2.7, -.62], [-.62, -2.85, -.02], [-.1, -2.5, .56]].map(([y, x, y2], i) => po([[-.45, y * .7 - .1], [x, y2 - .55], [x * .72, y2 - .1], [-.7, y * .5 + .38]], i % 2 ? C.glow : C.accent, { s: '#8a5a10' })),
-      jaw, po([[.98, -.46], [.42, -1.14], [-.42, -1.2], [-1.02, -.74], [-1.12, .12], [-.8, .82], [-.42, 1.0], [-.34, .2], [.1, -.12], [.7, -.14]], C.main, { s: C.dark, r: C.accent }),
-      po([[-.36, -.62], [.62, -.8], [1.12, -.42], [1.72, .2], [1.06, .12], [.5, .16], [-.1, .02]], C.accent, { s: '#a8690f', clip: [ln([[-.36, -.6], [.62, -.78], [1.12, -.4], [1.7, .2]], '#fff0bd', .12)] }), slit(.72, -.1, .74, '#1a0a12'), slit(.76, -.11, .5, '#ffffff')];
-    case 'EUREKA': return [     // silver hair cut like a blade, comet-mark across the eye
-      po([[.2, -.9], [-.5, -1.2], [-1.35, -1.05], [-2.2, -.4], [-1.5, -.42], [-2.35, .5], [-1.4, .3], [-1.75, 1.15], [-.8, .75], [-.5, .3]], C.hair, { s: C.hair2, r: C.accent }), jaw,
-      po([[1.02, -.34], [.9, -.86], [.3, -1.3], [-.5, -1.2], [-1.0, -.6], [-.72, .42], [-.44, -.06], [-.16, .34], [.06, -.24], [.4, .02], [.56, -.42], [.86, -.16]], C.hair, { s: C.hair2, r: C.accent }),
-      po([[.36, .1], [1.0, .3], [.94, .44], [.38, .3]], C.accent, { det: true }), slit(.72, .06, .6, '#0c1226'), slit(.76, .04, .42, C.glow)];
-    case 'NINJA': return [      // lacquered war-hat pulled low, face lost in shadow except the eye
-      po([[-.6, -.5], [.8, -.5], [.98, .1], [.78, .72], [.36, 1.08], [-.2, .9], [-.62, .4]], '#0e0a18', { flat: true }), po([[-.62, .28], [.9, .36], [.78, .74], [.36, 1.1], [-.2, .94], [-.66, .5]], C.main, { s: C.dark }), slit(.6, .16, .86, C.accent), slit(.66, .15, .5, '#ffffff'),
-      po([[-2.35, .36], [-1.2, -.42], [-.16, -1.42], [.1, -1.42], [1.1, -.62], [2.3, .02], [1.4, .04], [.1, -.06], [-1.2, .2]], C.hat, { s: C.hat2, r: C.accent, clip: [ln([[-2.35, .38], [-1.2, .2], [.1, -.06], [1.4, .04], [2.3, .02]], C.accent, .2), ln([[-.05, -1.4], [-.5, .1]], C.hat2, .1), ln([[0, -1.4], [.7, .0]], C.hat2, .1)] })];
-    case 'SARISSAE': return [   // open-faced winged helm with a tall shark-fin crest
-      po([[.45, -.85], [.3, -1.75], [-.5, -2.35], [-1.85, -2.0], [-1.25, -1.45], [-1.75, -.9], [-.95, -.55]], C.accent, { s: C.accent2, clip: [ln([[.0, -1.0], [-.7, -2.1]], C.accent2, .1), ln([[-.4, -.9], [-1.2, -1.6]], C.accent2, .1)] }), jaw,
-      po([[1.14, -.36], [.72, -.98], [-.1, -1.2], [-.86, -.92], [-1.1, -.2], [-.86, .72], [-.3, .98], [-.1, .4], [.02, -.08], [.5, -.16], [.86, .3], [1.0, .14]], C.trim, { s: C.steel2, r: C.glow, clip: [ln([[1.14, -.34], [.4, -.42], [-1.1, -.2]], C.steel2, .1)] }),
-      po([[-.5, -.2], [-1.5, -.95], [-1.9, -.5], [-1.2, -.2], [-1.6, .1], [-.6, .24]], C.trim, { s: C.steel2 }), slit(.6, .02, .56, '#0b142c'), slit(.64, .01, .38, C.glow)];
+    case 'REND': { const st = { s: C.steel2, r: C.accent, h: C.hi }, horn = { s: '#1b1a26', h: C.hi, r: C.accent }; return [       // furnace helm: two swept horns, a keeled faceplate, fire behind the visor
+      po([[-.1, -.95], [-.5, -1.7], [-1.35, -2.35], [-2.3, -2.5], [-1.5, -1.9], [-.95, -1.1]], '#2f3040', horn),
+      po([[-1.05, -.5], [-.66, -1.14], [.16, -1.34], [.86, -.98], [1.22, -.34], [1.46, .3], [1.12, .56], [1.0, 1.0], [.6, 1.42], [-.04, 1.2], [-.76, .9], [-1.12, .24]], C.trim, Object.assign({}, st, { clip: [D([[-1.3, -1.4], [-.3, -1.3], [-.02, -.3], [-.4, .5], [-.06, 1.5], [-1.5, 1.3]], C.steel2), D([[.16, -1.4], [.9, -1.0], [1.26, -.34], [.6, -.52], [.1, -.7]], C.hi), ln([[.16, -1.34], [.62, -.5], [1.5, .3]], '#12101a', .08), ln([[-.4, .5], [.1, .62], [.56, 1.44]], '#12101a', .09)] })),
+      po([[-.16, -.42], [.62, -.52], [1.36, .04], [1.3, .3], [.7, .06], [-.1, .06]], '#07060c', { det: true }), slit(.66, -.1, 1.08, C.accent, 1.15), slit(.74, -.12, .74, hot),
+      dl([[.62, .36], [.56, 1.1]], pw > .3 ? C.accent : '#0b0a12', .12), dl([[.86, .32], [.78, .92]], pw > .3 ? C.accent : '#0b0a12', .12),
+      po([[-.05, -.72], [-.7, -1.32], [-1.7, -1.72], [-2.95, -1.6], [-3.7, -.95], [-2.65, -1.16], [-1.7, -.98], [-1.0, -.2], [-.42, -.14]], '#3a3b4e', Object.assign({}, horn, { clip: [[-.9, -1.4, -.75, -.3], [-1.35, -1.7, -1.3, -.7], [-1.85, -1.8, -1.85, -.95]].map(([a, b, c, e]) => ln([[a, b], [c, e]], '#16151f', .12)) })),
+      po([[-.1, -.62], [-.44, -.8], [-.72, -.42], [-.42, -.06], [-.1, -.2]], C.accent, { s: C.accent2, h: hot })]; }
+    case 'KNOCKT': return [     // sun-falcon: a hooked gold beak over the eyes, a crest of blades swept off the hood
+      ...[[-1.3, -3.2, -.95], [-.92, -3.35, -.3], [-.46, -3.1, .3], [-.02, -2.5, .78]].map(([y, x, y2], i) => po([[-.4, y * .75 - .16], [x * .62, (y * .75 + y2) / 2 - .52], [x, y2 - .34], [x * .66, y2 - .04], [-.7, y * .55 + .42]], i % 2 ? C.glow : C.accent, { s: '#8a5a10', h: '#fff6d8', clip: [ln([[-.5, y * .66 + .1], [x, y2 - .3]], '#a8690f', .09)] })),
+      jaw, po([[1.0, -.5], [.46, -1.2], [-.4, -1.3], [-1.04, -.82], [-1.18, .1], [-.88, .84], [-.46, 1.06], [-.36, .22], [.1, -.12], [.7, -.14]], C.main, { s: C.dark, r: C.accent, h: mx(C.main, '#ffffff', .3), clip: [ln([[-.4, 1.1], [-.34, .24], [.1, -.1]], C.accent, .16), ln([[-.4, -1.3], [-.7, -.3], [-.86, .84]], C.dark, .08)] }),
+      po([[-.5, -.7], [.1, -1.02], [.74, -.9], [1.24, -.46], [1.9, .3], [1.66, .34], [1.1, .16], [.5, .2], [-.12, .04]], C.accent, { s: '#a8690f', h: '#fffbe8', clip: [D([[-.5, -.2], [.5, -.1], [1.2, .02], [1.95, .4], [.4, .4], [-.5, .2]], '#b8740f'), ln([[-.3, -.62], [.7, -.6], [1.24, -.2]], '#8a5a10', .07)] }), slit(.72, -.13, .84, '#1a0a12', 1.2), slit(.78, -.15, .58, pw > .3 ? '#ffffff' : '#fff3c4')];
+    case 'EUREKA': return [     // silver hair thrown back like a comet's tail, a star-mark burning across the eye
+      po([[.2, -.9], [-.4, -1.35], [-1.3, -1.5], [-2.5, -1.15], [-1.75, -.92], [-2.95, -.1], [-1.9, -.16], [-2.6, .8], [-1.5, .42], [-1.8, 1.35], [-.8, .82], [-.5, .3]], C.hair, { s: C.hair2, r: C.accent, h: '#ffffff', clip: [ln([[-.4, -1.0], [-2.4, -1.1]], C.hair2, .1), ln([[-.6, -.4], [-2.8, -.1]], C.hair2, .1), ln([[-.7, .1], [-2.4, .7]], C.hair2, .1), pw > .2 ? D([[-1.8, -1.6], [-1.5, 1.6], [-3.2, 1.6], [-3.2, -1.6]], mx(C.hair2, C.glow, pw)) : null] }), jaw,
+      po([[1.04, -.34], [1.02, -.92], [.62, -1.0], [.5, -1.5], [.0, -1.28], [-.5, -1.42], [-1.05, -.66], [-.78, .5], [-.46, -.04], [-.2, .42], [.04, -.24], [.36, .08], [.52, -.44], [.8, -.06], [.86, -.42]], C.hair, { s: C.hair2, r: C.accent, h: '#ffffff', clip: [ln([[.4, -1.2], [.04, -.24]], C.hair2, .08), ln([[-.3, -1.3], [-.46, -.04]], C.hair2, .08)] }),
+      po([[.3, .16], [1.06, .28], [.98, .46], [.62, .4], [.5, .78], [.42, .36]], C.accent, { det: true }), slit(.74, .04, .7, '#0c1226', 1.15), slit(.8, .02, .5, pw > .3 ? '#ffffff' : C.glow),
+      po([[-.3, .5], [-.14, .5], [-.2, 1.1], [-.34, .8]], C.accent, { det: true })];
+    case 'NINJA': return [      // lacquered war-hat pulled low over a fanged half-mask; only the eye is lit
+      po([[-.6, -.5], [.8, -.5], [1.0, .06], [.8, .72], [.36, 1.08], [-.2, .9], [-.62, .4]], '#0a0712', { flat: true }),
+      po([[-.7, .3], [.2, .34], [.94, .22], [1.2, .42], [.98, .74], [.72, 1.22], [.3, 1.3], [-.26, .98], [-.7, .62]], '#4a4168', { s: '#1c1530', r: C.accent, h: '#a79bd6', clip: [ln([[.26, .8], [1.1, .64]], '#0a0712', .12)] }), ...[[.42, 1], [.66, .92], [.9, .8]].map(([x, k]) => po([[x - .1, .68], [x + .1, .64], [x + .03, .68 + .3 * k]], '#f2ecff', { det: true })),
+      slit(.6, .12, .98, C.accent, 1.2), slit(.68, .1, .62, '#ffffff'),
+      po([[-2.75, .56], [-1.9, -.04], [-1.0, -.62], [-.14, -1.62], [.12, -1.62], [1.0, -.76], [1.9, -.3], [2.65, .16], [1.5, .14], [.1, .02], [-1.3, .32]], C.hat, { s: C.hat2, r: C.accent, h: '#6f62a8', clip: [...[[-2.0, .3], [-1.0, .2], [.0, .1], [.95, .1], [1.8, .14]].map(([x, y]) => ln([[0, -1.6], [x, y]], C.hat2, .09)), ln([[-1.1, -.52], [.0, -.68], [1.1, -.7]], C.hat2, .08), ln([[-2.75, .58], [-1.3, .32], [.1, .02], [1.5, .14], [2.65, .18]], C.accent, .22)] }),
+      po([[-.2, -1.56], [.0, -1.95], [.18, -1.56]], C.accent, { s: C.accent2 }), po([[1.5, .16], [1.72, .15], [1.76, .95], [1.62, 1.12], [1.48, .92]], '#efe6d2', { flat: true, clip: [ln([[1.6, .36], [1.62, .86]], C.accent, .1)] })];
+    case 'SARISSAE': return [   // tide-hoplite: open winged helm, a breaking wave for a crest
+      po([[.5, -.88], [.62, -1.5], [.3, -2.2], [-.5, -2.7], [-1.6, -2.62], [-2.4, -1.95], [-1.8, -2.0], [-2.25, -1.2], [-1.6, -1.4], [-1.75, -.7], [-1.0, -.5]], C.accent, { s: C.accent2, r: '#ffb38a', h: '#ffc3a0', clip: [[-.5, -2.3], [-1.1, -2.1], [-1.6, -1.5]].map(([x, y]) => ln([[-.1 + x * .2, -1.0], [x, y]], C.accent2, .1)) }), jaw,
+      po([[1.2, -.42], [.78, -1.04], [-.08, -1.3], [-.9, -1.0], [-1.16, -.24], [-.94, .72], [-.4, 1.12], [-.12, .5], [.0, -.06], [.5, -.18], [.88, .36], [1.06, .16]], C.trim, { s: C.steel2, r: C.glow, h: '#ffffff', clip: [ln([[1.2, -.38], [.4, -.48], [-1.2, -.2]], gold, .17), ln([[-.4, 1.12], [-.12, .5], [.0, -.06], [.5, -.18], [.88, .36]], gold, .14)] }),
+      po([[-.3, -.24], [-1.3, -1.15], [-2.35, -1.3], [-1.75, -.86], [-2.2, -.66], [-1.6, -.42], [-1.85, -.1], [-1.2, .02], [-.6, .3]], C.trim, { s: C.steel2, h: '#ffffff', clip: [ln([[-.5, -.1], [-2.1, -1.2]], C.steel2, .08), ln([[-.5, .06], [-2.0, -.62]], C.steel2, .08)] }), po([[-.62, -.12], [-.4, -.34], [-.16, -.12], [-.4, .12]], C.glow, { s: C.main, h: '#ffffff' }),
+      slit(.62, .04, .66, '#0b142c', 1.15), slit(.7, .02, .46, pw > .3 ? '#ffffff' : C.glow)];
   }
   return [jaw];
 }
 // ---------- the whole fighter (J computed at the canvas origin, facing right) ----------
 const LIMB = {      // half-widths: [hip, knee, ankle], [shoulder, elbow, wrist], head radius, torso [hip, waist, chest, shoulder]
-  REND: { leg: [6.6, 4.5, 3.6], arm: [4.8, 3.7, 3.3], head: 7.6, tor: [6.4, 5.4, 9.8, 10.2] }, KNOCKT: { leg: [5.2, 3.3, 2.0], arm: [3.3, 2.5, 1.8], head: 7.2, tor: [5.3, 3.9, 7.2, 7.4] },
-  EUREKA: { leg: [5.6, 4.6, 7.0], arm: [3.6, 2.8, 2.2], head: 7.2, tor: [5.4, 4.1, 7.2, 7.4] }, NINJA: { leg: [5.6, 3.6, 2.2], arm: [3.6, 2.7, 2.0], head: 7.0, tor: [5.4, 4.1, 7.5, 7.8] },
-  SARISSAE: { leg: [5.6, 3.8, 2.8], arm: [3.6, 2.8, 2.2], head: 7.1, tor: [5.6, 4.0, 7.3, 7.6] }
+  REND: { leg: [7, 4.7, 3.7], arm: [5.2, 4, 3.5], head: 7.8, tor: [6.6, 5.4, 10.6, 11.4] }, KNOCKT: { leg: [5.5, 3.3, 2.0], arm: [3.4, 2.5, 1.8], head: 6.7, tor: [5.4, 3.7, 7.4, 7.8] },
+  EUREKA: { leg: [5.6, 4.6, 7.0], arm: [3.9, 3.0, 2.2], head: 6.7, tor: [5.2, 3.9, 7.5, 7.8] }, NINJA: { leg: [5.8, 3.6, 2.2], arm: [3.8, 2.8, 2.0], head: 6.7, tor: [5.4, 4.0, 7.8, 8.2] },
+  SARISSAE: { leg: [5.9, 3.9, 2.8], arm: [3.8, 2.9, 2.2], head: 6.7, tor: [5.6, 3.9, 7.6, 8] }
 };
 function paintFighter(g, f, J, o) {
-  const K = SPR_K, s = J.s, m = K * s, C = inkPal(f.col), key = f.key, L = J.L, W = LIMB[key] || LIMB.KNOCKT, ow = 0.95 * K * Math.sqrt(s);
-  const P = p => [SPR_CX + p[0] * K, SPR_CY + p[1] * K], S = [], far = c => mixHex(c, C.dark, 0.5), zf = (...ks) => ks.reduce((a, k) => a + L[k][2], 0) / ks.length;
-  const add = (z, list) => { for (const q of list) S.push(Object.assign(q, { z })); }; PZ.ink = o.ink;
-  const ch = o.chains, cloth = (i, z, c, s2, w0, w1, opt) => { if (!ch[i]) return; const p = clothShape(ch[i].p.map(p => P([p.x, p.y])), w0 * m, w1 * m, Object.assign({ ph: o.ph }, opt)), md = p.mid; add(z, [{ p, c, s: s2, d: 1.5, clip: opt.forks ? [{ p: linePath(md.slice(1).map((q, k) => [q[0], q[1] + (2 + k * .5) * m])), c: s2, w: 1.5 * m }] : null }]); };
+  const K = SPR_K, s = J.s, m = K * s, C = inkPal(f.col), key = f.key, L = J.L, W = LIMB[key] || LIMB.KNOCKT, ow = 0.95 * K * Math.sqrt(s), pw = Math.round((o.pw || 0) * 8) / 8, ph = o.ph || 0;
+  const P = p => [SPR_CX + p[0] * K, SPR_CY + p[1] * K], S = [], far = c => mx(c, C.dark, 0.5), zf = (...ks) => ks.reduce((a, k) => a + L[k][2], 0) / ks.length;
+  const add = (z, list) => { for (const q of list) if (q) { q.z = z; S.push(q); } }; PZ.ink = o.ink;
+  const R1 = key === 'REND', K1 = key === 'KNOCKT', E1 = key === 'EUREKA', N1 = key === 'NINJA', M1 = key === 'SARISSAE';
+  const hot = mx(C.glow, '#ffffff', .55), gold = C.gold || C.trim, goldS = C.gold2 || C.steel2, pg = pts => polyPath(pts), D = (pts, c) => ({ p: polyPath(pts), c }), ln = (pts, c, w) => ({ p: linePath(pts), c, w: w * m }), cur = (p, c, w) => ({ p, c, w: w * m });
+  const hp = P(J.hip), cp = P(J.chest), u = nrm(cp[0] - hp[0], cp[1] - hp[1]), n = [-u[1], u[0]], Lt = Math.hypot(cp[0] - hp[0], cp[1] - hp[1]), wide = 1 + .16 * Math.min(1, Math.abs(J.tw)), pt = (t, w) => [hp[0] + u[0] * t * Lt + n[0] * w * m, hp[1] + u[1] * t * Lt + n[1] * w * m];
+  // ---- cloth: a long gradient, a bound hem, folds that follow it
+  const ch = o.chains, grad = (p, stops) => { const a = p.mid[0], b = p.mid[p.mid.length - 1], q = g.createLinearGradient(a[0], a[1], b[0] + .01, b[1]); for (const [t, c] of stops) q.addColorStop(t, c); return q; };
+  const cloth = (i, z, stops, s2, w0, w1, opt, deco) => { if (!ch[i]) return; const p = clothShape(ch[i].p.map(p => P([p.x, p.y])), w0 * m, w1 * m, Object.assign({ ph }, opt)); add(z, [{ p, c: grad(p, stops), s: s2, d: 1.5, clip: deco ? deco(p) : null }]); return p; };
+  const ember = (p, z, k, len) => { for (let i = 0; i < k; i++) { const q = p.at(1, lerp(-.8, .8, i / (k - 1 || 1))), l = len * (.7 + .5 * Math.sin(ph * 2.3 + i * 2.1)) * m; add(z, [{ p: lickPath(q, p.te, l, 4.4 * m, ph * 2 + i), c: C.accent, det: true }, { p: lickPath(q, p.te, l * .55, 2.4 * m, ph * 2 + i), c: hot, det: true }]); } };
+  const crim = mx(C.accent, '#7a0f1e', .55), night = '#120a22';
   switch (key) {
-    case 'REND': cloth(0, -60, C.accent, C.accent2, 5.5, 12.5, { wave: 3 * m, forks: 3, tear: 9 * m }); break;
-    case 'KNOCKT': cloth(0, -55, C.scarf || C.accent, C.scarf2 || C.accent2, 5, 4.6, { wave: 2.4 * m, forks: 2, tear: 8 * m }); break;
-    case 'EUREKA': cloth(0, -24, C.accent, C.accent2, 2, 1.1, { wave: 3 * m }); cloth(1, -26, C.accent2, C.dark, 2, 1.1, { wave: 3 * m, ph: 1.6 + o.ph }); break;
-    case 'NINJA': cloth(0, -34, C.accent, C.accent2, 2.8, 1.9, { wave: 4 * m }); cloth(1, -36, C.accent2, C.dark, 2.8, 1.7, { wave: 4 * m, ph: 2 + o.ph }); break;
-    case 'SARISSAE': cloth(0, -16, C.accent, C.accent2, 3.4, 2.4, { wave: 2 * m }); break;
+    case 'REND': { const p = cloth(0, -60, [[0, C.accent], [.45, mx(C.accent, '#b3200f', .45)], [.8, '#5a1020'], [1, '#1c0c18']], '#4a0f16', 6, 14.5, { wave: 3 * m, forks: 4, tear: 11 * m }, p => [cur(p.line(.45, .1, .98), '#5e1210', 1.6), cur(p.line(-.35, .2, .98), '#6e180f', 1.2), cur(p, pw > .2 ? hot : C.accent, 1.9)]); if (p && pw > .2) ember(p, -61, 5, 12 + 16 * pw); break; }
+    case 'KNOCKT': cloth(0, -55, [[0, C.scarf || C.accent], [.6, mx(C.scarf || C.accent, C.scarf2 || C.accent2, .4)], [1, C.scarf2 || C.accent2]], C.scarf2 || C.accent2, 5, 5.4, { wave: 2.4 * m, forks: 2, tear: 9 * m }, p => [cur(p.line(.2), C.scarf2 || C.accent2, 1), cur(p, C.accent, 1.5)]); break;
+    case 'EUREKA': cloth(0, -24, [[0, C.accent], [.55, C.accent], [1, '#e9feff']], C.accent2, 2.4, 1.7, { wave: 3 * m }, p => [cur(p.line(-.2), hot, .8)]); cloth(1, -26, [[0, C.accent2], [1, C.accent]], C.dark, 2.4, 1.5, { wave: 3 * m, ph: 1.6 + ph }); break;
+    case 'NINJA': { const a = cloth(0, -34, [[0, C.accent], [.5, C.accent], [1, '#3a0f6b']], C.accent2, 3.2, 2.8, { wave: 4 * m }, p => [cur(p.line(.1), C.accent2, 1.1), cur(p.line(-.55), hot, .7)]), b = cloth(1, -36, [[0, C.accent2], [.6, '#3a1266'], [1, night]], C.dark, 3.2, 2.5, { wave: 4 * m, ph: 2 + ph }, p => [cur(p, C.accent, .9)]); if (pw > .2) for (const q of [a, b]) if (q) ember(q, -37, 2, 9 + 15 * pw); break; }
+    case 'SARISSAE': cloth(0, -16, [[0, C.accent], [.5, mx(C.accent, '#ff3f7f', .5)], [1, '#7a1a5e']], C.accent2, 3.8, 3.4, { wave: 2 * m }, p => [cur(p.line(.15), C.accent2, 1.1), cur(p.line(-.5), '#ffb38a', .8)]); break;
   }
-  if (key === 'KNOCKT') {                 // wings: long knife feathers, folded into a cloak of blades at rest
-    const open = o.wing ? 1 : 0, flap = o.wing === 2 ? 0.35 : o.wing === 3 ? -0.35 : 0, an = P([lerp(J.chest[0], J.hip[0], 0.2) - 4 * s, lerp(J.chest[1], J.hip[1], 0.2)]);
-    for (let i = 5; i >= 0; i--) { const a = (lerp(202 + i * 8, 150 + i * 21, open) + flap * 42 * (1 - i / 8)) * D2R, Lf = lerp(20 + i * 3.4, 88 - i * 8, open) * m, w = lerp(2.4, 5.6 - i * .4, open) * m, q = [Math.sin(a), Math.cos(a)], n = [-q[1], q[0]], at = (t, k) => [an[0] + q[0] * t * Lf + n[0] * k * w, an[1] + q[1] * t * Lf + n[1] * k * w];
-      add(-70 - i, [{ p: polyPath([at(0, .3), at(.3, 1), at(.78, 1), at(1.06, .2), at(.84, -.5), at(.3, -.7), at(0, -.3)]), c: i % 2 ? C.accent : C.glow, s: '#8a5a10', clip: [{ p: linePath([at(.1, 0), at(.95, .15)]), c: '#a8690f', w: .6 * m }] }]); }
+  // ---- what stands behind the fighter
+  if (K1) {                 // wings: long knife feathers, folded into a cloak of blades at rest, lifting as the combo climbs
+    const full = o.wing ? 1 : 0, open = Math.max(full, pw * .55), flap = o.wing === 2 ? 0.35 : o.wing === 3 ? -0.35 : pw * .05 * Math.sin(ph), an = P([lerp(J.chest[0], J.hip[0], 0.2) - 4 * s, lerp(J.chest[1], J.hip[1], 0.2)]);
+    for (const lay of [1, 0]) for (let i = 5; i >= 0; i--) { const a = (lerp(200 + i * 9, 150 + i * 21, open) + flap * 42 * (1 - i / 8) + lay * 7) * D2R, Lf = lerp(25 + i * 4.2, 90 - i * 8, open) * m * (lay ? .72 : 1), w = lerp(3, 6 - i * .4, open) * m, q = [Math.sin(a), Math.cos(a)], k = [-q[1], q[0]], at = (t, e) => [an[0] + q[0] * t * Lf + k[0] * e * w, an[1] + q[1] * t * Lf + k[1] * e * w];
+      add(-70 - i - lay * 10, [{ p: pg([at(0, .3), at(.3, 1), at(.78, 1.05), at(1.08, .2), at(.86, -.55), at(.3, -.7), at(0, -.3)]), c: lay ? '#c98a17' : i % 2 ? C.accent : C.glow, s: '#8a5a10', h: lay ? null : '#fffbe8', clip: lay ? null : [{ p: linePath([at(.1, 0), at(.95, .15)]), c: '#a8690f', w: .8 * m }, D([at(.8, 2), at(1.2, 2), at(1.2, -2), at(.88, -2)], pw > .3 ? '#ffffff' : '#fff1c4')] }]); }
+    const q = (a, b) => pt(a, b); add(-6, [{ p: pg([q(.06, -8), q(.86, -15), q(.94, -10.4), q(.14, -3.6)]), c: '#5a2f22', s: '#2a1420', h: '#9a5d3f', clip: [ln([q(.3, -20), q(.3, 0)], C.accent, 1.4), ln([q(.72, -20), q(.72, 0)], C.accent, 1.4)] }]); for (const [a, b] of [[-15.5, 1.24], [-13, 1.32], [-10.6, 1.22]]) add(-6.5, [{ p: pg([q(.86, a + 2.8), q(b - .02, a - .6), q(b + .08, a - 2.4), q(b - .06, a - 3), q(.82, a + 1.6)]), c: C.scarf || C.accent, s: C.scarf2 || C.accent2 }]);
+  }
+  if (E1) {                 // the split tail of the star-coat
+    for (const [sd, k] of [['b', -1], ['f', 1]]) { const h0 = P(J[sd + 'Hip']), k0 = P(J[sd + 'Knee']), sw = Math.sin(ph * .8 + k) * 2, a = mix2(h0, k0, .9), e = [a[0] - (11 + sw) * m, a[1] + (6 + k * 2) * m], p = pg([pt(.3, -4), pt(.1, -6.4), [lerp(h0[0], e[0], .55) - 4 * m, lerp(h0[1], e[1], .5)], [e[0] - 3 * m, e[1] - 2 * m], [e[0] + 1 * m, e[1] + 6 * m], [e[0] + 5.5 * m, e[1] - 1.5 * m], pt(.0, 1.5)]); add(k > 0 ? -5 : -28, [{ p, c: k > 0 ? C.top : far(C.top), s: C.top2, r: C.rim, h: k > 0 ? '#ffffff' : null, clip: [{ p, c: C.accent, w: 1.8 * m }] }]); }
   }
   const lim = (sd, a) => (o.limb && o.limb.src === sd + a ? o.limb.k : 0);
+  // ---- legs
   for (const sd of ['b', 'f']) {
     const back = sd === 'b', t = c => back ? far(c) : c, H = P(J[sd + 'Hip']), Kn = P(J[sd + 'Knee']); let Ft = P(J[sd + 'Foot']); const k = lim(sd, 'f'); if (k) Ft = [Kn[0] + (Ft[0] - Kn[0]) * (1 + .3 * k), Kn[1] + (Ft[1] - Kn[1]) * (1 + .3 * k)];
-    const fd = [L[sd + 'FootD'][0], L[sd + 'FootD'][1]], up = nrm(Kn[0] - Ft[0], Kn[1] - Ft[1]), fs = (1 + .3 * k) * m * (key === 'REND' ? 1.2 : 1), ft = (x, y) => [Ft[0] + (fd[0] * x - up[0] * y) * fs, Ft[1] + (fd[1] * x - up[1] * y) * fs], z = zf(sd + 'Hip', sd + 'Knee', sd + 'Foot');
-    const armor = t(C.trim), arS = t(C.steel2), rim = back ? null : C.rim, out = [];
-    const boot = { p: polyPath([ft(-2.6, -3.4), ft(-3.4, 2.4), ft(8.8, 2.4), ft(8.2, .6), ft(3.2, -1.6), ft(2.6, -3.6)]), c: t(C.boot), s: t(C.dark) }, w = W.leg.map(q => q * m);
-    if (key === 'EUREKA') {               // split war-hakama: a wide blade of cloth from the knee
-      const d2 = nrm(Ft[0] - Kn[0], Ft[1] - Kn[1]), n2 = [d2[1], -d2[0]], d1 = nrm(Kn[0] - H[0], Kn[1] - H[1]), n1 = [d1[1], -d1[0]], pt = (B, n, d, a, b) => [B[0] + n[0] * a * m + d[0] * b * m, B[1] + n[1] * a * m + d[1] * b * m];
-      out.push(boot, { p: polyPath([pt(H, n1, d1, 5, -1), pt(Kn, n1, d1, 5, -2), pt(Kn, n2, d2, 5, 3), pt(Ft, n2, d2, 6.4, -1), pt(Ft, n2, d2, 2.4, -4), pt(Ft, n2, d2, -.5, 1.4), pt(Ft, n2, d2, -4.4, -3), pt(Ft, n2, d2, -7.4, 1.6), pt(Kn, n2, d2, -5, 4), pt(H, n1, d1, -5.4, 0)]), c: t(C.main), s: t(C.dark), r: rim, clip: [{ p: linePath([pt(Kn, n2, d2, 0, 2), pt(Ft, n2, d2, -1, 1)]), c: t(C.dark), w: 1 * m }] });
+    const fd = [L[sd + 'FootD'][0], L[sd + 'FootD'][1]], up = nrm(Kn[0] - Ft[0], Kn[1] - Ft[1]), fs = (1 + .3 * k) * m * (R1 ? 1.2 : 1), ft = (x, y) => [Ft[0] + (fd[0] * x - up[0] * y) * fs, Ft[1] + (fd[1] * x - up[1] * y) * fs], z = zf(sd + 'Hip', sd + 'Knee', sd + 'Foot');
+    const armor = t(C.trim), arS = t(C.steel2), hi = back ? null : (C.hi || '#ffffff'), rim = back ? null : C.rim, out = [], th = boneAt(H, Kn, m), sh = boneAt(Kn, Ft, m), kn = boneFa(Kn, Ft, m), w = W.leg.map(q => q * m);
+    const boot = R1 ? { p: pg([ft(-3, -4), ft(-4, 2.4), ft(10.8, 2.4), ft(9, -.2), ft(4.4, -2.4), ft(3, -4.4)]), c: armor, s: arS, h: hi, clip: [ln([ft(2.2, -4), ft(3.4, 3)], t('#12101a'), .7), ln([ft(5.8, -3), ft(6.6, 3)], t('#12101a'), .7)] } : { p: pg([ft(-2.6, -3.4), ft(-3.4, 2.4), ft(9.6, 2.4), ft(8.4, .5), ft(3.4, -1.7), ft(2.6, -3.6)]), c: t(M1 ? gold : C.boot), s: t(M1 ? goldS : C.dark), h: back ? null : mx(C.boot, '#ffffff', .3) };
+    if (E1) {               // split war-hakama cut from the night sky: teal at the hip, stars at the hem
+      const d2 = nrm(Ft[0] - Kn[0], Ft[1] - Kn[1]), n2 = [d2[1], -d2[0]], d1 = nrm(Kn[0] - H[0], Kn[1] - H[1]), n1 = [d1[1], -d1[0]], q = (B, n, d, a, b) => [B[0] + n[0] * a * m + d[0] * b * m, B[1] + n[1] * a * m + d[1] * b * m], gr = g.createLinearGradient(H[0], H[1], Ft[0], Ft[1] + .01); gr.addColorStop(0, t(C.main)); gr.addColorStop(.45, t(mx(C.main, '#1a1550', .5))); gr.addColorStop(1, t('#150c3a'));
+      const p = pg([q(H, n1, d1, 5.2, -1), q(Kn, n1, d1, 5.6, -2), q(Kn, n2, d2, 5.4, 3), q(Ft, n2, d2, 7.6, -1.5), q(Ft, n2, d2, 5.4, 1.6), q(Ft, n2, d2, 2.4, -4.4), q(Ft, n2, d2, -.8, 1.8), q(Ft, n2, d2, -4.6, -3.4), q(Ft, n2, d2, -8.6, 2), q(Kn, n2, d2, -5.4, 4), q(H, n1, d1, -5.6, 0)]), stars = [[.12, 2.5, 1.0], [.26, -2.4, .8], [.4, .9, 1.4], [.56, -3.6, 1], [.62, 3.6, .9], [.76, .4, 1.5], [.9, -4.4, 1.2], [.9, 4, 1]], tw = i => .75 + .4 * Math.sin(ph * .9 + i * 1.7) + pw * .6;
+      const sp = stars.map(([a, b]) => sh(a, b)); out.push(boot, { p, c: gr, s: t('#0a0826'), r: rim, h: back ? null : C.accent, clip: [ln([q(Kn, n2, d2, .6, 2), q(Ft, n2, d2, -1, 1)], t('#0a0826'), 1), back ? null : ln([sp[0], sp[2], sp[4], sp[5], sp[7]], mx(C.accent, '#150c3a', .35), .6), ...stars.map(([a, b, r], i) => { const c = sp[i], e = r * m * tw(i) * 1.35, v = e * .22; return D([[c[0], c[1] - e], [c[0] + v, c[1] - v], [c[0] + e, c[1]], [c[0] + v, c[1] + v], [c[0], c[1] + e], [c[0] - v, c[1] + v], [c[0] - e, c[1]], [c[0] - v, c[1] - v]], back ? C.accent2 : '#ffffff'); }), { p, c: t(C.accent), w: 1.2 * m }] });
     } else {
-      out.push(boot, { p: hardLimb(H, Kn, Ft, w, [1.05, key === 'REND' ? .95 : 1.1]), c: t(key === 'SARISSAE' ? C.skin : C.main), s: t(key === 'SARISSAE' ? C.skin2 : C.dark), r: rim });
-      const g0 = key === 'REND' ? .1 : key === 'SARISSAE' ? .08 : .3;             // greave + knee spike
-      out.push({ p: segPoly(Kn, Ft, W.leg[1] * 1.16 * m, W.leg[2] * 1.25 * m, W.leg[1] * (key === 'NINJA' ? .3 : 1.05) * m, W.leg[2] * 1.1 * m, g0, 1.02), c: key === 'NINJA' ? t(C.trim) : armor, s: key === 'NINJA' ? t(C.dark) : arS });
-      if (key !== 'NINJA') { const d2 = nrm(Ft[0] - Kn[0], Ft[1] - Kn[1]), n2 = [d2[1], -d2[0]], q = (a, b) => [Kn[0] + n2[0] * a * m + d2[0] * b * m, Kn[1] + n2[1] * a * m + d2[1] * b * m], kk = key === 'REND' ? 1.35 : 1; out.push({ p: polyPath([q(1.5 * kk, -4.6 * kk), q(6.2 * kk, -1.6), q(5 * kk, 3 * kk), q(.6, 4 * kk), q(-1.6 * kk, -.6)]), c: armor, s: arS }); }
+      out.push(boot, { p: hardLimb(H, Kn, Ft, w, [1.05, R1 ? .95 : 1.1]), c: t(M1 ? C.skin : C.main), s: t(M1 ? C.skin2 : C.dark), r: rim, h: back ? null : mx(M1 ? C.skin : C.main, '#ffffff', .25), clip: M1 ? [ln([th(.3, 4.6), th(.85, 2)], t(C.skin2), .8)] : N1 ? [ln([th(.1, -1), th(1, .6)], t(C.dark), .9)] : null });
+      if (R1) {             // cuisse, long knee spike, a greave in three lames with the heat showing between them
+        out.push({ p: pg([th(.12, 2), th(.2, 8), th(.62, 7.4), th(.82, 5.4), th(.76, -1.4), th(.3, -3)]), c: armor, s: arS, h: hi, clip: [ln([th(.46, 9), th(.52, -4)], t('#12101a'), .8)] });
+        out.push({ p: pg([sh(.08, 5.8), sh(.5, 5.8), sh(1, 4.6), sh(1.02, -4.6), sh(.5, -6.2), sh(.16, -5)]), c: armor, s: arS, r: back ? null : C.accent, h: hi, clip: [D([sh(0, -1.4), sh(1.1, -.8), sh(1.1, -9), sh(0, -9)], arS), ln([sh(.44, 9), sh(.52, -9)], t(pw > .2 ? C.accent : C.accent2), 1 + pw), ln([sh(.7, 9), sh(.78, -9)], t(pw > .2 ? C.accent : C.accent2), 1 + pw), ln([sh(.1, 2.2), sh(1, 1.6)], t('#12101a'), .6)] });
+        out.push({ p: pg([kn(-7, 2), kn(-5.6, 6.6), kn(-6.4, 11), kn(-.4, 8.6), kn(5, 5.6), kn(4.6, -.4), kn(-1, -2.4)]), c: armor, s: arS, r: back ? null : C.accent, h: hi, clip: [D([kn(-2.4, 2.4), kn(-.4, 5), kn(1.6, 2.6), kn(-.4, .6)], t(C.accent))] });
+      } else if (K1) {      // laced hunting boot, thigh strap with a gold blade-guard
+        out.push({ p: pg([th(.3, 5.8), th(.42, 6.4), th(.5, -6.4), th(.38, -6.2)]), c: t('#5a2f22'), s: t('#2a1420') }, { p: pg([th(.18, 4), th(.34, 8.2), th(.74, 5.8), th(.6, 1.4)]), c: t(C.accent), s: t('#8a5a10'), h: back ? null : '#fffbe8' });
+        out.push({ p: pg([sh(.04, 4.6), sh(.5, 3.6), sh(1, 2.7), sh(1, -2.7), sh(.46, -4.9), sh(.1, -3.8)]), c: t('#e6d9d4'), s: t('#8d7a80'), h: hi, clip: [D([sh(0, -1), sh(1.1, -.5), sh(1.1, -8), sh(0, -8)], t('#8d7a80')), ...[.3, .5, .7, .88].map(a => ln([sh(a - .06, 6), sh(a + .06, -6)], t('#5a2f22'), .9))] }, { p: pg([kn(-5.4, 1), kn(-3, 6), kn(-1, 7.4), kn(4, 4.4), kn(3, -.6), kn(-2, -1.6)]), c: t(C.accent), s: t('#8a5a10'), h: back ? null : '#fffbe8' });
+      } else if (N1) {      // wrapped shins under a black plate
+        out.push({ p: pg([sh(.24, 4.5), sh(.6, 3.7), sh(1.02, 2.9), sh(1.02, -2.6), sh(.5, -4.3), sh(.26, -3.6)]), c: t('#57497e'), s: t(C.dark), h: back ? null : '#9d8fd0', clip: [.34, .48, .62, .76, .9].map(a => ln([sh(a - .05, 6), sh(a + .06, -6)], t('#241a40'), .9)) }, { p: pg([kn(-5, .4), kn(-2.8, 5), kn(.6, 6.2), kn(9, 3.8), kn(6, 1), kn(1, -1.2)]), c: t('#2b2342'), s: t(C.dark), r: back ? null : C.accent, h: back ? null : '#8678b8', clip: [ln([kn(-4, 2.4), kn(8, 3)], t(C.accent), .8)] });
+      } else {              // gold-edged greave with a small wing at the calf
+        out.push({ p: pg([sh(.3, -3), sh(.12, -9.5), sh(.42, -7.2), sh(.38, -10), sh(.72, -4.4), sh(.6, -2)]), c: t(C.trim), s: arS, h: hi }); out.push({ p: pg([sh(-.02, 5), sh(.5, 4.8), sh(1, 3.8), sh(1, -3.4), sh(.5, -5.2), sh(.12, -4)]), c: armor, s: arS, h: hi, clip: [D([sh(0, -1), sh(1.1, -.6), sh(1.1, -9), sh(0, -9)], arS), ln([sh(.02, 1.4), sh(1, 1)], t(gold), 1), ln([sh(.94, 9), sh(.94, -9)], t(gold), 1.8)] });
+        out.push({ p: pg([kn(-6, 1.4), kn(-3.4, 6.8), kn(1.4, 7.2), kn(5.2, 3.6), kn(2.6, -.8), kn(-2.4, -1.8)]), c: armor, s: arS, h: hi, clip: [D([kn(-2.6, 2.6), kn(-.4, 5), kn(1.8, 2.8), kn(-.4, .8)], t(C.glow)), { p: pg([kn(-6, 1.4), kn(-3.4, 6.8), kn(1.4, 7.2), kn(5.2, 3.6), kn(2.6, -.8), kn(-2.4, -1.8)]), c: t(gold), w: 1.5 * m }] });
+      }
     }
     add(z, out);
   }
-  const hp = P(J.hip), cp = P(J.chest), u = nrm(cp[0] - hp[0], cp[1] - hp[1]), n = [-u[1], u[0]], Lt = Math.hypot(cp[0] - hp[0], cp[1] - hp[1]), wide = 1 + .16 * Math.min(1, Math.abs(J.tw)), pt = (t, w) => [hp[0] + u[0] * t * Lt + n[0] * w * m, hp[1] + u[1] * t * Lt + n[1] * w * m], [hw, ww, cw, sw] = W.tor, D = (pts, c) => ({ p: polyPath(pts), c }), ln = (pts, c, w) => ({ p: linePath(pts), c, w: w * m });
-  const tor = polyPath([pt(-.22, hw * .55), pt(.02, hw), pt(.36, ww), pt(.62, cw * .95 * wide), pt(.86, cw * wide), pt(1.04, sw * .72), pt(1.12, 2.4), pt(1.12, -2.4), pt(1.04, -sw * .8), pt(.84, -cw * 1.02 * wide), pt(.6, -cw * .86 * wide), pt(.36, -ww * 1.02), pt(.02, -hw * 1.02), pt(-.22, -hw * .6)]);
-  add(-.2, [{ p: segPoly(P(J.chest), P(J.head), 2.7 * m, 2.3 * m, 2.9 * m, 2.5 * m), c: key === 'EUREKA' || key === 'SARISSAE' ? C.skin2 : C.dark, flat: true }]);
-  const deco = { REND: [D([pt(.5, cw * 1.2), pt(1.1, sw), pt(1.1, -sw), pt(.56, -cw * 1.2), pt(.66, 0)], C.trim), D([pt(.52, -1), pt(1.2, -2), pt(1.2, -20), pt(.4, -20)], C.steel2), ln([pt(.66, 0), pt(1.1, 1)], C.dark, .8), D([pt(.0, 20), pt(.15, 20), pt(.15, -20), pt(.0, -20)], C.dark), D([pt(-.02, 1.6), pt(.17, 1.6), pt(.17, 5.4), pt(-.02, 5.4)], C.accent)],
-    KNOCKT: [D([pt(.62, 20), pt(.94, 20), pt(.74, 0), pt(.94, -20), pt(.62, -20), pt(.5, 0)], C.accent), ln([pt(.46, 0), pt(-.1, 2)], C.dark, .8), D([pt(.02, 20), pt(.13, 20), pt(.1, -20), pt(-.01, -20)], C.accent)],
-    EUREKA: [D([pt(1.2, 20), pt(.94, 3), pt(.34, -20), pt(1.2, -20)], C.top2), ln([pt(1.0, 4.6), pt(.3, -6)], C.accent, 1.3), D([pt(.0, 20), pt(.2, 20), pt(.2, -20), pt(.0, -20)], C.accent), ln([pt(.1, 20), pt(.1, -20)], C.accent2, .8)],
-    NINJA: [ln([pt(1.1, 4.4), pt(.5, -.5), pt(.1, -6)], C.accent, 1.2), D([pt(.02, 20), pt(.22, 20), pt(.22, -20), pt(.02, -20)], C.trim), ln([pt(.12, 20), pt(.12, -20)], C.dark, .8)],
-    SARISSAE: [D([pt(.5, 20), pt(1.0, 20), pt(1.0, -20), pt(.56, -20), pt(.42, 0)], C.trim), D([pt(.42, -.5), pt(1.0, -1.5), pt(1.0, -20), pt(.4, -20)], C.steel2), ln([pt(.44, 1), pt(1.0, 1)], C.main, .8), D([pt(.0, 20), pt(.13, 20), pt(.13, -20), pt(.0, -20)], C.accent)] }[key];
-  add(0, [{ p: tor, c: key === 'EUREKA' ? C.top : C.main, s: key === 'EUREKA' ? C.top2 : C.dark, r: C.rim, d: 1.5, clip: deco }]);
-  if (key === 'SARISSAE' || key === 'REND' || key === 'NINJA') {   // tassets / coat tails: hard panels that swing with the thighs
-    const a = mix2(P(J.fHip), P(J.fKnee), .62), b = mix2(P(J.bHip), P(J.bKnee), .6), md = mix2(a, b, .5), c = key === 'NINJA' ? C.main : key === 'REND' ? C.trim : C.main, s2 = key === 'REND' ? C.steel2 : C.dark;
-    add(zf('bHip') - 1, [{ p: polyPath([pt(.1, 1), pt(.06, -hw * 1.15), [b[0] - 5 * m, b[1] - 1 * m], [b[0] - 1 * m, b[1] + 5 * m], [md[0], md[1] - 3 * m]]), c: far(c), s: C.dark }]); add(zf('fHip') + 1, [{ p: polyPath([pt(.1, hw * 1.12), pt(.12, -1.5), [a[0] - 5.4 * m, a[1] - 1 * m], [a[0] - .5 * m, a[1] + 5.5 * m], [a[0] + 4.6 * m, a[1] - .5 * m]]), c, s: s2, r: key === 'REND' ? C.accent : C.rim, clip: key === 'NINJA' ? [ln([[a[0] - 5.4 * m, a[1] - 1 * m], [a[0] - .5 * m, a[1] + 5.5 * m], [a[0] + 4.6 * m, a[1] - .5 * m]], C.accent, 1.2)] : null }]);
+  // ---- torso
+  const [hw, ww, cw, sw] = W.tor;
+  const tor = pg([pt(-.22, hw * .55), pt(.02, hw), pt(.36, ww), pt(.62, cw * .95 * wide), pt(.86, cw * wide), pt(1.04, sw * .72), pt(1.12, 2.4), pt(1.12, -2.4), pt(1.04, -sw * .8), pt(.84, -cw * 1.02 * wide), pt(.6, -cw * .86 * wide), pt(.36, -ww * 1.02), pt(.02, -hw * 1.02), pt(-.22, -hw * .6)]);
+  add(-.2, [{ p: segPoly(P(J.chest), P(J.head), 2.7 * m, 2.3 * m, 2.9 * m, 2.5 * m), c: E1 || M1 ? C.skin2 : C.dark, flat: true }]);
+  const deco = { REND: () => [D([pt(.46, 20), pt(1.2, 20), pt(1.2, -20), pt(.54, -20), pt(.6, 0)], C.trim), D([pt(.6, -1), pt(1.2, -2), pt(1.2, -20), pt(.44, -20)], C.steel2), D([pt(.98, 12), pt(1.12, 4), pt(1.02, 2.6), pt(.8, 9)], C.hi), ln([pt(.6, 0), pt(1.12, 1)], '#12101a', .9), ln([pt(.42, 20), pt(.36, 0), pt(.42, -20)], C.steel2, 2.6), ln([pt(.26, 20), pt(.2, 0), pt(.26, -20)], C.steel2, 2.6),
+      D([pt(.98, 4.6), pt(.8, 8.4), pt(.62, 4.6), pt(.8, 1.6)], '#12060a'), D([pt(.93, 4.7), pt(.8, 7.4), pt(.67, 4.7), pt(.8, 2.6)], C.accent), D([pt(.88, 4.8), pt(.8, 6.2), pt(.72, 4.8), pt(.8, 3.6)], hot), pw > .3 ? ln([pt(.62, 4.6), pt(.48, 2), pt(.4, 4.4), pt(.26, 1)], hot, .8 + pw) : null, pw > .5 ? ln([pt(.8, 1.6), pt(.9, -3), pt(.78, -6), pt(.88, -11)], C.accent, 1.3) : null, D([pt(-.04, 20), pt(.14, 20), pt(.14, -20), pt(-.04, -20)], '#12101a'), D([pt(-.05, 1.2), pt(.18, 1.2), pt(.18, 5.8), pt(-.05, 5.8)], C.accent), D([pt(.0, 2.4), pt(.13, 2.4), pt(.13, 4.6), pt(.0, 4.6)], '#12101a')],
+    KNOCKT: () => [D([pt(.6, 20), pt(1.0, 20), pt(.78, 0), pt(1.0, -20), pt(.6, -20), pt(.48, 0)], C.accent), D([pt(.6, -.5), pt(1.0, -20), pt(.6, -20), pt(.48, -.5)], '#a8690f'), ln([pt(.6, 20), pt(.48, 0), pt(.6, -20)], '#fffbe8', .9), D([pt(.46, 3), pt(.46, -1.6), pt(.14, -1), pt(.14, 3)], '#5a2f22'), ...[.2, .29, .38].map(a => ln([pt(a, 3), pt(a + .04, -1.4)], C.accent, .7)), D([pt(.0, 20), pt(.13, 20), pt(.1, -20), pt(-.03, -20)], C.accent), D([pt(-.03, .8), pt(.15, .8), pt(.15, 4.4), pt(-.03, 4.4)], '#fffbe8'), ln([pt(1.1, 5), pt(.62, -2), pt(.1, -7)], '#5a2f22', 1.7)],
+    EUREKA: () => [D([pt(1.2, 20), pt(1.0, 4.4), pt(.18, 1), pt(.18, 20)], C.skin), D([pt(1.0, 5), pt(.62, 6.4), pt(.6, 2.4), pt(.9, 3.6)], mx(C.skin, '#ffe9c8', .35)), ln([pt(.6, 1.8), pt(.56, 7)], C.skin2, .8), ln([pt(.44, 1.4), pt(.4, 6)], C.skin2, .7), D([pt(1.2, 1), pt(.94, -2), pt(.34, -20), pt(1.2, -20)], C.top2), ln([pt(1.1, 4.8), pt(.9, 4), pt(.16, .8)], C.accent, 1.7), ln([pt(1.02, 4.3), pt(.2, 1)], hot, .6), D([pt(-.02, 20), pt(.2, 20), pt(.2, -20), pt(-.02, -20)], C.accent), ln([pt(.09, 20), pt(.09, -20)], C.accent2, .9), D([pt(-.05, 1.4), pt(.09, -.4), pt(.23, 1.4), pt(.09, 4)], '#ffffff')],
+    NINJA: () => [D([pt(1.2, 20), pt(1.0, 5), pt(.5, 1), pt(.3, 20)], '#1c1530'), ...[.92, .78, .64, .5].map(a => ln([pt(a, 4.6), pt(a - .1, -20)], '#241a40', .8)), ln([pt(1.1, 5), pt(.5, .4), pt(.12, -5)], C.accent, 1.5), ln([pt(1.02, 5.2), pt(.5, 1.2)], hot, .6), D([pt(.0, 20), pt(.24, 20), pt(.24, -20), pt(.0, -20)], C.accent2), ln([pt(.17, 20), pt(.17, -20)], C.accent, .9), D([pt(-.02, 1), pt(.26, 1), pt(.26, 4.4), pt(-.02, 4.4)], gold)],
+    SARISSAE: () => [D([pt(.42, 20), pt(1.2, 20), pt(1.2, -20), pt(.48, -20), pt(.36, 0)], C.trim), D([pt(.36, -.5), pt(1.2, -1.5), pt(1.2, -20), pt(.34, -20)], C.steel2), D([pt(.9, 7.6), pt(.68, 7.4), pt(.64, 2), pt(.84, 1.4)], '#ffffff'), ln([pt(.64, 8), pt(.58, .8), pt(.66, -8)], C.steel2, .9), ln([pt(.5, 6), pt(.44, .8)], C.steel2, .7), ln([pt(1.06, 7), pt(.92, .5), pt(1.04, -8)], gold, 1.8), D([pt(.98, .6), pt(.86, 2.4), pt(.76, .6), pt(.86, -1.2)], C.glow), D([pt(-.02, 20), pt(.16, 20), pt(.16, -20), pt(-.02, -20)], gold), ln([pt(.07, 20), pt(.07, -20)], goldS, .8)] }[key]();
+  add(0, [{ p: tor, c: E1 ? C.top : C.main, s: E1 ? C.top2 : C.dark, r: C.rim, d: 1.5, h: E1 ? '#ffffff' : null, clip: deco }]);
+  if (!E1) {   // tassets / coat tails: hard panels that swing with the thighs
+    const a = mix2(P(J.fHip), P(J.fKnee), .62), b = mix2(P(J.bHip), P(J.bKnee), .6), md = mix2(a, b, .5), c = N1 ? '#2b2342' : R1 ? C.trim : K1 ? '#6b2130' : C.main, s2 = R1 ? C.steel2 : K1 ? '#35101c' : C.dark, x = (q, dx, dy) => [q[0] + dx * m, q[1] + dy * m], cE = K1 && C.scarf ? mx(C.scarf, C.scarf2, .4) : c;
+    const F = pg([pt(.12, hw * 1.12), pt(.14, -1.5), x(a, -6, -1), x(a, -.5, 6.5), x(a, 5.2, -.5)]), Bk = pg([pt(.12, 1), pt(.08, -hw * 1.15), x(b, -6, -1), x(b, -1, 6), x(md, 0, -3)]), tr = N1 ? C.accent : R1 ? (pw > .2 ? hot : C.accent) : K1 ? C.accent : gold;
+    add(zf('bHip') - 1, [{ p: Bk, c: far(cE), s: mx(s2, C.dark, .5), clip: [{ p: Bk, c: far(tr), w: 1.4 * m }] }]);
+    const cn = pt(.06, -1.5 + hw * .5), lam = R1 || N1 ? [.4, .7].map(k => ln([mix2(pt(.12, hw * 1.3), x(a, 6, -.5), k), mix2(pt(.14, -2), x(a, -7, -1), k)], R1 ? '#12101a' : C.dark, 1)) : M1 ? [-3, .2, 3].map(k => ln([[cn[0] + k * .7 * m, cn[1]], x(a, k, 6)], C.dark, .9)) : [ln([cn, x(a, -.4, 6)], s2, 1)];
+    add(zf('fHip') + 1, [{ p: F, c: cE, s: s2, h: R1 ? C.hi : mx(cE, '#ffffff', .35), clip: [...lam, { p: F, c: tr, w: 1.7 * m }] }]);
   }
-  const hr = W.head * m, nk = P(J.neck), h0 = P(J.head), upv = nrm(h0[0] - nk[0], h0[1] - nk[1]), hc = [h0[0] - upv[0] * 1.4 * m, h0[1] - upv[1] * 1.4 * m], ct = Math.cos(J.tilt), st = Math.sin(J.tilt);
-  add(.5, headShapes(f, C, p => [hc[0] + (p[0] * ct - p[1] * st) * hr, hc[1] + (p[0] * st + p[1] * ct) * hr], hr));
-  { const sh = P(mix2(J.bShoulder, J.fShoulder, .5)), q = [-upv[1], upv[0]], at = (a, c) => [sh[0] + (upv[0] * a + q[0] * c) * m, sh[1] + (upv[1] * a + q[1] * c) * m];      // high collar / mantle
-    if (key === 'REND') add(.4, [{ p: polyPath([at(-3, 9), at(3, 7), at(6.5, 5.5), at(4.4, 0), at(7.5, -6), at(2, -9.5), at(-5, -7), at(-6, 2)]), c: C.accent, s: C.accent2 }]); if (key === 'NINJA') add(.4, [{ p: polyPath([at(-2, 6.4), at(5.6, 6.6), at(4, 1), at(6.6, -5), at(0, -7), at(-4.6, -2)]), c: C.accent, s: C.accent2 }]); if (key === 'KNOCKT') add(.4, [{ p: polyPath([at(-2, 6), at(4.4, 5.2), at(3.4, 0), at(5.6, -5), at(-1, -6.4), at(-4.4, 0)]), c: C.scarf || C.accent, s: C.scarf2 || C.accent2 }]); }
+  // ---- head
+  const hr = W.head * m, nk = P(J.neck), h0 = P(J.head), upv = nrm(h0[0] - nk[0], h0[1] - nk[1]), hd = R1 ? -1.6 : 1.8, hc = [h0[0] - upv[0] * hd * m + (R1 ? 1.5 * m : 0), h0[1] - upv[1] * hd * m], ct = Math.cos(J.tilt), st = Math.sin(J.tilt), hT = p => [hc[0] + (p[0] * ct - p[1] * st) * hr, hc[1] + (p[0] * st + p[1] * ct) * hr];
+  add(.5, headShapes(f, C, hT, hr, pw));
+  { const sh = P(mix2(J.bShoulder, J.fShoulder, .5)), q = [-upv[1], upv[0]], at = (a, c) => [sh[0] + (upv[0] * a + q[0] * c) * m, sh[1] + (upv[1] * a + q[1] * c) * m];      // mantle
+    if (R1) add(.4, [{ p: pg([at(-2, 10), at(2.4, 10.4), at(2.6, 7.6), at(7, 7), at(5.4, 3.6), at(8.4, 1), at(6, -1.6), at(10, -5), at(6.4, -6), at(9, -10.4), at(3.6, -9.4), at(4, -14), at(-.6, -11), at(-3.4, -14), at(-5.6, -9), at(-9, -9.6), at(-7, -4), at(-4, 3)]), c: '#2a2130', s: '#0f0b14', r: C.accent, h: '#7a6a86', clip: [ln([at(4, 6), at(1, 7)], '#0f0b14', .9), ln([at(5, -1), at(1, 0)], '#0f0b14', .9), ln([at(5, -7), at(0, -5)], '#0f0b14', .9), ln([at(0, -11), at(-3, -6)], '#0f0b14', .9)] }]);      // black pelt
+    if (N1) add(.4, [{ p: pg([at(-2, 7), at(6, 7.2), at(4.4, 1.4), at(7.4, -5.4), at(1, -8), at(-5, -3)]), c: C.accent, s: C.accent2, h: hot, clip: [ln([at(4, 7), at(0, 0), at(3, -7)], C.accent2, 1), ln([at(1, 7), at(-3, 0)], C.accent2, .8)] }]);
+    if (K1) add(.4, [{ p: pg([at(-2, 6.6), at(4.6, 5.8), at(3.6, 0), at(6.4, -5.6), at(-1, -7.4), at(-5, -1)]), c: C.scarf || C.accent, s: C.scarf2 || C.accent2, h: mx(C.scarf || C.accent, '#ffffff', .4), clip: [ln([at(3, 6), at(0, 0), at(3, -7)], C.scarf2 || C.accent2, 1)] }]);
+    if (E1) add(.4, [{ p: pg([at(-3.4, 5), at(2, 4.4), at(5.6, 5), at(3.4, 0), at(8, -5), at(1, -7), at(-4, -4)]), c: C.top, s: C.top2, h: '#ffffff', clip: [ln([at(5.6, 5), at(3.4, 0), at(8, -5)], C.accent, 1.6)] }]); }
+  // ---- arms
   for (const sd of ['b', 'f']) {
     const back = sd === 'b', t = c => back ? far(c) : c, A = P(J[sd + 'Shoulder']), El = P(J[sd + 'Elbow']); let Hd = P(J[sd + 'Hand']); const k = lim(sd, 'h'); if (k) Hd = [El[0] + (Hd[0] - El[0]) * (1 + .34 * k), El[1] + (Hd[1] - El[1]) * (1 + .34 * k)];
-    const bare = key === 'EUREKA' || key === 'SARISSAE', w = W.arm.map((q, i) => q * m * (i === 2 ? 1 + .3 * k : 1)), z = zf(sd + 'Shoulder', sd + 'Elbow', sd + 'Hand'), list = [{ p: hardLimb(A, El, Hd, w, [1.08, 1]), c: t(bare ? C.skin : C.main), s: t(bare ? C.skin2 : C.dark), r: back ? null : C.rim }];
-    const br = key === 'EUREKA' || key === 'NINJA' ? [t(C.trim), t(C.steel2)] : [t(C.trim), t(C.steel2)], wd = key === 'REND' ? 1.35 : 1.15; list.push({ p: segPoly(El, Hd, W.arm[1] * wd * m, W.arm[2] * wd * m, W.arm[1] * wd * 1.1 * m, W.arm[2] * wd * m, key === 'REND' ? .02 : .3, .92), c: br[0], s: br[1], clip: key === 'EUREKA' || key === 'NINJA' ? [.42, .58, .74].map(q => ({ p: linePath([mix2(El, Hd, q - .06), mix2(El, Hd, q + .06)].map((p, i) => [p[0] + (i ? 5 : -5) * m * nrm(Hd[1] - El[1], El[0] - Hd[0])[0], p[1] + (i ? 5 : -5) * m * nrm(Hd[1] - El[1], El[0] - Hd[0])[1]])), c: br[1], w: .7 * m })) : null });
-    if (key === 'REND' || key === 'SARISSAE' || key === 'KNOCKT') {        // angular pauldron, spiked on the vanguard
-      const d = nrm(El[0] - A[0], El[1] - A[1]), nn = [d[1], -d[0]], e = nn[1] > 0 ? -1 : 1, S1 = key === 'REND' ? 1.5 : 1, q = (a, b) => [A[0] + (d[0] * a + nn[0] * b * e) * m * S1, A[1] + (d[1] * a + nn[1] * b * e) * m * S1];
-      list.push({ p: polyPath(key === 'REND' ? [q(-4.4, 1), q(-3.4, 5.2), q(-1.4, 9), q(1.4, 5.4), q(5.4, 4.4), q(6.6, -.6), q(3, -4), q(-2.4, -4)] : [q(-3.6, .4), q(-1.6, 4.8), q(3.6, 5.4), q(7, 2), q(4.4, -3), q(-2, -3.4)]), c: t(key === 'KNOCKT' ? C.accent : C.trim), s: t(key === 'KNOCKT' ? '#8a5a10' : C.steel2), r: key === 'REND' && !back ? C.accent : null });
+    const bare = E1 || M1, w = W.arm.map((q, i) => q * m * (i === 2 ? 1 + .3 * k : 1)), z = zf(sd + 'Shoulder', sd + 'Elbow', sd + 'Hand'), hi = back ? null : (C.hi || '#ffffff'), ua = boneAt(A, El, m), fo = boneAt(El, Hd, m), kk = 1 + .25 * k;
+    const list = [{ p: hardLimb(A, El, Hd, w, [1.08, 1]), c: t(bare ? C.skin : C.main), s: t(bare ? C.skin2 : C.dark), r: back ? null : C.rim, h: back ? null : mx(bare ? C.skin : C.main, bare ? '#ffe9c8' : '#ffffff', .35), clip: bare ? [ln([ua(.28, -.6), ua(.62, 1.6)], t(C.skin2), .8)] : null }];
+    const cuff = (pts, c, s2, h2, clip) => list.push({ p: pg(pts), c: t(c), s: t(s2), h: back ? null : h2, clip });
+    if (R1) cuff([fo(.0, 5.6), fo(.5, 5), fo(1, 5.4 * kk), fo(1.02, -5.2 * kk), fo(.5, -5.2), fo(-.06, -7.6), fo(.1, -4.4)], C.trim, C.steel2, C.hi, [D([fo(0, -.8), fo(1.1, -.8), fo(1.1, -12), fo(0, -12)], t(C.steel2)), ln([fo(.36, 9), fo(.42, -9)], t(pw > .2 ? C.accent : C.accent2), 1 + pw), ln([fo(.68, 9), fo(.74, -9)], t(pw > .2 ? C.accent : C.accent2), 1 + pw)]);
+    else if (K1) cuff([fo(.2, 3.4), fo(.6, 3.2), fo(.95, 2.8), fo(.95, -2.6), fo(.6, -3.2), fo(.1, -5.8), fo(.24, -3)], C.accent, '#8a5a10', '#fffbe8', [ln([fo(.3, .2), fo(.95, 0)], t('#8a5a10'), .8)]);
+    else if (N1) { cuff([fo(.3, 3.3), fo(.98, 2.7 * kk), fo(.98, -2.6 * kk), fo(.32, -3.2)], '#57497e', C.dark, '#9d8fd0', [.42, .58, .74, .9].map(a => ln([fo(a - .05, 5), fo(a + .06, -5)], t('#241a40'), .9))); cuff([fo(.2, -1), fo(.3, -4.8), fo(.8, -3.8), fo(.84, -.8)], '#2b2342', C.dark, '#8678b8', [ln([fo(.3, -3.4), fo(.8, -2.4)], t(C.accent), .8)]); }
+    else if (M1) cuff([fo(.12, 3.8), fo(.6, 3.2), fo(1, 3.2 * kk), fo(1, -3 * kk), fo(.6, -3.4), fo(.04, -5.4), fo(.18, -3)], C.trim, C.steel2, '#ffffff', [ln([fo(.92, 6), fo(.92, -6)], t(gold), 1.7), ln([fo(.24, 1), fo(.9, .6)], t(C.steel2), .7)]);
+    else { const lit = pw > .2 ? '#ffffff' : C.glow; cuff([fo(.42, 3.4), fo(1, 2.9 * kk), fo(1, -2.8 * kk), fo(.44, -3.4)], '#eef4fa', C.top2, '#ffffff', [.54, .68, .82].map(a => ln([fo(a - .05, 5), fo(a + .06, -5)], t(C.top2), .8))); if (!back) { const q = [ua(.2, 1.4), ua(.5, -.8), ua(.86, .9), fo(.2, -.6), fo(.38, .6)]; list.push({ p: linePath(q), c: C.accent, w: (.9 + pw) * m, det: true }, ...q.slice(1, 4).map(c => ({ p: pg([[c[0], c[1] - 1.5 * m], [c[0] + 1.5 * m, c[1]], [c[0], c[1] + 1.5 * m], [c[0] - 1.5 * m, c[1]]]), c: lit, det: true }))); } }      // a constellation down the arm
+    if (R1 || M1 || K1 || N1) {        // pauldrons: layered plates, the big one nearest the camera
+      const d = nrm(El[0] - A[0], El[1] - A[1]), nn = [d[1], -d[0]], e = nn[1] > 0 ? -1 : 1, S1 = R1 ? 1.5 : 1.1, q = (a, b) => [A[0] + (d[0] * a + nn[0] * b * e) * m * S1, A[1] + (d[1] * a + nn[1] * b * e) * m * S1], pc = K1 ? C.accent : N1 ? '#2b2342' : C.trim, ps = K1 ? '#8a5a10' : N1 ? C.dark : C.steel2, ph2 = back ? null : K1 ? '#fffbe8' : N1 ? '#8678b8' : hi, tr = K1 ? '#fffbe8' : N1 ? C.accent : M1 ? gold : pw > .2 ? hot : C.accent;
+      const lames = R1 ? [[[3.2, 5.2], [9.4, 4.4], [10, -1], [4, -4.2]], [[1, 6.4], [6.6, 6], [7.6, -1.4], [2, -4.6]]] : [[[4, 5], [10.4, 3.6], [9.4, -2.8], [3.6, -3.4]], [[1.4, 5.4], [7.2, 5], [6.8, -3.2], [1, -3.6]]];
+      for (const a of lames) { const p = pg(a.map(v => q(...v))); list.push({ p, c: t(pc), s: t(ps), h: ph2, clip: [{ p, c: t(tr), w: (R1 ? 1.5 : 1.1) * m }] }); }
+      const cap = pg((R1 ? [[-3.6, -.6], [-3.4, 3], [-5.6, 6.6], [-1, 6.6], [1.8, 10.4], [3, 6.2], [6, 4.2], [6.2, -1], [2.8, -4.4], [-2, -5], [-5.2, -8.6], [-4.6, -4]] : M1 ? [[-4, .2], [-3.2, 5], [0, 7], [4.4, 5.6], [5.6, 1], [3.6, -3.4], [-2.2, -3.6]] : [[-4, .2], [-3, 5.2], [-1, 8.4], [2.2, 5.8], [5, 2], [3.4, -3.2], [-2.2, -3.4]]).map(v => q(...v)));
+      list.push({ p: cap, c: t(pc), s: t(ps), r: R1 && !back ? C.accent : null, h: ph2, clip: R1 ? [D([q(.4, -2.2), q(3, .6), q(.6, 3.6), q(-1.6, .8)], t(C.accent)), D([q(.5, -.8), q(1.8, .7), q(.6, 2.2), q(-.6, .8)], t(hot)), { p: cap, c: t(pw > .2 ? C.accent : '#12101a'), w: .9 * m }] : [{ p: cap, c: t(tr), w: 1.5 * m }, M1 ? D([q(-1, 1), q(1, 3), q(2.6, 1), q(1, -1)], t(C.glow)) : null] });
     }
-    const wp = o.weapons[sd]; if (wp) list.push(...weaponShapes(wp.kind, Hd, wp.d, m, C, wp));
-    const fd = nrm(Hd[0] - El[0], Hd[1] - El[1]), fn = [-fd[1], fd[0]], fs = m * (key === 'REND' ? 1.3 : 1) * (1 + .4 * k), h = (a, c) => [Hd[0] + (fd[0] * a + fn[0] * c) * fs, Hd[1] + (fd[1] * a + fn[1] * c) * fs];
-    list.push({ p: polyPath([h(-2.4, -2.2), h(1.2, -2.8), h(3.2, -1.6), h(3.4, 1.4), h(1, 2.8), h(-2.4, 2.2)]), c: t(C.hand || C.dark), s: t(C.dark), clip: k ? [{ p: linePath([h(-3, 0), h(4, 0)]), c: C.glow, w: 1.4 * m }] : null }); add(z, list);
+    const wp = o.weapons[sd]; if (wp) { if (!back || wp.kind !== 'bow') { wp.pw = pw; wp.ph = ph; wp.glint = o.glint; } list.push(...weaponShapes(wp.kind, Hd, wp.d, m, C, wp)); }
+    const fd = nrm(Hd[0] - El[0], Hd[1] - El[1]), fn = [-fd[1], fd[0]], fs = m * (R1 ? 1.36 : 1.08) * (1 + .4 * k), h = (a, c) => [Hd[0] + (fd[0] * a + fn[0] * c) * fs, Hd[1] + (fd[1] * a + fn[1] * c) * fs];
+    list.push({ p: pg([h(-2.4, -2.2), h(1.2, -2.9), h(3.3, -1.7), h(3.5, 1.4), h(1, 2.9), h(-2.4, 2.2)]), c: t(C.hand || C.dark), s: t(C.dark), h: back ? null : mx(C.hand || C.dark, '#ffffff', .35), clip: [ln([h(1.6, -3), h(2, 3)], t(C.dark), .6), k ? { p: linePath([h(-3, 0), h(4, 0)]), c: C.glow, w: 1.6 * m } : null] }); add(z, list);
   }
+  // ---- the fire that comes off a fighter on a run: hard-edged licks behind the body, light trailing from the eye in front of it
+  const back = [], front = [];
+  if (pw > .3) {
+    const ac = M1 ? C.main : C.accent, ah = M1 ? C.glow : hot, dr = nrm(-(o.vx || 0) * .0024 - .16, -1 + Math.min(.55, Math.abs(o.vx || 0) * .0009)), sd = mix2(cp, P(J.bShoulder), 1.2), fk2 = P(J.fKnee), bk = P(J.bKnee), bf = P(J.bFoot);
+    const roots = [[mix2(h0, sd, .3), 1.1], [mix2(h0, sd, .75), .8], [sd, 1.25], [mix2(sd, P(J.bElbow), .7), .8], [mix2(cp, hp, .55), 1.15], [mix2(hp, bk, .3), .85], [mix2(hp, bk, .8), 1.1], [mix2(bk, bf, .5), .7], [mix2(bk, bf, .95), .9], [mix2(hp, fk2, .5), .8], [P(J.fShoulder), .9]];
+    roots.forEach(([r, q], i) => { const l = (20 + 26 * pw) * q * (.75 + .35 * Math.sin(ph * 2.7 + i * 2.4)) * m, a = nrm(dr[0] + Math.sin(ph * .8 + i * 1.9) * .16, dr[1]), b = [r[0] - a[0] * 5 * m, r[1] - a[1] * 5 * m]; back.push([lickPath(b, a, l * 1.3, 11 * q * m, ph * 1.7 + i), ac, 0], [lickPath(b, a, l * .86, 5.6 * q * m, ph * 1.7 + i), ah, 1]); });
+    back.sort((a, b) => a[2] - b[2]);
+  }
+  if (pw > .1) { const e = hT(N1 ? [.66, .1] : R1 ? [.7, -.12] : [.76, -.02]), l = (9 + 13 * pw) * (1 + .18 * Math.sin(ph * 3)) * m, t = 1.5 * m, k = (a, b) => [e[0] + a, e[1] + b], X = (l, t, y) => polyPath([k(-l * 1.5, l * .1), k(-t, -t), k(0, -y), k(t, -t), k(l, -l * .16), k(t, t), k(0, y), k(-t, t)]); front.push([X(l, t, l * .3), E1 || M1 ? C.glow : C.accent], [X(l * .7, t * .6, l * .2), '#ffffff']); }
+  for (const [p, c] of back) { g.fillStyle = c; g.fill(p); }
   S.forEach((q, i) => { q.i = i; }); S.sort((a, c) => a.z - c.z || a.i - c.i); paintShapes(g, S, o.ink, ow, m);
+  for (const [p, c] of front) { g.fillStyle = c; g.fill(p); }
 }
 const lerp2 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
 
@@ -5676,7 +5789,8 @@ function sprPaintLive(g, f, ink) {
   const pull = atk && f.key === 'KNOCKT' && sprBowPull(m, F), weapons = sprWeapons(f, J, pull);
   const a0 = atk ? sprMoveInfo(m).a0 : 0;
   let limb = null; if (atk && F >= a0 - 1 && F <= a0 + 3 && !(m.ult || m.flight)) { const src = tipSrcOf(f, m); if (src !== 'w' && src !== 'w2') limb = { src, k: F <= a0 + 1 ? 1 : 0.45 }; }
-  paintFighter(g, f, J, { ink, smears: [], chains, weapons, wing: sprWing(f), limb, trail: f.trailCol, ph: (f.tipFX ? f.tipFX.clock : game.frame) * 0.22 });
+  const rg = f.rig || {}, ck = f.tipFX ? f.tipFX.clock : game.frame, gT = atk ? (F <= a0 ? clamp((F - a0 + 9) / 8, -1, 1) : -1) : ((ck + f.slot * 47) % 190) / 16;
+  paintFighter(g, f, J, { ink, smears: [], chains, weapons, wing: sprWing(f), limb, pw: rg.pw || 0, vx: (f.vx || 0) * f.facing, vy: f.vy || 0, glint: gT > 0 && gT < 1 ? gT : undefined, trail: f.trailCol, ph: (f.tipFX ? f.tipFX.clock : game.frame) * 0.22 });
   const t = weapons.f && weapons.f.kind !== 'bow' ? weaponTip(fk, J) : J.fHand;
   return { hipY: J.hip[1], tip: [SPR_CX + t[0] * SPR_K, SPR_CY + t[1] * SPR_K] };
 }
@@ -5773,13 +5887,22 @@ function sprMatrix(out, x, y, z, face, sqx, sqy, rot, hipY, lx, ly) {
 const SPR_GEO = (() => { const w = SPR_N / SPR_K * U, g = new THREE.PlaneGeometry(w, w); g.translate((SPR_N / 2 - SPR_CX) / SPR_K * U, (SPR_CY - SPR_N / 2) / SPR_K * U, 0); return g; })();
 function sprMat() {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false,
-    uniforms: { map: { value: null }, uOp: { value: 1 }, uSil: { value: 0 }, uFlash: { value: 0 }, uTint: { value: new THREE.Color() }, uTintK: { value: 0 } },
+    uniforms: { map: { value: null }, uOp: { value: 1 }, uSil: { value: 0 }, uFlash: { value: 0 }, uTint: { value: new THREE.Color() }, uTintK: { value: 0 }, uLit: { value: 0 }, uLD: { value: new THREE.Vector2(0, 1) }, uLC: { value: new THREE.Vector3(1, .8, .5) }, uNight: { value: 0 }, uHD: { value: new THREE.Vector2(1, 0) }, uHC: { value: new THREE.Vector3(1, 1, 1) }, uHK: { value: 0 } },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D map; uniform float uOp, uSil, uFlash, uTintK; uniform vec3 uTint; varying vec2 vUv;
+    fragmentShader: `uniform sampler2D map; uniform float uOp, uSil, uFlash, uTintK, uLit, uNight, uHK; uniform vec3 uTint, uLC, uHC; uniform vec2 uLD, uHD; varying vec2 vUv;
     void main(){
       vec4 t = texture2D(map, vUv); vec3 c = t.rgb; float a = t.a;
+      if (uLit > 0.5 && a > 0.5) {                                 // distances are in sim px (1 / 416 of the quad)
+        float px = 1.0 / 416.0, mxc = max(c.r, max(c.g, c.b)), sat = (mxc - min(c.r, min(c.g, c.b))) / max(mxc, 0.001), ink = smoothstep(0.004, 0.012, mxc);
+        float em = smoothstep(0.55, 0.95, mxc) * smoothstep(0.35, 0.75, sat);          // what glows by itself keeps its colour in the dark
+        c *= mix(vec3(1.0), vec3(0.50, 0.44, 0.66), uNight * (1.0 - em));
+        c *= mix(vec3(0.60, 0.52, 0.72), vec3(1.0), smoothstep(0.35, 0.65, max(em, texture2D(map, vUv - uLD * px * 4.6).a)));       // the far edge turns away
+        float rim = smoothstep(0.35, 0.65, texture2D(map, vUv + uLD * px * 1.25).a) * smoothstep(0.65, 0.35, texture2D(map, vUv + uLD * px * (2.7 + uNight * 0.8)).a);
+        c = mix(c, uLC, rim * ink * 0.92);
+        if (uHK > 0.0) { float hr = smoothstep(0.35, 0.65, texture2D(map, vUv + uHD * px * 1.1).a) * smoothstep(0.65, 0.35, texture2D(map, vUv + uHD * px * (1.5 + 8.0 * uHK)).a); c = mix(c, mix(uHC, vec3(1.0), step(0.7, uHK) * 0.55), hr * ink); }
+      }
       if (uSil > 0.5) { a = step(0.5, a); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = uSil > 1.5 ? vec3(0.0) : vec3(smoothstep(0.012, 0.03, l)); }   // Tier-1 B&W pulse / Crimson Moon black
-      c = mix(c, vec3(1.0), uFlash * step(0.02, dot(c, vec3(0.2126, 0.7152, 0.0722))));   // the hit flash turns the body white but keeps its outline
+      c = mix(c, vec3(1.0), uFlash * step(0.0088, max(max(t.r, t.g), t.b)));   // the hit flash turns the body white but keeps its outline
       c = mix(c, uTint, uTintK); a *= uOp;
       if (a < 0.01) discard;
       gl_FragColor = vec4(c, a);
@@ -5858,13 +5981,14 @@ class SpriteRig {
   }
   // one fresh painting per simulation frame (none while frozen in hitstop), rotated through LIVE_RING canvases
   liveFor(f) {
+    if (this.pf !== game.frame) { this.pf = game.frame; const want = f.ult ? 1 : f.state === 'SPARK' ? 0.6 : [0, 0, 0.38, 0.62, 0.85, 1][comboTier(f)] || 0; this.pw = lerp(this.pw || 0, want, want > (this.pw || 0) ? 0.3 : 0.05); if (this.pw < 0.02) this.pw = 0; }
     const key = (f.tipFX ? f.tipFX.clock : game.frame) * 8 + (f.renderSub ?? 3), m = f.move;   // repaint for in-between poses too
     // anime koma: the strike beat is drawn on twos — the snapped key pose is held a frame so it reads as one bold silhouette
     const koma = false;   // strikes are painted on ones now — every frame of the swing is drawn
     const ck = (f.tipFX ? f.tipFX.clock : game.frame) + ':' + f.state; if (this.le && (key === this.lk || (f.frozen && this.fz === ck))) return this.le; if (f.frozen) this.fz = ck;
     // nothing visibly changed since the last painting (sub-pixel breathing / cloth drift)? reuse it — keeps idle cheap
     const wing = sprWing(f), lp = this.lp;
-    if (this.le && lp && lp.st === f.state && lp.g === f.grounded && lp.w === wing && lp.so === f.swordOut && lp.sh === f.spearHeld && lp.mv === (m && f.moveF)) {
+    if (this.le && lp && lp.st === f.state && lp.g === f.grounded && lp.w === wing && lp.so === f.swordOut && lp.sh === f.spearHeld && !(this.pw > 0.1) && (((f.tipFX ? f.tipFX.clock : game.frame) + f.slot * 47) % 190) > 18 && lp.mv === (m && f.moveF)) {
       let same = true;
       for (const k of PK) if (Math.abs(pv(f.pose, k) - lp.p[k]) > (k === 'crouch' || k === 'twist' || k === 'hip' || k === 'wsc' ? 0.006 : 0.35)) { same = false; break; }
       if (same) for (let i = 0; i < f.chains.length; i++) { const c = f.chains[i], t = c.p[c.n - 1]; if (Math.hypot(t.x - f.x - lp.c[i][0], t.y - f.y - lp.c[i][1]) > 0.8) { same = false; break; } }
@@ -5881,7 +6005,7 @@ class SpriteRig {
   update(f, J, ox = 0, oy = 0) {
     const e = sprLiveOn(f) ? this.liveFor(f) : sprFor(f); if (!sprLiveOn(f)) this.le = null;
     this.mat.uniforms.map.value = e.tex; this.cur.tex = e.tex;
-    const [sx, sy] = sprSquash(f), rot = f.pose.rot || 0, k = clamp(Math.abs(rot) / 12, 0, 1);
+    const [sx, sy] = sprSquash(f), rot = f.pose.rot || 0, k = clamp(Math.abs(rot) / 12, 0, 1); this.light(f, J, rot);
     const jx = f.chargeHeld && f.move && f.moveF === f.move.charge ? (Math.random() - 0.5) * 3 : 0;       // charge tremble (render only)
     this.qa = { x: J.ox + jx, y: J.oy, z: 0.004 * f.slot, face: J.face, sx, sy, rot, lx: lerp(0, J.hip[0] - J.ox, k), hy: J.hip[1] - J.oy, k };
     this.quadMatrix(this.mesh.matrix, e.hipY);
@@ -5892,6 +6016,15 @@ class SpriteRig {
     else this.shield.visible = false;
     if (this.tag) { this.tag.visible = !(f.state === 'HITSTUN' || f.state === 'ATTACK' || f.cHits > 1); this.tag.position.set((f.x + ox) * U, -(Math.min(J.head[1], J.hip[1]) - 26 * J.s) * U, 0.2); }
   }
+  light(f, J, rot) {
+    const u = this.mat.uniforms, w = WORLD, n = clamp(w.uH.value, 0, 1), stage = this.parent === scene; u.uLit.value = 1;
+    const c = Math.cos(rot * D2R), s = Math.sin(rot * D2R), loc = (v, x, y) => { x *= J.face; v.set(x * c - y * s, x * s + y * c); };      // world direction (y up) → the quad's own frame
+    let lx = stage ? (w.uSun.value.x - f.x * U * 2.2) * 0.14 : 0.45; lx = clamp(lx, -0.85, 0.85); if (this.lx === undefined) this.lx = lx; this.lx += (lx - this.lx) * 0.12; const l = Math.hypot(this.lx, 0.8); loc(u.uLD.value, this.lx / l, 0.8 / l);
+    const t = w.uTint.value; u.uLC.value.set(lerp(1, Math.min(1, t.x * 1.1 + 0.22), n), lerp(0.80, Math.min(1, t.y * 1.1 + 0.22), n), lerp(0.50, Math.min(1, t.z * 1.1 + 0.22), n)); u.uNight.value = stage ? n * 0.9 : 0;
+    if (this.hitF !== game.frame) { this.hitF = game.frame; if (this.hk > 0 && !(f.hsF > 6)) this.hk = this.hk < 0.05 ? 0 : this.hk * 0.86; }
+    u.uHK.value = this.hk || 0; if (this.hk > 0) loc(u.uHD.value, this.hx, this.hy);
+  }
+  hitLight(x, y, col, k) { const l = Math.hypot(x, y) || 1, c = rgbOf(col); this.hx = x / l; this.hy = -y / l; this.hk = Math.max(this.hk || 0, Math.min(1, k)); this.mat.uniforms.uHC.value.set(c[0], c[1], c[2]); }
   snap(gJ, J) { return { tex: this.cur.tex, m: new THREE.Matrix4().makeTranslation((gJ.hip[0] - J.hip[0]) * U, -(gJ.hip[1] - J.hip[1]) * U, -0.01).multiply(this.cur.m) }; }
   hide() { this.mesh.visible = false; this.shadow.visible = false; this.shield.visible = false; if (this.tag) this.tag.visible = false; for (const s of this.sm) { s.on = false; s.mesh.visible = false; } this.tips.length = 0; }
   dispose() { if (this.live) for (const e of this.live) if (e) e.tex.dispose(); for (const o of [this.mesh, this.shadow, this.shield, this.tag]) if (o) this.parent.remove(o); for (const s of this.sm) { this.parent.remove(s.mesh); s.mat.dispose(); } this.mat.dispose(); this.shield.material.dispose(); this.shadow.material.dispose(); if (this.tag) { this.tag.material.map.dispose(); this.tag.material.dispose(); } }
@@ -6139,7 +6272,7 @@ function drawProjs3D() {
       case 'arrow': { const g = ppGet('arrow' + o.slot, nxt('arrow' + o.slot), () => mkArrow(C.glow)); const d = nrm(p.vx, p.vy); g.position.set(X(p.x), Y(p.y), 0.15); g.rotation.set(0, 0, Math.atan2(-d[0], -d[1]) * -1 - Math.PI); g.rotation.z = -Math.atan2(d[1], d[0]) - Math.PI / 2; dStreak(p.x, p.y, p.x - d[0] * 70, p.y - d[1] * 70, 6, C.glow, 0.55); break; }
       case 'shuriken': { const g = ppGet('shuriken', nxt('shuriken'), mkShuriken); const d = nrm(p.vx, p.vy); g.position.set(X(p.x), Y(p.y), 0.15); g.rotation.z = -(p.spin || 0); dStreak(p.x, p.y, p.x - d[0] * 40, p.y - d[1] * 40, 4, '#e6dcff', 0.5); break; }
       case 'kunai': { const g = ppGet('kunai', nxt('kunai'), mkKunai); const d = nrm(p.vx, p.vy); g.position.set(X(p.x), Y(p.y), 0.15); g.rotation.z = -Math.atan2(d[1], d[0]) - Math.PI / 2; dStreak(p.x, p.y, p.x - d[0] * 46, p.y - d[1] * 46, 4, C.glow, 0.6); break; }
-      case 'bird': { const g = ppGet('bird' + o.slot, nxt('bird' + o.slot), () => mkBird(C.glow, C.accent)); const d = nrm(p.vx, p.vy); g.position.set(X(p.x), Y(p.y), 0.15); g.rotation.z = -Math.atan2(d[1], d[0]); const fl = Math.sin(p.t * 0.7); g.userData.w[0].rotation.z = 1.3 + fl * 0.6; g.userData.w[1].rotation.z = -1.3 - fl * 0.6; dSoft(p.x, p.y, 28, C.glow, 0.6, true); break; }
+      case 'bird': { const g = ppGet('bird' + o.slot, nxt('bird' + o.slot), () => mkBird(C.glow, C.accent)); const d = nrm(p.vx, p.vy); g.position.set(X(p.x), Y(p.y), 0.15); g.rotation.z = -Math.atan2(d[1], d[0]); const fl = Math.sin(p.t * 0.7); g.userData.w[0].rotation.z = 1.3 + fl * 0.6; g.userData.w[1].rotation.z = -1.3 - fl * 0.6; { const a = Math.atan2(d[1], d[0]); dLens(p.x - d[0] * 34, p.y - d[1] * 34, 104, 13, a, C.accent, 0.12); dLens(p.x - d[0] * 24, p.y - d[1] * 24, 74, 6, a, '#ffffff', 0.13); } break; }
       case 'wave': { const a = 1 - p.t / p.life; dCrescent(p.x, p.y - 20, p.dir > 0 ? 0 : Math.PI, 60, 26, C.glow, a * 0.9, true); dCrescent(p.x - p.dir * 12, p.y - 14, p.dir > 0 ? 0 : Math.PI, 40, 18, '#ffffff', a * 0.7, true); break; }
       case 'cleave': { const a = 1 - p.t / p.life, sc = o.ch.scale; dCrescent(p.x, p.y, p.dir > 0 ? 0 : Math.PI, 130 * sc, 46 * sc, '#ff6a13', a, true); dCrescent(p.x, p.y, p.dir > 0 ? 0 : Math.PI, 100 * sc, 30 * sc, '#ffffff', a * 0.8, true); break; }
       case 'sword': { const t = 'sword' + o.slot; const g = ppGet(t, nxt(t), () => weaponProto(o).clone()); g.position.set(X(p.x), Y(p.y), 0.15); g.rotation.set(0, 0, -p.rot); g.children[0].position.y = -0.5 * o.ch.scale; if (p.mode === 'out' || p.mode === 'return') dRing(p.x, p.y, 48, C.glow, 0.45); else if (p.mode === 'chain') dStreak(p.x, p.y, p.x - Math.sign(p.vx) * 90, p.y, 10, C.glow, 0.5); break; }
@@ -6175,10 +6308,10 @@ function drawParticles3D() {
     switch (p.type) {
       case 'dust': { const l = Math.hypot(p.vx, p.vy), q = p.size * (1 + t * 0.9) * (1 - t * t) * 1.15; PL.tear.add(X(p.x), Y(p.y - q * 0.25), 0.28, q * (1.5 + Math.min(1.6, l * 0.008)) * U, q * 0.92 * U, l > 6 ? -Math.atan2(p.vy, p.vx) : 1.57, game.hypeV >= 3 ? '#8d78b8' : '#e2bccb', 1); break; }      // kicked-up wisps with a tail, not bubbles
       case 'spark': { const l = Math.hypot(p.vx, p.vy) || 1, L = p.size * (1 - t * 0.5); dStreak(p.x, p.y, p.x - p.vx / l * L, p.y - p.vy / l * L, 3.2 * (1 - t) + 1, p.col, 1); break; }
-      case 'ring': { const e = 1 - Math.pow(1 - t, 3); dRing(p.x, p.y, Math.max(0.5, lerp(p.r0, p.r1, e)), p.col, (1 - t) * Math.min(1, p.w / 4 + 0.4), p.add !== false); break; }
+      case 'ring': { const e = 1 - Math.pow(1 - t, 3); dRing(p.x, p.y, Math.max(0.5, lerp(p.r0, p.r1, e)), p.col, (1 - t) * Math.min(1, p.w / 4 + 0.4), p.add !== false, 1, (p.r1 * 0.37 + p.w) + e * 1.6); break; }
       case 'ellipse': { const e = 1 - Math.pow(1 - t, 3), rx = Math.max(0.5, lerp(p.r0, p.r1, e)); dRing(p.x, p.y, rx, p.col, 1 - t, true, p.sq, -(p.ang || 0)); break; }
-      case 'smoke': dSoft(p.x, p.y, p.size * (0.7 + t * 0.6) * (1 - t * t), p.col, 0.9, false, 0.27); break;
-      case 'flame': { const l = Math.hypot(p.vx, p.vy), q = Math.max(0.5, p.size * (1 - t)); PL.tear.add(X(p.x), Y(p.y), 0.3, q * (2.2 + Math.min(2, l * 0.006)) * U, q * 1.5 * U, l > 4 ? -Math.atan2(p.vy, p.vx) : 1.57, p.col, 1); break; }
+      case 'smoke': { const l = Math.hypot(p.vx, p.vy), q = p.size * (0.8 + t * 0.7) * (1 - t * t); dLens(p.x, p.y, q * (3 + Math.min(3, l * 0.018)), q * 0.8, l > 5 ? Math.atan2(p.vy, p.vx) : -1.57, p.col, 0.27, 0.95); break; }
+      case 'flame': { const l = Math.hypot(p.vx, p.vy), q = Math.max(0.5, p.size * (1 - t)); if (l > 60) dLens(p.x, p.y, q * (4 + Math.min(3, l * 0.01)), q * 0.95, Math.atan2(p.vy, p.vx), p.col, 0.3); else PL.tear.add(X(p.x), Y(p.y), 0.3, q * 2.9 * U, q * 1.02 * U, l > 4 ? -Math.atan2(p.vy, p.vx) : 1.57, p.col, 1); break; }
       case 'crescent': { const a = 1 - t * t, th = p.thick || p.bulge * 0.6, tl = p.tilt || (p.ang > 0 ? 1 : -1); PL.sweep.add(p.x, p.y, p.ang, p.len * (0.9 + 0.2 * t), p.bulge * (1 + t * 0.3), th, rgbHex(p.c1), a, t, tl); PL.sweep.add(p.x, p.y, p.ang, p.len * 0.82, p.bulge * 0.86, th * 0.3, '#ffffff', a * 0.9, t, tl, 0.345); break; }
       case 'line': { const x2 = p.rel ? p.x + p.rel[0] : p.x2, y2 = p.rel ? p.y + p.rel[1] : p.y2; dStreak(p.x, p.y, x2, y2, p.w * (1 - t) + 1, p.col, 1, p.add !== false && p.col !== '#05040a'); break; }
       case 'star4': { const sz = p.size * 2 * U * (t < 0.5 ? 1 : 0.7); PL.star4.add(X(p.x), Y(p.y), 0.37, sz, sz, p.ang, rgbHex(p.col), 1); break; }   // 2-frame hard impact star
@@ -6189,7 +6322,8 @@ function drawParticles3D() {
       case 'log': PL.sq.add(X(p.x), Y(p.y), 0.3, 0.14, 0.32, -p.ang, '#8a5a32', 1 - t * t); break;
       case 'shard': PL.sq.add(X(p.x), Y(p.y), 0.3, p.size * 2 * U, p.size * U, -p.ang, rgbHex(p.col), 1 - t); break;
       case 'crack': for (let i = 0; i < p.pts.length - 1; i++) dStreak(p.pts[i][0], p.pts[i][1], p.pts[i + 1][0], p.pts[i + 1][1], 3 * (1 - t) + 1, rgbHex(p.col), 1 - t * t, true, 0.05); break;
-      case 'cone': { const e = easeOut(t); PL.cone.add(X(p.x), Y(p.y), 0.33, p.len * (0.55 + 0.6 * e) * U, p.w * 2 * (0.6 + 0.7 * e) * U, -p.ang, p.col, 1 - t); PL.cone.add(X(p.x), Y(p.y), 0.335, p.len * 0.6 * (0.55 + 0.6 * e) * U, p.w * (0.6 + 0.7 * e) * U, -p.ang, '#ffffff', (1 - t) * 0.8); break; }
+      case 'cone': { const e = easeOut(Math.min(1, t * 2.2)), a = 1 - t * t, sp = Math.atan2(p.w, p.len) * 0.9;       // a fan of blades, never a solid wedge
+        for (let i = -2; i <= 2; i++) { const L = p.len * (1.25 - Math.abs(i) * 0.17) * (0.5 + 0.7 * e), an = p.ang + i * sp * 0.5 * (0.6 + 0.4 * e), w = p.w * (0.42 - Math.abs(i) * 0.05) * a, x = p.x + Math.cos(an) * L * 0.5, y = p.y + Math.sin(an) * L * 0.5; dLens(x, y, L * 1.04, w * 1.35, an, '#07060c', 0.328); dLens(x, y, L, w, an, i % 2 ? '#ffffff' : p.col, 0.33); if (!(i % 2)) dLens(x, y, L * 0.82, w * 0.42, an, '#ffffff', 0.332); } break; }
       case 'kobeam': { const w = 90 * (1 - t) + 4, ex = p.x + Math.cos(p.ang) * 1700, ey = p.y + Math.sin(p.ang) * 1700; dStreak(p.x, p.y, ex, ey, w * 2, p.col, 1 - t); dStreak(p.x, p.y, ex, ey, w * 0.3, '#ffffff', 1 - t * 0.5); break; }
       case 'slashcut': { const e = Math.min(1, t * 3.2), L = p.len * e, ca = Math.cos(p.ang), sa = Math.sin(p.ang), x1 = p.x - ca * L / 2, y1 = p.y - sa * L / 2, x2 = p.x + ca * L / 2, y2 = p.y + sa * L / 2; dStreak(x1, y1, x2, y2, 7 * (1 - t) + 1, '#05040a', (1 - t) * 0.9, false, 0.35); dStreak(x1, y1, x2, y2, 2 * (1 - t) + 0.6, '#ffffff', 1 - t, true, 0.352); break; }
       case 'inkline': { const e = easeOut(t), r1 = lerp(p.r0, p.r1, e), r0 = lerp(p.r0, p.r1, Math.max(0, e - 0.45)), ca = Math.cos(p.ang), sa = Math.sin(p.ang); dStreak(p.x + ca * r0, p.y + sa * r0, p.x + ca * r1, p.y + sa * r1, p.w * (1 - t * 0.6), p.col || '#05040a', 1 - t * t, false, 0.34); break; }
@@ -6513,6 +6647,7 @@ function simCore() {
   checkHits();
   for (const f of fighters) if (f.snapHit) { f.snapHit = 0; if (f.state === 'HITSTUN') { targetPose(f, f.tgt); const vel = f.poseV || (f.poseV = {}); for (const k of PK) { let a = pv(f.pose, k); const b = pv(f.tgt, k); if (ANGLE_KEYS.has(k)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } f.pose[k] = lerp(a, b, 0.85); vel[k] = 0; } f.J = computeJoints(f, f.x, f.y, f.pose); } }   // recoil shows during the freeze, not after it
   updateParticles();
+  for (const f of fighters) beatTick(f);
   for (const f of fighters) tickInput(f.inp, f.frozen || (f.state === 'ATTACK' && f.move && f.move.jStrike && f.moveF <= (f.move.jEnd || f.move.jA1)), f.frozen);
   game.shake *= 0.86; if (game.shake < 0.3) game.shake = 0;
   game.punch = (game.punch || 0) * 0.86; hypeTick();
