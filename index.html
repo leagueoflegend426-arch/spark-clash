@@ -1387,7 +1387,8 @@ function legIK(dx, dy) {                       // thigh + knee angle that put th
 }
 // h: [hip shift, hip height] · f / b: front / back foot [x, lift] · L lean · t shoulder turn · a / e front arm + elbow · w weapon · A / E / W the same for the rear hand
 function G({ h = [0, 42], f = [16, 0], b = [-16, 0], L = 0, t = 0, a = 40, e = 40, w = null, A = null, E = 60, W = null, len = 1, spin = 0, ...x }) {
-  const [f1, f2] = legIK(f[0] - h[0] - 1.8, h[1] - (f[1] || 0)), [b1, b2] = legIK(b[0] - h[0] + 1.8, h[1] - (b[1] || 0)), un = spin ? 0 : -48 * t;
+  const rc = (x, y) => { const m = Math.sqrt(Math.max(9, 47.4 * 47.4 - y * y)); return clamp(x, -m, m); }, fy_ = h[1] - (f[1] || 0), by_ = h[1] - (b[1] || 0);      // a leg that can't reach drags its foot along instead of floating
+  const [f1, f2] = legIK(rc(f[0] - h[0] - 1.8, fy_), fy_), [b1, b2] = legIK(rc(b[0] - h[0] + 1.8, by_), by_), un = spin ? 0 : -48 * t;
   const p = { ox: h[0], crouch: 0, lean: L, twist: t, hip: t * 0.39, bend: 0, yaw: spin, fy: un, by: un, wl: len, fl1: f1, fl2: f2, bl1: b1, bl2: b2, fa1: a, fa2: e, rot: 0, wsc: 1, wy: 0 };
   p.wpn = w === null ? 0 : w - a - e; p.ba1 = A === null ? 32 : A; p.ba2 = E; p.bw = W === null ? 180 : W - p.ba1 - p.ba2;
   return Object.assign(p, x);
@@ -1488,6 +1489,26 @@ Object.assign(SWINGS.NINJA, {
 });
 SWINGS.REND.dair = { c: { h: [0, 28], f: [16, 6], b: [-6, 8], L: -12, t: .8, a: 150, e: -112, w: 2 }, k: { h: [0, 46], f: [6], b: [-7, 2], L: 10, t: -.2, a: 16, e: -4, w: 0 }, f: { h: [0, 43], f: [12, 4], b: [-14, 5], L: 16, t: -.8, a: 6, e: 0, w: -4 } };
 SWINGS.SARISSAE.bair = SWINGS.REND.bair; SWINGS.SARISSAE.dair = SWINGS.REND.dair; SWINGS.SARISSAE_U.dj = SWINGS.EUREKA.dj; SWINGS.SARISSAE_U.bair = SWINGS.EUREKA.bair;
+// ---------- Bramm, loosened: the sword is heavier than he is ----------
+// The hands always go first and the blade hangs back behind bent arms until the hips have come through; then it overtakes them and
+// drags him after it. No blow lands on the same line as the last: rising, falling, flat, falling, rising, and one out of the sky.
+SWINGS.REND = {
+  jab: { c: { h: [-14, 35], f: [9, 2], b: [-24], L: -8, t: .9, a: -52, e: 66, w: -134, A: -10, E: 60 }, m: { h: [3, 30], f: [25, 5], b: [-24], L: 22, t: .2, a: 18, e: 48, w: -36, len: .5 }, k: { h: [16, 31], f: [32], b: [-20, 2], L: 26, t: -.5, a: 58, e: 38, w: 70 }, f: { h: [17, 44], f: [31], b: [-10, 7], L: -14, t: -1.1, a: 154, e: 66, w: 270 } },
+  jab2: { slam: 1, c: { h: [-7, 46], f: [16, 7], b: [-14], L: -26, t: -.9, a: 178, e: 82, w: 296 }, m: { h: [7, 41], f: [29, 5], b: [-20], L: 4, t: -.2, a: 138, e: 54, w: 206 }, k: { h: [12, 31], f: [31], b: [-22, 2], L: 31, t: .4, a: 74, e: 36, w: 116 }, f: { h: [16, 23], f: [33], b: [-20, 5], L: 52, t: 1, a: 26, e: 18, w: 64 } },
+  jab3: { c: { h: [-8, 28], f: [15], b: [-22], L: 26, a: 50, e: 58, w: 96, spin: 64 }, m: { h: [4, 37], f: [17, 4], b: [-12], L: -4, a: 60, e: 50, w: 92, spin: 226 }, k: { h: [14, 29], f: [34], b: [-22, 2], L: 24, a: 68, e: 36, w: 96, spin: 352 }, f: { h: [20, 40], f: [34], b: [-12, 7], L: -8, a: 112, e: 46, w: 172, spin: 408 } },
+  fj2: { slam: 1, c: { h: [-13, 46], f: [0, 15], b: [-13], L: -30, t: .9, a: 182, e: 86, w: 304 }, m: { h: [7, 44], f: [27, 10], b: [-18], L: 0, t: .3, a: 142, e: 54, w: 210 }, k: { h: [14, 30], f: [35], b: [-20, 3], L: 33, t: -.4, a: 74, e: 34, w: 118 }, f: { h: [19, 21], f: [37], b: [-18, 6], L: 54, t: -1, a: 24, e: 16, w: 62 } },
+  fjm: { c: { h: [0, 21], f: [28], b: [-24], L: 54, t: -.9, a: -24, e: 46, w: -92 }, m: { h: [11, 27], f: [33], b: [-22], L: 38, t: -.2, a: 22, e: 40, w: -22, len: .42 }, k: { h: [15, 40], f: [32], b: [-16, 4], L: 6, t: .5, a: 66, e: 38, w: 74 }, f: { h: [11, 49], f: [27], b: [-6, 12], L: -30, t: 1.1, a: 162, e: 62, w: 262 } },
+  fj3: { slam: 2, c: { h: [-3, 48], f: [16, 18], b: [-8, 3], L: -36, t: 1, a: 192, e: 82, w: 314 }, m: { h: [11, 46], f: [31, 12], b: [-14], L: -4, t: .3, a: 146, e: 52, w: 214 }, k: { h: [15, 29], f: [36], b: [-20, 3], L: 36, t: -.5, a: 74, e: 32, w: 120 }, f: { h: [20, 19], f: [39], b: [-19, 6], L: 58, t: -1.1, a: 18, e: 14, w: 60 } },
+  fj: { c: { h: [-17, 34], f: [5, 7], b: [-28], L: -18, t: 1, a: -50, e: 134, w: 78 }, k: { h: [25, 29], f: [42], b: [-12, 3], L: 40, t: -.8, a: 78, e: 16, w: 91 }, f: { h: [29, 33], f: [42], b: [-4, 8], L: 26, t: -1.1, a: 82, e: 34, w: 108 } },
+  uj: { c: { h: [-7, 21], f: [18], b: [-24], L: 48, t: 1, a: -38, e: 50, w: -104 }, m: { h: [5, 31], f: [20], b: [-18], L: 26, t: .3, a: 20, e: 44, w: -20, len: .42 }, k: { h: [10, 47], f: [19], b: [-8, 9], L: -12, t: -.3, a: 92, e: 40, w: 112 }, f: { h: [1, 48], f: [13, 4], b: [-4, 14], L: -38, t: -1.1, a: 176, e: 56, w: 276 } },
+  dj: { c: { h: [-12, 24], f: [15], b: [-28], L: 44, t: 1, a: -50, e: 50, w: -120 }, m: { h: [5, 19], f: [28], b: [-28], L: 54, t: .3, a: 10, e: 34, w: -36, len: .4 }, k: { h: [17, 18], f: [39], b: [-22, 2], L: 56, t: -.4, a: 40, e: 28, w: 74 }, f: { h: [23, 26], f: [41], b: [-14, 7], L: 30, t: -1.1, a: 90, e: 52, w: 190 } },
+  fair: { c: { h: [0, 30], f: [18], b: [-6, 10], L: -34, t: .9, a: 186, e: 80, w: 300 }, m: { h: [0, 37], f: [16, 8], b: [-14, 12], L: 0, t: .3, a: 140, e: 50, w: 208 }, k: { h: [0, 41], f: [14, 14], b: [-24, 16], L: 32, t: -.4, a: 78, e: 32, w: 112 }, f: { h: [0, 36], f: [22, 20], b: [-28, 22], L: 58, t: -1, a: 14, e: 18, w: 10 } },
+  uair: { c: { h: [0, 30], f: [17, 4], b: [-10, 8], L: 26, t: -.7, a: 34, e: 40, w: 26 }, k: { h: [0, 44], f: [11, 6], b: [-15, 11], L: -12, t: .2, a: 128, e: 34, w: 158 }, f: { h: [0, 40], f: [22, 13], b: [-9, 16], L: -34, t: 1, a: 200, e: 44, w: 282 } },
+  nair: { c: { h: [0, 28], f: [15, 5], b: [-7, 9], L: 22, t: .9, a: -46, e: 44, w: -92 }, m: { h: [0, 31], f: [14, 4], b: [-8, 8], L: 14, t: .3, a: 20, e: 34, w: 6 }, k: { h: [0, 33], f: [14, 6], b: [-11, 9], L: 4, t: -.3, a: 74, e: 34, w: 92 }, f: { h: [0, 33], f: [17, 7], b: [-13, 9], L: -14, t: -.9, a: 188, e: 46, w: 268 } },
+  bair: { c: { h: [0, 32], f: [16, 6], b: [-10, 7], L: -12, t: -.8, a: 116, e: 66, w: 152 }, m: { h: [0, 36], f: [17, 6], b: [-12, 9], L: 0, t: 0, a: 196, e: 40, w: 206 }, k: { h: [0, 41], f: [24, 11], b: [-17, 13], L: 22, t: .9, a: 250, e: 34, w: 272 }, f: { h: [0, 40], f: [24, 14], b: [-15, 12], L: 38, t: 1.2, a: 296, e: 20, w: 340 } },
+  dair: { c: { h: [0, 24], f: [18, 5], b: [-4, 8], L: -18, t: .8, a: 146, e: -104, w: 6 }, k: { h: [0, 47], f: [6], b: [-7, 3], L: 14, t: -.2, a: 30, e: -26, w: 0 }, f: { h: [0, 40], f: [15, 5], b: [-16, 6], L: 24, t: -.9, a: 14, e: -4, w: -8 } }
+};
+SWINGS.SARISSAE.bair = { c: { h: [0, 34], f: [14, 6], b: [-10, 6], L: -6, t: -.8, a: 124, e: 40, w: 178 }, m: { h: [0, 36], f: [16, 6], b: [-12, 8], L: 2, t: 0, a: 212, e: 6, w: 232 }, k: { h: [0, 40], f: [22, 10], b: [-16, 12], L: 20, t: .9, a: 272, e: 0, w: 276 }, f: { h: [0, 40], f: [22, 12], b: [-16, 12], L: 28, t: 1.1, a: 304, e: 0, w: 326 } };
 // bow shots: nock → full draw and hold → loose (string hand flies back, the body rocks with the recoil)
 function shotKeys(aim, deep) {
   const h = deep ? [-8, 33] : [-7, 38], f = [deep ? 26 : 20], b = [deep ? -30 : -24], up = (aim - 90) * 0.22;
@@ -1667,7 +1688,7 @@ const LAG = { foot: [-1.5, -1.3], hip: [-1.0, -0.8], lean: [-0.4, -0.3], up: [0,
 function flowCurve(P, ch, val) {               // P: [{ F, p, kd }] · kd c wind-up, m on the way, k contact, w next wind-up, f finish, e rest
   const [l0, l1] = LAG[ch], X = [], Y = [], K = []; let vin = 0;
   P.forEach((q, i) => {
-    let y = val(q.p), x = q.F + (q.kd === 'k' ? l1 : q.kd === 'c' ? 1.5 + l0 : q.kd === 'e' ? 0 : l0 * 0.6);
+    let y = val(q.p), x = q.F + (q.kd === 'k' ? l1 : q.kd === 'c' ? 1.5 + l0 * (l0 > 0 ? LAGK : 1) : q.kd === 'e' ? 0 : q.kd === 'm' ? l0 * 0.2 - 0.7 : l0 * 0.6);
     if (q.kd === 'f') { const D = Math.abs(y - Y[i - 1]), v = Math.max(vin, 0.01); x = X[i - 1] + clamp(2.1 * D / v, 2.6, 9.5) + l0 * 0.9; }      // the further it still has to go, the longer it coasts
     if (q.kd === 'e') x = Math.max(x, X[i - 1] + 8);
     if (i && x < X[i - 1] + 0.8) x = X[i - 1] + 0.8;
@@ -1679,7 +1700,9 @@ function flowCurve(P, ch, val) {               // P: [{ F, p, kd }] · kd c wind
   return x => { if (x <= X[0]) return Y[0]; if (x >= X[n - 1]) return Y[n - 1]; let i = 0; while (x > X[i + 1]) i++; const h = X[i + 1] - X[i], t = (x - X[i]) / h, u = t * t, w = u * t; return (2 * w - 3 * u + 1) * Y[i] + (w - 2 * u + t) * h * M[i] + (3 * u - 2 * w) * Y[i + 1] + (w - u) * h * M[i + 1]; };
 }
 let _WP = null;                               // the key poses of the strike just authored
-function flowPoses(m, jid) {                  // key poses → one pose per frame
+let LAGK = 1;                                  // how far the weapon hangs back: more for the greatsword
+function flowPoses(m, jid) {
+  LAGK = jid === 'REND' ? 1.3 : 1;                  // key poses → one pose per frame
   const P = m.wp, T = m.t, W = (k, v) => flowCurve(P, k, v), foot = (p, s) => { const c = clamp(p.crouch, -0.2, 1), q = s === 'f' ? [42, 88] : [30, 82], a = (p[s + 'l1'] + c * q[0]) * D2R, b = a + (p[s + 'l2'] - c * q[1]) * D2R; return [23.5 * Math.sin(a) + 24.5 * Math.sin(b), 23.5 * Math.cos(a) + 24.5 * Math.cos(b)]; };
   const u0 = p => pv(p, 'fy') + 48 * pv(p, 'twist'), C = {
     ox: W('hip', p => pv(p, 'ox')), lean: W('lean', p => p.lean), crouch: W('hip', p => p.crouch), bend: W('lean', p => pv(p, 'bend')), rot: W('lean', p => pv(p, 'rot')),
@@ -1950,7 +1973,7 @@ function startMove(f, keyOrMove) {
   f.beatOn = m.jStrike && f.beatP ? 1 : 0; f.beatN = f.beatOn ? f.beatN + 1 : 0; f.beatP = 0; if (f.beatOn && f.rig && f.rig.hitLight) f.rig.hitLight(f.facing, -0.6, '#ffe27a', 0.55);
   f.move = m; f.jSlide = 0; f.moveUse = (f.moveUse || 0) + 1; f.staleF = undefined; f.moveF = 0; f.hitList.clear(); f.hasHit = false; f.canCancelAttack = f.canJumpCancel = false; f.hitF = 0; f.charge = 0; f.chargeHeld = !!m.charge; f.tumble = false;
   f.state = m.isUpB ? 'UP_SPECIAL' : 'ATTACK'; f.stateT = 0; f.counter = 0;
-  if (chained) { const fin = f.comboStep > 0 && f.comboStep >= f.maxSteps - 1 && f.grounded; f.moveF = m.pre ? -m.pre : m.beats ? 2 : fin ? (FIN_WIND[f.key] || 0) : 2; f.chainF0 = f.moveF; }
+  if (chained) { const fin = f.comboStep > 0 && f.comboStep >= f.maxSteps - 1 && f.grounded; f.moveF = m.pre ? -m.pre : m.beats ? 2 : fin ? Math.max(-2, FIN_WIND[f.key] || 0) : 2; f.chainF0 = f.moveF; }
   else if (m.jStrike && !m.air && f.key !== 'REND') f.moveF = 1;                                 // light hands: the opener is a frame quicker
                          // string stages flow: skip the first 3 wind-up frames
   f.startPose = Object.assign({}, f.pose); f.startF0 = f.moveF;
@@ -2061,7 +2084,7 @@ const COMBO_SEQ = {
   SARISSAE:   { nlight: ['jab', 'jab2', 'jab3'], slight: ['fj', 'fjm', 'fj3'] },        // lance thrust → shaft-whip → dragon spear-flick (72°)
   SARISSAE_U: { nlight: ['jab', 'jab3'], slight: ['fj', 'fjm', 'fj2'] }                 // elbow → spinning hook → flying knee (72°)
 };
-const HIT_WEIGHT = { REND: 1.4, SARISSAE: 1.1, KNOCKT: 1.05, EUREKA: 1, NINJA: 0.85 }, GAP = { REND: 6, SARISSAE: 5, KNOCKT: 5, EUREKA: 4, NINJA: 4 };
+const HIT_WEIGHT = { REND: 1.25, SARISSAE: 1.1, KNOCKT: 1.05, EUREKA: 1, NINJA: 0.85 }, GAP = { REND: 6, SARISSAE: 5, KNOCKT: 5, EUREKA: 4, NINJA: 4 };
 // ---------- THE STRING: one phrase, not three separate swings ----------
 //  rhythm   the middle hit comes straight out of the first (quick), the last one takes a real breath before it lands: da-da — DUM
 //  spacing  every fighter has a sweet spot; each hit knocks the foe back onto it and the next step-in closes exactly that gap
@@ -3028,7 +3051,7 @@ function circRect(cx, cy, r, Rr) { const nx = clamp(cx, Rr.x1, Rr.x2), ny = clam
 
 // ---- local hitstop: freezes only the fighters involved ----
 function camKick(lx, ly, a) { if (!game.kick || a >= game.kick.a * Math.exp(-game.kick.t * 0.28)) game.kick = { x: lx, y: ly, a, t: 0 }; }
-function freeze(list, sec) { const n = Math.max(1, Math.round(sec * 60)); for (const x of list) if (x) x.hsF = Math.max(x.hsF || 0, n); }
+function freeze(list, sec) { const n = Math.max(1, Math.round(sec * 60)); for (const x of list) if (x) { x.hsF = Math.max(x.hsF || 0, n); x.hsT = x.hsF; } }
 // ---- lethal-trajectory check: will this launch carry the victim past a blast zone? ----
 function willKill(v, mul) {
   const B = STAGE.blast, ch = v.ch; let x = v.x, y = v.y, kvx = v.kvx * mul, kvy = v.kvy * mul, vx = v.vx, vy = v.vy, hs = v.hitstun;
@@ -3161,20 +3184,20 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   comboHit(att, v, hb, dmg, px, py, isProj, I);
   v.finP = att && !isProj && att.move && att.move.jStrike && isStr(att) && att.maxSteps > 1 && att.comboStep >= att.maxSteps - 1 && !hb.tick ? 1 : 0;
   const rk = att && !isProj && att.move && att.move.jStrike && isStr(att) ? hb.rk || (REACT[moveProfile(att).jid] || {})[att.move.key] : null;
-  if (rk) { v.facing = -att.facing; v.flinch.kind = rk; v.flinch.str = 0.85 + 0.15 * att.comboStep; if (att.comboStep < att.maxSteps - 1 || hb.tick) { lx = REACT_DIR[rk][0] * face; ly = REACT_DIR[rk][1]; } }
+  if (rk) { v.facing = -att.facing; v.flinch.kind = rk; v.flinch.str = Math.min(1.35, (hb.tick ? 0.72 : 0.92 + 0.14 * att.comboStep) * Math.pow(HIT_WEIGHT[att.key] || 1, 0.45)); if (att.comboStep < att.maxSteps - 1 || hb.tick) { lx = REACT_DIR[rk][0] * face; ly = REACT_DIR[rk][1]; } }
   // feedback — Tier 2 (lethal trajectory) › Tier 1 (heavy smash) › ordinary hit
   const strong = !!hb.smash, ang = Math.atan2(ly, lx);
   const lethal = game.mode === 'fight' && !v.preview && !game.moon && (willKill(v, 1) || willKill(v, 1.1));   // lethal, or within 10% of it
   const col = att ? att.col.glow : '#fff';
   // hit: NO circle marker — a 2-frame sharp 4-point star, star shards flung along the knockback, ink speedlines fanned along it
-  { const sc = (att && SLASH_COL[att.key]) || '#ffffff', sz = (strong ? 58 : 32) + dmg * 1.6, a0 = Math.atan2(ly, lx);
+  { const sc = (att && SLASH_COL[att.key]) || '#ffffff', sz = (strong ? 58 : 21) + dmg * 1.2, a0 = Math.atan2(ly, lx);
     P({ type: 'star4', x: px, y: py, size: sz, col: sc, life: 5, ang: a0 + Math.PI / 4 }); P({ type: 'star4', x: px, y: py, size: sz * 0.6, col: '#ffffff', life: 4, ang: a0 + Math.PI / 4 });
     for (let i = 0; i < (strong ? 5 : 3); i++) { const n = strong ? 5 : 3, a = a0 + (i - (n - 1) / 2) * 0.34, r0 = 24, r1 = r0 + (strong ? 96 : 52) * (1 - Math.abs(i - (n - 1) / 2) * 0.22); P({ type: 'line', x: px + Math.cos(a) * r0, y: py + Math.sin(a) * r0, x2: px + Math.cos(a) * r1, y2: py + Math.sin(a) * r1, col: i % 2 ? '#ffffff' : sc, w: strong ? 7 : 5, life: 7, add: false }); } }
   const jl = att && !isProj && att.move && att.move.jStrike, jst = jl && att.comboType ? att.comboStep : 0, jfin = !!(jl && !hb.tick && att.comboType && att.maxSteps > 1 && jst >= att.maxSteps - 1), tier = att && !isProj ? comboTier(att) : 0;
   const pw = strong ? 1.1 + tier * 0.06 : jfin ? 0.95 + tier * 0.08 : hb.tick ? 0.42 + tier * 0.05 : jl ? 0.45 + jst * 0.12 + tier * 0.07 : clamp(dmg / 14, 0.15, 1);
   charHit(att, dmg, px, py, lx, ly, !lethal && !strong, pw);                // signature impact sound + particles per fighter
   if (att && att.key === 'REND' && (strong || (!isProj && att.move && (att.move.key === 'dair' || att.move.key === 'fair')))) shatterFX(px, v.grounded ? v.y : py + 20, 8);
-  if (att && !isProj && !lethal && (dmg >= 2.5 || hb.mh)) hypeHit(att, v, px, py, ang, pw, strong || jfin, (att && SLASH_COL[att.key]) || '#ffffff', Math.round(60 * (strong ? HEAVY_HITSTOP + 0.03 : hb.tick ? 0.05 : jl ? ((jfin ? 0.165 : 0.068 + jst * 0.018) * (HIT_WEIGHT[att.key] || 1) + Math.min(3, tier) * 0.011) : 0.06)), strong, hb);
+  if (att && !isProj && !lethal && (dmg >= 2.5 || hb.mh)) hypeHit(att, v, px, py, ang, pw, strong || jfin, (att && SLASH_COL[att.key]) || '#ffffff', Math.round(60 * (strong ? HEAVY_HITSTOP + 0.03 : hb.tick ? 0.05 : jl ? ((jfin ? 0.15 : 0.068 + jst * 0.016) * (HIT_WEIGHT[att.key] || 1) + Math.min(3, tier) * 0.011) : 0.06)), strong, hb);
   if (lethal) { crimsonMoon(isProj ? null : att, v, px, py, ang); return; }
   if (strong) {
     inkImpact(isProj ? null : att, v, px, py, ang); freeze([v, isProj ? null : att], HEAVY_HITSTOP + 0.03); impactFrame(2); camKick(lx, ly, 26);   // Heavy L: meaty freeze + impact frame
@@ -3185,7 +3208,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   const heavyBlade = att && !isProj && att.key === 'REND' && !att.swordOut ? 1.6 : 1;      // Rend's greatsword lands with extra weight
   if (att && !isProj && att.move && att.move.jStrike) {     // light J connects: meaty 45 ms freeze on both fighters, impact sparks, micro-shake
     const st = att.comboType ? att.comboStep : 0, fin = !hb.tick && att.comboType && att.maxSteps > 1 && st >= att.maxSteps - 1;
-    const wt = HIT_WEIGHT[att.key] || 1; freeze([v, att], hb.tick ? 0.05 : (fin ? 0.165 : 0.068 + st * 0.018) * wt + Math.min(3, tier) * 0.011); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1; v.hsMax = v.hsF; v.hsDir = [lx, ly];
+    const wt = HIT_WEIGHT[att.key] || 1; freeze([v, att], hb.tick ? 0.05 : (fin ? 0.15 : 0.068 + st * 0.016) * wt + Math.min(3, tier) * 0.011); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1; v.hsMax = v.hsF; v.hsDir = [lx, ly];
     camKick(lx, ly, fin ? 20 : 7 + st * 3 + tier);
     if (fin) { P({ type: 'slashcut', x: px, y: py, ang: ang - 0.55, len: 260, life: 9 }); SFX.subWarm(110, 34, 0.55, 0.28); }
   }
@@ -3849,7 +3872,8 @@ function rumble(f, strong, weak, ms) {
 // ---------- SIGNATURE IMPACTS ----------
 // A hit leaves the mark of what made it. Blades open a cut, the spear runs through and throws water, fists crack the air in
 // chevrons, arrows punch a line of feathers. Everything is a few hard-edged shapes, thin enough that both bodies stay readable.
-function cutFX(x, y, ang, len, w, col, stop, o) { P(Object.assign({ type: 'cut', x, y, ang, len, w, col, hold: Math.max(2, Math.round(stop * 0.6)), delay: 0, life: Math.max(2, Math.round(stop * 0.6)) + 9 }, o || {})); }
+let CUTK = 1;
+function cutFX(x, y, ang, len, w, col, stop, o) { if (CUTK < 1) { len *= 0.56; w *= 0.52; x += Math.cos(ang) * 20; y += Math.sin(ang) * 20; stop = Math.min(stop, 3); } else stop = Math.min(stop, 6); P(Object.assign({ type: 'cut', x, y, ang, len, w, col, hold: Math.max(2, Math.round(stop * 0.6)), delay: 0, life: Math.max(2, Math.round(stop * 0.6)) + 9 }, o || {})); }
 function shardFX(x, y, ang, n, col, pw, o) { for (let i = 0; i < n; i++) { const a = ang + (R() - .5) * 1.5, v = (320 + R() * 620) * (0.6 + 0.6 * pw); P(Object.assign({ type: 'shard', x: x + Math.cos(a) * 34, y: y + Math.sin(a) * 34, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, g: 1500, drag: 0.95, size: 5 + R() * 9 * (0.7 + pw * 0.5), ang: R() * TAU, spin: (R() - .5) * 0.7, col: i % 3 === 0 ? '#ffffff' : col, life: 16 + R() * 14 | 0 }, o || {})); } }
 function arcFX(x, y, r0, r1, a0, a1, w, col, life, o) { P(Object.assign({ type: 'arc', x, y, r0, r1, a0, a1, w, col, life, delay: 0 }, o || {})); }
 function sigHit(att, v, px, py, ang, pw, big, strong, col, stop, hb) {
@@ -3883,7 +3907,7 @@ function hypeHit(att, v, px, py, ang, pw, big, col, stop, strong, hb) {
   if (v.rig && v.rig.hitLight) v.rig.hitLight(px - v.x, py - (v.y - v.h * 0.5), col, 0.35 + 0.65 * pw + (big ? 0.3 : 0)); if (att.rig && att.rig.hitLight) att.rig.hitLight(px - att.x, py - (att.y - att.h * 0.5), col, 0.2 + 0.4 * pw + (big ? 0.2 : 0));
   const n = att.cHits, tier = comboTier(att), up = tier > att.hypeT, c = Math.cos(ang), s = Math.sin(ang); att.hypeT = n < 2 ? 0 : tier;
   // --- burst: opens on contact, holds for the first half of the freeze, then gets sucked away so the recoil reads
-  sigHit(att, v, px, py, ang, pw, big, strong, col, stop, hb);
+  CUTK = big ? 1 : 0.5; sigHit(att, v, px, py, ang, pw, big, strong, col, stop, hb); CUTK = 1;
   // --- the force goes THROUGH them: needles out of the far side, a few back past the attacker
   const k = 2 + Math.round(3 * pw);
   for (let i = 0; i < k; i++) { const a = ang + (R() - 0.5) * (big ? 1.3 : 0.85), q = 1 - Math.abs(a - ang) * 0.6, r0 = 26 + R() * 10; P({ type: 'spark', x: px + Math.cos(a) * r0, y: py + Math.sin(a) * r0, vx: Math.cos(a) * (700 + 900 * pw) * q, vy: Math.sin(a) * (700 + 900 * pw) * q, size: 30 + 46 * pw * q, col: i % 3 ? col : '#ffffff', life: 9 + R() * 6 | 0, drag: 0.8, add: false }); }
@@ -4517,23 +4541,25 @@ function targetPose(f, out) {
     case 'HITSTUN': case 'PARRIED': {
       if (!f.grounded && f.launchSpd > 900) {           // launched: limbs flail, body tumbles
         out.lean = -28; out.fa1 = 150 + Math.sin(T * 25) * 20; out.fa2 = 20; out.ba1 = -150 + Math.cos(T * 22) * 20; out.ba2 = 20;
-        out.fl1 = 30; out.fl2 = -40; out.bl1 = -30; out.bl2 = -20; out.crouch = 0; out.rot = -f.stateT * 14; return 0.5;
+        out.fl1 = 30; out.fl2 = -40; out.bl1 = -30; out.bl2 = -20; out.crouch = 0; f.hWhip = -0.5; const q = Math.max(0, f.stateT - 3); out.bl1 += 24 * Math.min(1, q / 6); out.lean = -46 + 30 * Math.min(1, q / 10); out.rot = -(q * 8 + Math.min(q, 8) * 2.5); return 0.5;
       }
-      // flinch: the blow snaps the torso back and to one side (alternating hit to hit, so a string reads as 1-2-3),
-      // arms thrown back, knees buckle — then the body springs back toward a braced stance over the hitstun
-      // jackknife reaction (AFQM): a body blow folds them forward over it, a high blow snaps the head and chest back;
-      // knees buckle together, arms fly, the side alternates hit to hit — then they spring back over the hitstun
-      const fl = f.flinch || { str: 0.6, alt: 1, high: false }, imp = fl.str * Math.exp(-f.stateT / (fl.kind ? 9 : 6)), wob = Math.sin(f.stateT * 0.9) * 0.15 * imp;
-      out.bend = fl.alt * (18 * imp + wob * 20); out.twist = -fl.alt * (0.8 * imp); out.hip = fl.alt * 0.5 * imp;
-      if (fl.kind === 'up') { out.lean = -6 - 40 * imp; out.twist = -0.5 * imp; out.bend = 6 * imp; out.fa1 = lerp(40, 128, imp); out.fa2 = lerp(70, 40, imp); out.ba1 = lerp(-30, -118, imp); out.ba2 = lerp(60, 24, imp); }          // chin up, chest open, lifted off the heels
-      else if (fl.kind === 'down') { out.lean = 4 + 46 * imp; out.twist = 0.5 * imp; out.bend = -6 * imp; out.fa1 = lerp(40, 22, imp); out.fa2 = lerp(70, 40, imp); out.ba1 = lerp(-30, -62, imp); out.ba2 = lerp(60, 20, imp); }     // driven down, folded over
-      else if (fl.kind === 'thrust') { out.ox = -15 * imp; out.lean = 2 + 34 * imp; out.twist = 0.15 * imp; out.bend = 0; out.fa1 = lerp(40, 104, imp); out.fa2 = lerp(70, 10, imp); out.ba1 = lerp(-30, 92, imp); out.ba2 = lerp(60, 14, imp); }     // hips punched back, arms thrown forward
-      else if (fl.kind === 'spin') { out.lean = -4 - 14 * imp; out.twist = -1.25 * imp; out.hip = -0.7 * imp; out.bend = 16 * imp; out.fa1 = lerp(40, -70, imp); out.fa2 = lerp(70, 30, imp); out.ba1 = lerp(-30, 96, imp); out.ba2 = lerp(60, 30, imp); }   // whipped round with the swing
-      else if (fl.high) { out.lean = -10 - 42 * imp; out.fa1 = lerp(40, -120, imp); out.fa2 = lerp(70, 30, imp); out.ba1 = lerp(-30, -160, imp); out.ba2 = lerp(60, 20, imp); }
-      else { out.lean = -4 + 38 * imp; out.fa1 = lerp(40, 150, imp); out.fa2 = lerp(70, 50, imp); out.ba1 = lerp(-30, 120, imp); out.ba2 = lerp(60, 60, imp); }
-      if (f.grounded && fl.kind === 'up') { out.crouch = 0.05; out.fl1 = 26 + 10 * imp; out.fl2 = -30 - 10 * imp; out.bl1 = -30; out.bl2 = -8; }
-      else if (f.grounded) { out.crouch = 0.14 + 0.3 * imp; out.fl1 = 30 + 18 * imp; out.fl2 = -56 - 30 * imp; out.bl1 = -34 + 22 * imp; out.bl2 = -20 - 34 * imp; }
-      else { out.crouch = 0; out.fl1 = 24 + 40 * imp; out.fl2 = -70 - 30 * imp; out.bl1 = -30 + 20 * imp; out.bl2 = -60; }
+      // ---- the blow travels through the body: the struck part goes at once, the head whips after it, the arms arrive last, and it all swings back past centre before it settles
+      const fl = f.flinch || { str: 0.6, alt: 1, high: false }, t = f.stateT, s = fl.str, dc = (d, T0) => { const q = Math.max(0, t - d); return s * Math.exp(-q / T0); };
+      const back = s * 0.26 * Math.sin(clamp((t - 7) / 13, 0, 1) * Math.PI), B = dc(0, 8.5) - back, A = dc(3, 8) - back * 0.6, K = dc(1, 8), air = !f.grounded, kd = fl.kind || (fl.high ? 'up' : 'thrust'), g = (x, y, k) => lerp(x, y, k); f.hWhip = 0;
+      if (kd === 'up') {            // caught under the chin: chest thrown open, up onto the toes, arms flung over
+        out.lean = -5 - 50 * B; out.ox = -6 * B; out.twist = 0.85 * B; out.hip = 0.5 * B; out.bend = 5 * B; out.fa1 = g(40, 152, A); out.fa2 = g(70, 26, A); out.ba1 = g(-30, -104, A); out.ba2 = g(60, 34, A); f.hWhip = -0.75 * dc(1.5, 9);
+        out.crouch = 0.1 * (1 - K); out.fl1 = 22 + 22 * K; out.fl2 = -30 - 6 * K; out.bl1 = -24 - 10 * K; out.bl2 = -10 - 8 * K;
+      } else if (kd === 'down') {   // hammered into the floor: knees go, head buried, arms slapped down
+        out.lean = 0 + 48 * B; out.ox = -9 * B; out.twist = -0.6 * B; out.hip = -0.3 * B; out.bend = -8 * B; out.fa1 = g(40, 8, A); out.fa2 = g(70, 26, A); out.ba1 = g(-30, -26, A); out.ba2 = g(60, 30, A); f.hWhip = 0.6 * dc(1, 8);
+        out.crouch = 0.16 + 0.46 * K; out.fl1 = 28 + 16 * K; out.fl2 = -50 - 20 * K; out.bl1 = -28 + 14 * K; out.bl2 = -22 - 30 * K;
+      } else if (kd === 'spin') {   // spun off their feet by a flat swing: the whole body is turned away
+        out.lean = -6 + 26 * B; out.ox = -10 * B; out.twist = -1.3 * B; out.yaw = -58 * B; out.hip = -0.6 * B; out.bend = 14 * B; out.fa1 = g(40, -66, A); out.fa2 = g(70, 26, A); out.ba1 = g(-30, 118, A); out.ba2 = g(60, 20, A); f.hWhip = 0.45 * dc(2, 8);
+        out.crouch = 0.14 + 0.2 * K; out.fl1 = 30 + 20 * K; out.fl2 = -48 - 14 * K; out.bl1 = -34 + 4 * K; out.bl2 = -18 - 26 * K;
+      } else {                      // run through the middle: folded round the blow, heels dragging, arms and head left behind in front
+        out.lean = 0 + 52 * B; out.ox = -20 * B; out.twist = 0.25 * B * fl.alt; out.hip = 0.3 * B * fl.alt; out.bend = 0; out.fa1 = g(40, 112, A); out.fa2 = g(70, 6, A); out.ba1 = g(-30, 98, A); out.ba2 = g(60, 10, A); f.hWhip = 0.5 * dc(2, 8);
+        out.crouch = 0.12 + 0.16 * K; out.fl1 = 30 + 34 * K; out.fl2 = -40 + 4 * K; out.bl1 = -30 + 44 * K; out.bl2 = -20 - 30 * K;
+      }
+      if (air) { out.crouch = 0; out.fl1 += 14 * K; out.fl2 -= 26 * K; out.bl1 += 10 * K; out.bl2 -= 24 * K; }
       if (f.ch.wlen) out.wpn = (f.key === 'KNOCKT' ? 60 : -46) - out.fa1 - out.fa2;      // the weapon hangs behind them instead of windmilling through the attacker
       return f.stateT < 2 ? 0.95 : 0.4;
     }
@@ -4569,8 +4595,8 @@ const SPRING_G = { lean: [52, 0.8], crouch: [60, 0.85], twist: [50, 0.78], hip: 
 // Each fighter moves like who they are. idle: stance overrides + bounce (w = rad/s, a = knee pump) · run(out, ph, sp):
 // weapon carry while sprinting · air(out, up, apex, down): weapon/arm balance through the jump · squat: jump-load arms
 const MSTYLE = {
-  REND: { k: 0.82, idle: { lean: 9, crouch: .27, fl1: 32, fl2: -36, bl1: -30, bl2: -12, fa1: 26, fa2: 40, wpn: -12 }, w: 5.2, a: 0.035,   // heavy, planted, blade low in front
-    run(o, ph, sp) { o.fa1 = 42 + 5 * Math.sin(ph * 2); o.fa2 = 30; o.wpn = -6; o.lean += 4; o.crouch += 0.04; },                 // greatsword charged low ahead of him, tip skimming the floor
+  REND: { k: 0.82, idle: { lean: 9, crouch: .27, fl1: 32, fl2: -36, bl1: -30, bl2: -12, fa1: 26, fa2: 40, wpn: -12 }, w: 4.4, a: 0.055,   // heavy, planted, blade low in front
+    run(o, ph, sp) { const q = Math.sin(ph), z = Math.sin(ph * 2 + 0.6); o.fa1 = -30 + 9 * q; o.fa2 = 34 - 6 * z; o.wpn = -84 - 5 * z - 8 * q; o.ba1 = 22 + 34 * q * sp; o.ba2 = 62; o.twist = 0.62 - 0.34 * q; o.hip = -0.25 * q; o.lean += 9 + 2.5 * z; o.crouch += 0.07 + 0.03 * z; },                 // greatsword charged low ahead of him, tip skimming the floor
     air(o, up, apex, down) { o.fa1 = lerp(lerp(120, 150, up), 95, down); o.fa2 = 10; o.wpn = lerp(30, 0, down); },             // hoisted on the way up, levelled to land
     squat(o) { o.fa1 = -40; o.fa2 = 14; o.wpn = -10; } },
   KNOCKT: { k: 1.08, idle: { lean: 10, crouch: .2, fl1: 26, fl2: -32, bl1: -22, bl2: -14, fa1: 32, fa2: 48, ba1: -12, ba2: 64 }, w: 8.4, a: 0.045,   // light, on the balls of the feet, bow low and ready
@@ -4701,7 +4727,7 @@ function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
   for (const k of keys) { const p = L[k]; OUT[k] = [(p[0] + ox) * sc, (p[1] + hipY) * sc, p[2] * sc]; }
   OUT.w3 = w3; OUT.wn = wn; OUT.b3 = b3; OUT.b3w = b3w; OUT.fFootD = L.fFootD; OUT.bFootD = L.bFootD;
   let wl2 = wl; if (f.grounded && w3[1] > 0.05 && f.ch.wlen && f.state === 'ATTACK' && f.move && f.move.jStrike) { const L0 = (f.key === 'KNOCKT' && f.move.club ? 70 : f.ch.wlen) * sc, room = -OUT.fHand[1] + 5 * sc; wl2 = Math.max(0.24, Math.min(wl, room / (L0 * w3[1]))); }
-  const J = { s: sc, face, ox: x, oy: y, L: OUT, tilt: (pose.lean * 0.25 + pose.rot) * D2R, wdir: [w3[0] * face, w3[1]], bdir: [b3[0] * face, b3[1]], wsc: wl2, tw, sy, hy, hd: yaw + tw * 0.3 };
+  const J = { s: sc, face, ox: x, oy: y, L: OUT, tilt: (pose.lean * 0.25 + pose.rot) * D2R + (f.state === 'HITSTUN' ? f.hWhip || 0 : 0), wdir: [w3[0] * face, w3[1]], bdir: [b3[0] * face, b3[1]], wsc: wl2, tw, sy, hy, hd: yaw + tw * 0.3 };
   for (const k of keys) { const p = OUT[k]; J[k] = [x + p[0] * face, y + p[1]]; }
   return J;
 }
@@ -5611,7 +5637,7 @@ function paintFighter(g, f, J, o) {
   const add = (z, list) => { for (const q of list) if (q) { q.z = z; S.push(q); } }, seam = (list, sh) => { const L0 = list.filter(q => q && !q.det && !q.w); L0.forEach((q, i) => { if (i && !q.keep) q.sep = mx(typeof q.s === 'string' ? q.s : '#1a1230', '#08070d', .45); }); if (sh && L0[0]) L0[0].shade = L0.slice(0, 4).map(q => q.p); return list; }; PZ.ink = o.ink;
   const R1 = key === 'REND', K1 = key === 'KNOCKT', E1 = key === 'EUREKA', N1 = key === 'NINJA', M1 = key === 'SARISSAE';
   const hot = mx(C.glow, '#ffffff', .55), gold = C.gold || C.trim, goldS = C.gold2 || C.steel2, pg = pts => polyPath(pts), D = (pts, c) => ({ p: polyPath(pts), c }), ln = (pts, c, w) => ({ p: linePath(pts), c, w: w * m }), cur = (p, c, w) => ({ p, c, w: w * m });
-  const hp = P(J.hip), cp = P(J.chest), u = nrm(cp[0] - hp[0], cp[1] - hp[1]), n = [-u[1], u[0]], Lt = Math.hypot(cp[0] - hp[0], cp[1] - hp[1]), sy = J.sy || 0, hy0 = J.hy || 0, thA = t => lerp(hy0, sy, clamp(t / .9, 0, 1)) + .3, rnd = t => Math.hypot(Math.cos(thA(t)), 1.24 * Math.sin(thA(t))), away = Math.sin(sy + .12) < -.5, lnA = Math.atan2(u[0], -u[1]) / D2R, bow = clamp((6 - lnA) * .085, -4.2, 3.4), pt = (t, w) => { const q = clamp(t, 0, 1), k = w + bow * 4 * q * (1 - q); return [hp[0] + u[0] * t * Lt + n[0] * k * m, hp[1] + u[1] * t * Lt + n[1] * k * m]; };
+  const hp = P(J.hip), cp = P(J.chest), u = nrm(cp[0] - hp[0], cp[1] - hp[1]), n = [-u[1], u[0]], Lt = Math.hypot(cp[0] - hp[0], cp[1] - hp[1]), sy = J.sy || 0, hy0 = J.hy || 0, thA = t => lerp(hy0, sy, clamp(t / .9, 0, 1)) + .3, rnd = t => Math.hypot(Math.cos(thA(t)), 1.24 * Math.sin(thA(t))), away = Math.sin(sy + .12) < -.5, lnA = Math.atan2(u[0], -u[1]) / D2R, bow = clamp((6 - lnA) * (R1 ? .12 : .085), -5.2, 4.2), pt = (t, w) => { const q = clamp(t, 0, 1), k = w + bow * 4 * q * (1 - q); return [hp[0] + u[0] * t * Lt + n[0] * k * m, hp[1] + u[1] * t * Lt + n[1] * k * m]; };
   // ---- cloth: a long gradient, a bound hem, folds that follow it
   const ch = o.chains, grad = (p, stops) => { const a = p.mid[0], b = p.mid[p.mid.length - 1], q = g.createLinearGradient(a[0], a[1], b[0] + .01, b[1]); for (const [t, c] of stops) q.addColorStop(t, c); return q; };
   const cloth = (i, z, stops, s2, w0, w1, opt, deco) => { if (!ch[i]) return; const p = clothShape(settle(ch[i].p.map(p => P([p.x, p.y])), opt.forks ? .42 : .6, o.live ? clothMem(f, i) : null, f.grounded ? SPR_CY - w1 * m * .35 : 1e9), w0 * m, w1 * m, Object.assign({ ph }, opt)); add(z, [{ p, c: grad(p, stops), s: s2, d: 1.5, clip: deco ? deco(p) : null }]); return p; };
@@ -6133,13 +6159,13 @@ class SpriteRig {
   // one fresh painting per simulation frame (none while frozen in hitstop), rotated through LIVE_RING canvases
   liveFor(f) {
     if (this.pf !== game.frame) { this.pf = game.frame; const want = f.ult ? 1 : f.state === 'SPARK' ? 0.6 : [0, 0, 0.38, 0.62, 0.85, 1][comboTier(f)] || 0; this.pw = lerp(this.pw || 0, want, want > (this.pw || 0) ? 0.3 : 0.05); if (this.pw < 0.02) this.pw = 0; }
-    const key = (f.tipFX ? f.tipFX.clock : game.frame) * 8 + (f.renderSub ?? 3), m = f.move;   // repaint for in-between poses too
+    const key = ((f.tipFX ? f.tipFX.clock : game.frame) * 8 + (f.renderSub ?? 3)) * 16 + (f.creep || 0), m = f.move;   // repaint for in-between poses too
     // anime koma: the strike beat is drawn on twos — the snapped key pose is held a frame so it reads as one bold silhouette
     const koma = false;   // strikes are painted on ones now — every frame of the swing is drawn
-    const ck = (f.tipFX ? f.tipFX.clock : game.frame) + ':' + f.state; if (this.le && (key === this.lk || (f.frozen && this.fz === ck))) return this.le; if (f.frozen) this.fz = ck;
+    const ck = (f.tipFX ? f.tipFX.clock : game.frame) + ':' + f.state + (f.creep || 0); if (this.le && (key === this.lk || (f.frozen && this.fz === ck))) return this.le; if (f.frozen) this.fz = ck;
     // nothing visibly changed since the last painting (sub-pixel breathing / cloth drift)? reuse it — keeps idle cheap
     const wing = sprWing(f), lp = this.lp;
-    if (this.le && lp && lp.st === f.state && lp.g === f.grounded && lp.w === wing && lp.so === f.swordOut && lp.sh === f.spearHeld && !(this.pw > 0.1) && (((f.tipFX ? f.tipFX.clock : game.frame) + f.slot * 47) % 190) > 18 && lp.mv === (m && f.moveF) && !(f.turnT > 0)) {
+    if (this.le && lp && lp.st === f.state && lp.g === f.grounded && lp.w === wing && lp.so === f.swordOut && lp.sh === f.spearHeld && !(this.pw > 0.1) && (((f.tipFX ? f.tipFX.clock : game.frame) + f.slot * 47) % 190) > 18 && lp.mv === (m && f.moveF) && !f.creep && !(f.turnT > 0)) {
       let same = true;
       for (const k of PK) if (Math.abs(pv(f.pose, k) - lp.p[k]) > (k === 'crouch' || k === 'twist' || k === 'hip' || k === 'wsc' ? 0.006 : 0.35)) { same = false; break; }
       if (same) for (let i = 0; i < f.chains.length; i++) { const c = f.chains[i], t = c.p[c.n - 1]; if (Math.hypot(t.x - f.x - lp.c[i][0], t.y - f.y - lp.c[i][1]) > 0.8) { same = false; break; } }
@@ -6346,6 +6372,7 @@ function ensureRigs(list) {
   }
 }
 function disposeRig(f) { if (!f.rig) return; f.rig.dispose(); for (const g of f.gpool) g.dispose(); if (f.orbMesh) scene.remove(f.orbMesh); f.rig = null; }
+const _zA = {}, _zB = {};
 function drawFighter3D(f, a) {
   const rig = f.rig; if (!rig) return;
   let gi = 0; const ghost = () => f.gpool[gi++];
@@ -6358,6 +6385,11 @@ function drawFighter3D(f, a) {
   // (positions already were) — no more 0-or-2-steps-per-frame stutter in the animation itself
   const ai = f.frozen || game.hitstop > 0 || !f.pp ? 1 : clamp(a, 0, 1), savedPose = f.pose;
   if (ai < 1) { const ip = f.ipose || (f.ipose = {}); for (const k of PK) { let p0 = pv(f.pp, k); const p1 = pv(savedPose, k); if (ANGLE_KEYS.has(k)) { while (p1 - p0 > 180) p0 += 360; while (p0 - p1 > 180) p0 -= 360; } ip[k] = lerp(p0, p1, ai); } f.pose = ip; f.renderSub = Math.round(ai * 2); } else f.renderSub = 2;
+  if (f.frozen && f.hsT > 1 && f.hsF >= 0 && !game.moon) {      // inside the freeze: the blade bites, then tears on through; the body it hit keeps folding round it
+    const z = clamp(1 - f.hsF / f.hsT, 0, 1), m = f.move, ip = f.zpose || (f.zpose = {});
+    if ((f.state === 'ATTACK' || f.state === 'UP_SPECIAL') && m && m.kf && m.kf.length > 20) { const c = 0.95 * Math.pow(z, 1.5), A0 = samplePose(m.kf, f.moveF, _zA), A1 = samplePose(m.kf, f.moveF + c, _zB); for (const k of PK) ip[k] = pv(savedPose, k) + pv(A1, k) - pv(A0, k); f.pose = ip; f.creep = 1 + (z * 8 | 0); }
+    else if (f.state === 'HITSTUN' && f.preHit) { const e = 0.45 + 0.55 * (1 - Math.pow(1 - z, 2.2)); for (const k of PK) { let a = pv(f.preHit, k); const b = pv(savedPose, k); if (ANGLE_KEYS.has(k)) a += Math.round((b - a) / 360) * 360; ip[k] = lerp(a, b, e); } f.pose = ip; f.creep = 1 + (z * 8 | 0); }
+  } else f.creep = 0;
   rig.mesh.renderOrder = 8 + f.slot * 0.01 + (f.state === 'ATTACK' || f.state === 'UP_SPECIAL' ? 0.5 : f.state === 'HITSTUN' ? -0.045 : 0);      // whoever is swinging is in front
   const J = computeJoints(f, rx + shk, ry + shy, f.pose);
   rig.update(f, J, ox, oy);                    // current art on the camera-facing quad (continuous live paint during swings)
@@ -6796,7 +6828,7 @@ function simCore() {
   for (const f of fighters) if (!f.frozen) postUpdate(f);
   updateProjs();
   checkHits();
-  for (const f of fighters) if (f.snapHit) { f.snapHit = 0; if (f.state === 'HITSTUN') { targetPose(f, f.tgt); const vel = f.poseV || (f.poseV = {}); for (const k of PK) { let a = pv(f.pose, k); const b = pv(f.tgt, k); if (ANGLE_KEYS.has(k)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } f.pose[k] = lerp(a, b, 0.85); vel[k] = 0; } f.J = computeJoints(f, f.x, f.y, f.pose); } }   // recoil shows during the freeze, not after it
+  for (const f of fighters) if (f.snapHit) { f.snapHit = 0; if (f.state === 'HITSTUN') { f.preHit = Object.assign(f.preHit || {}, f.pose); targetPose(f, f.tgt); const vel = f.poseV || (f.poseV = {}); for (const k of PK) { let a = pv(f.pose, k); const b = pv(f.tgt, k); if (ANGLE_KEYS.has(k)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } f.pose[k] = lerp(a, b, 0.85); vel[k] = 0; } f.J = computeJoints(f, f.x, f.y, f.pose); } }   // recoil shows during the freeze, not after it
   updateParticles();
   for (const f of fighters) beatTick(f);
   for (const f of fighters) tickInput(f.inp, f.frozen || (f.state === 'ATTACK' && f.move && f.move.jStrike && f.moveF <= (f.move.jEnd || f.move.jA1)), f.frozen);
