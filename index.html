@@ -1753,7 +1753,7 @@ function applyG3(f, L, pose, g, sy, hy, w3) {  // joints from the swing in the r
   const w = mixV(w3, d); n = Math.hypot(w[0], w[1], w[2]) || 1; return [w[0] / n, w[1] / n, w[2] / n];
 }
 function roundPoses(m, jid, s, base) {         // key poses in the round → one pose per frame
-  const T = m.t, pre = s.pre || 0, st = Object.assign(Object.create(SWF || {}), { key: jid, state: 'IDLE', move: null, squash: 0, turnT: 0, facing: 1, poseV: null, grounded: !m.air, swordOut: false, thW: 1, hyE: 0 }), bj = Object.assign({}, base); readG3(bj, computeJoints(st, 0, 0, base, 1, 1));
+  const T = m.t, pre = s.pre || 0, st = Object.assign(Object.create(SWF || {}), { key: jid, state: 'IDLE', move: null, squash: 0, turnT: 0, facing: 1, poseV: null, grounded: !m.air, swordOut: false, thW: 1, hyE: 0, trn: null }), bj = Object.assign({}, base); readG3(bj, computeJoints(st, 0, 0, base, 1, 1));
   const near = (v, to) => v - Math.round((v - to) / 360) * 360, D0 = { x: 0, h: 40, F: [16, 5, 0], B: [-18, -5, 0], L: 0, S: 0, y: 0, c: 0, H: [0, 0, 24], D: [0, 0], w: 1 }, K = k => Object.assign({}, D0, typeof k === 'string' ? s[k] : k), f = K(s.seq ? s.seq[s.seq.length - 1] : 'f'), hr = Math.hypot(bj.gx, bj.gy, bj.gz), ox = pv(base, 'ox');
   const e = { x: ox, h: Math.max(bj.f3y, bj.r3y), F: [bj.f3x + ox, bj.f3z, 0], B: [bj.r3x + ox, bj.r3z, 0], L: base.lean, S: 0, y: near(0, f.y), c: near(pv(base, 'twist') * 0.9 / D2R, f.c), H: [near(Math.atan2(bj.gz, bj.gx) / D2R, f.H[0]), -Math.asin(bj.gy / hr) / D2R, hr], D: [near(Math.atan2(bj.dz, bj.dx) / D2R, f.D[0]), -Math.asin(bj.dy) / D2R], w: 1 };
   if (!m.air) { e.F[2] = e.h - bj.f3y; e.B[2] = e.h - bj.r3y; }
@@ -1766,7 +1766,7 @@ function roundPoses(m, jid, s, base) {         // key poses in the round → one
     p.g3 = 1; p.gx = H[0] * r; p.gy = H[1] * r; p.gz = H[2] * r; p.dx = D[0]; p.dy = D[1]; p.dz = D[2]; p.gw = C.w(F);
     p.f3x = ft.F0(F) - x; p.f3z = ft.F1(F); p.f3y = h - Math.max(0, ft.F2(F)) - step('F', F); p.r3x = ft.B0(F) - x; p.r3z = ft.B1(F); p.r3y = h - Math.max(0, ft.B2(F)) - step('B', F); out.push([F, p, 'lin']);
   }
-  m.kf = out; m.pre = pre; m.swv = true; m.wp = null; m.round = true; return m;
+  m.kf = out; m.pre = pre; m.swv = true; m.wp = null; m.round = true; m.ring = !!s.ring; return m;
 }
 // ---------- Bramm's greatsword, choreographed in the round. Every blow winds up where the last one came to rest ----------
 const ROUND = { REND: {
@@ -1775,13 +1775,13 @@ const ROUND = { REND: {
   // the same road back: off the far shoulder, down through the target and round low to the camera; the far foot walks through
   jab2: { slam: 1, c: { x: -2, h: 44, F: [18, 8], B: [-14, -8, 5], L: -10, S: -8, y: -42, c: -86, H: [-84, 40, 23], D: [-158, 52] }, m: { x: 8, h: 38, F: [20, 9], B: [14, -9], L: 12, S: -6, y: -24, c: -44, H: [-40, 26, 26], D: [-74, 48] }, k: { x: 15, h: 31, F: [12, 11], B: [36, -6], L: 28, S: 2, y: 2, c: 6, H: [2, -10, 28], D: [-1, 2], w: .9 }, f: { x: 18, h: 26, F: [6, 13, 3], B: [38, -6], L: 38, S: 12, y: 32, c: 66, H: [58, -36, 26], D: [112, -20], w: .8 } },
   // and does not stop: the sword drags him through a full turn on the ball of the foot and comes round flat with everything behind it
-  jab3: { pre: 8, c: { x: 2, h: 30, F: [20, 11], B: [-14, -6], L: 28, S: 12, y: 44, c: 78, H: [82, -34, 24], D: [134, -16], w: .75 }, m2: { at: -1, x: -2, h: 38, F: [2, -10], B: [2, 10], L: 6, S: 0, y: 150, c: 170, H: [178, -12, 25], D: [212, 0], w: .62 }, m: { at: 4, x: 5, h: 38, F: [14, -6], B: [-14, 9], L: 8, S: -8, y: 268, c: 262, H: [258, -8, 26], D: [280, 6], w: .62 }, k: { x: 17, h: 30, F: [38, 6], B: [-22, -7], L: 28, S: 2, y: 356, c: 356, H: [360, -6, 28.5], D: [358, 5], w: .8 }, f: { x: 23, h: 37, F: [38, 6], B: [-8, -10, 4], L: 10, S: 6, y: 404, c: 434, H: [430, 22, 25], D: [490, 38], w: 1 } },
+  jab3: { pre: 8, ring: 1, c: { x: 4, h: 28, F: [10, 11], B: [28, -6], L: 28, S: 10, y: 42, c: 78, H: [84, -32, 24], D: [134, -16], w: .75 }, m2: { at: -1.5, x: -2, h: 26, F: [16, 10], B: [-20, -8], L: 26, S: 8, y: 66, c: 118, H: [130, -24, 23], D: [196, -8], w: .7 }, m: { at: 3.4, x: 6, h: 28, F: [-15, -7], B: [20, 8], L: 22, S: -4, y: 232, c: 240, H: [244, -14, 27], D: [262, 2], w: .62 }, k: { x: 17, h: 29, F: [38, 6], B: [-22, -7], L: 30, S: 2, y: 356, c: 354, H: [360, -6, 28.5], D: [358, 5], w: .8 }, f: { x: 23, h: 35, F: [38, 6], B: [-12, -10, 4], L: 14, S: 4, y: 390, c: 424, H: [424, 20, 25], D: [486, 36], w: 1 } },
   // off the near shoulder, over the top and down across the target to the far hip, one long lunge
   fj2: { slam: 1, c: { x: -10, h: 45, F: [0, 9, 8], B: [-14, -8], L: -16, S: 10, y: 46, c: 88, H: [118, 48, 21], D: [172, 44] }, m: { x: 6, h: 42, F: [28, 7, 9], B: [-20, -8], L: 6, S: 8, y: 26, c: 42, H: [58, 54, 26], D: [86, 66] }, k: { x: 17, h: 30, F: [40, 5], B: [-22, -8, 1], L: 32, S: 0, y: -4, c: -8, H: [2, -8, 28.5], D: [2, 5], w: .95 }, f: { x: 22, h: 25, F: [41, 5], B: [-18, -9, 5], L: 42, S: -8, y: -34, c: -70, H: [-62, -40, 26], D: [-112, -18], w: .8 } },
   // rips it back up from the far hip, turning the whole back to the camera first, and lets it fly over the near shoulder
   fjm: { c: { x: 2, h: 26, F: [28, 8], B: [-20, -8], L: 36, S: -10, y: -50, c: -98, H: [-104, -34, 24], D: [-156, -12], w: .8 }, m: { x: 11, h: 29, F: [28, 10], B: [8, -9], L: 30, S: -8, y: -30, c: -50, H: [-48, -34, 27], D: [-80, -16], w: .8 }, k: { x: 16, h: 36, F: [16, 12], B: [34, -7], L: 14, S: 0, y: 2, c: 8, H: [2, 6, 28], D: [0, 14], w: .95 }, f: { x: 14, h: 45, F: [8, 12, 4], B: [33, -7], L: -14, S: 10, y: 42, c: 82, H: [84, 50, 24], D: [142, 56] } },
   // the sword's weight swings him all the way round, he leaves the floor with it, and brings it down on their head
-  fj3: { slam: 2, pre: 6, c: { x: 0, h: 44, F: [10, 10], B: [-10, -8, 4], L: -10, S: 10, y: 70, c: 112, H: [122, 44, 23], D: [186, 34] }, m2: { at: 0, x: 0, h: 45, F: [2, -8, 10], B: [6, 10, 5], L: -4, S: 2, y: 190, c: 210, H: [220, 30, 24], D: [262, 24], w: .9 }, m: { at: 4.6, x: 9, h: 46, F: [22, 2, 16], B: [-8, -4, 9], L: -10, S: -4, y: 296, c: 310, H: [318, 62, 27], D: [312, 72] }, k: { x: 19, h: 27, F: [42, 7], B: [-20, -8], L: 40, S: 0, y: 356, c: 354, H: [360, -10, 28.5], D: [361, 4] }, f: { x: 24, h: 21, F: [43, 7], B: [-17, -9, 4], L: 54, S: 2, y: 344, c: 330, H: [350, -44, 27], D: [342, -14] } },
+  fj3: { slam: 2, pre: 6, c: { x: 4, h: 42, F: [10, 10, 3], B: [16, -8], L: -10, S: 8, y: 42, c: 84, H: [96, 48, 23], D: [150, 50] }, m2: { at: .5, x: -8, h: 37, F: [8, 9], B: [-20, -8], L: -10, S: 10, y: 50, c: 100, H: [130, 34, 22], D: [194, 12] }, m: { at: 4.8, x: 8, h: 47, F: [26, 7, 14], B: [-14, -8, 7], L: -8, S: 5, y: 20, c: 34, H: [50, 66, 27], D: [70, 76] }, k: { x: 19, h: 27, F: [42, 7], B: [-20, -8], L: 40, S: 0, y: -4, c: -8, H: [0, -10, 28.5], D: [1, 4] }, f: { x: 24, h: 21, F: [43, 7], B: [-17, -9, 4], L: 52, S: 0, y: -16, c: -36, H: [-12, -44, 27], D: [-20, -14] } },
   // the thrust: hands to the back hip, blade already on them, then the whole length of him behind the point
   fj: { c: { x: -15, h: 33, F: [4, 8, 6], B: [-28, -7], L: -8, S: 8, y: 56, c: 92, H: [152, -26, 21], D: [22, 4] }, k: { x: 26, h: 28, F: [45, 5], B: [-14, -9, 3], L: 38, S: -2, y: -14, c: -34, H: [-2, 4, 29], D: [1, 1] }, f: { x: 30, h: 31, F: [45, 5], B: [-6, -10, 8], L: 28, S: -4, y: -28, c: -58, H: [-8, 0, 28], D: [-24, -8] } },
   // a corkscrew from the floor to the sky
@@ -1792,9 +1792,9 @@ const ROUND = { REND: {
   // swung clean over his head, looking up at it
   uair: { c: { h: 34, F: [17, 7, 4], B: [-10, -7, 8], L: 18, S: 10, y: 40, c: 78, H: [84, -10, 25], D: [140, 6] }, m: { h: 40, F: [14, 6, 5], B: [-12, -7, 9], L: 4, S: 8, y: 22, c: 36, H: [50, 44, 27], D: [74, 34] }, k: { h: 44, F: [11, 5, 6], B: [-15, -7, 11], L: -12, S: 0, y: -4, c: -10, H: [10, 72, 29], D: [2, 66] }, f: { h: 41, F: [22, 5, 13], B: [-9, -8, 16], L: -26, S: -8, y: -46, c: -92, H: [-80, 60, 28], D: [-140, 34] } },
   // the full circle, flat, with the body hung off the end of it
-  nair: { c: { h: 36, F: [15, 7, 5], B: [-7, -7, 9], L: 10, S: 6, y: 80, c: 122, H: [126, -14, 25], D: [184, -8], w: .7 }, m: { h: 36, F: [14, 6, 6], B: [-8, -7, 10], L: 10, S: 6, y: 42, c: 60, H: [58, -14, 28], D: [84, -10], w: .65 }, k: { h: 36, F: [14, 5, 7], B: [-11, -7, 10], L: 10, S: 0, y: -8, c: -14, H: [2, -4, 29], D: [0, 2], w: .75 }, f: { h: 36, F: [13, -4, 8], B: [-10, 5, 11], L: 4, S: -4, y: -150, c: -190, H: [-176, 6, 27], D: [-236, 12], w: .7 } },
+  nair: { ring: 1, c: { h: 36, F: [15, 7, 7], B: [-9, -7, 11], L: 12, S: 6, y: 34, c: 84, H: [114, -14, 25], D: [178, -8], w: .7 }, m: { h: 35, F: [16, 6, 9], B: [-12, -7, 12], L: 14, S: 6, y: 18, c: 40, H: [56, -14, 28], D: [84, -10], w: .65 }, k: { h: 35, F: [17, 5, 10], B: [-16, -7, 13], L: 18, S: 0, y: -4, c: -10, H: [2, -4, 29], D: [0, 2], w: .75 }, f: { h: 36, F: [18, 5, 11], B: [-19, -7, 14], L: 12, S: -6, y: -30, c: -84, H: [-92, 6, 27], D: [-190, 14], w: .7 } },
   // turns his back on them, or rather stops doing that
-  bair: { c: { h: 36, F: [16, 6, 6], B: [-10, -7, 7], L: 2, S: 6, y: 30, c: 58, H: [56, 16, 25], D: [70, 28] }, m: { h: 38, F: [14, 8, 7], B: [-12, -6, 9], L: -8, S: 8, y: 74, c: 102, H: [106, 14, 27], D: [122, 18], w: .85 }, k: { h: 40, F: [14, 8, 11], B: [-22, -5, 13], L: -24, S: 2, y: 132, c: 170, H: [178, 0, 29], D: [180, 2], w: .85 }, f: { h: 39, F: [12, 6, 14], B: [-22, -3, 12], L: -20, S: -8, y: 172, c: 226, H: [238, -22, 26], D: [286, -22], w: .9 } },
+  bair: { c: { h: 36, F: [16, 6, 6], B: [-10, -7, 7], L: 4, S: 6, y: 14, c: 40, H: [52, 14, 25], D: [66, 24] }, m: { h: 36, F: [17, 8, 9], B: [-14, -6, 10], L: -4, S: 8, y: 52, c: 92, H: [104, 12, 27], D: [118, 16], w: .85 }, k: { h: 37, F: [17, 6, 13], B: [-20, -5, 10], L: -26, S: 0, y: 166, c: 176, H: [179, -2, 29], D: [180, 2], w: .85 }, f: { h: 37, F: [18, 6, 14], B: [-19, -5, 10], L: -24, S: -6, y: 178, c: 194, H: [204, -22, 26], D: [264, -20], w: .9 } },
   dair: { c: { h: 34, F: [18, 6, 8], B: [-6, -6, 12], L: -14, S: 4, y: 34, c: 60, H: [70, 66, 26], D: [40, 20] }, k: { h: 47, F: [6, 5, 2], B: [-7, -6, 4], L: 20, S: 0, y: -8, c: -16, H: [6, -34, 27], D: [2, -86] }, f: { h: 41, F: [15, 5, 8], B: [-16, -7, 10], L: 28, S: -4, y: -26, c: -48, H: [-14, -46, 26], D: [-30, -78] } }
 } };
 // ---------- THE WHOLE BODY TURNS ----------
@@ -4581,7 +4581,7 @@ function targetPose(f, out) {
       out.crouch += ms.a * b; out.lean += 1.8 * Math.sin(w + 0.7); out.fa1 += 4 * Math.sin(w + 1.1); out.ba1 += 4 * Math.sin(w + 1.5);
       out.twist = pv(out, 'twist') + 0.06 * Math.sin(T * 3.7); out.hip = pv(out, 'hip') - 0.05 * Math.sin(T * 3.7);
       if (st === 'SPOTDODGE') { out.crouch = 0.45; out.lean = -12; }
-      if (f.turnT > 0) { out.lean -= 8; out.twist = pv(out, 'twist') + 0.5; }
+      
       landAbsorb(f, out);
       return 0.3;
     }
@@ -4595,7 +4595,7 @@ function targetPose(f, out) {
       out.hip = 0.32 * sp * Math.sin(ph); out.twist = -0.26 * sp * Math.sin(ph); out.bend = 0;
       if (k === 'NINJA') { out.fa1 = -70 + 6 * Math.sin(ph * 2); out.fa2 = 20; out.ba1 = -80 + 6 * Math.sin(ph * 2 + 1); out.ba2 = 15; out.lean += 12; }
       mstyle(f).run(out, ph, sp);
-      if (f.turnT > 0) { out.lean = -12; out.twist = 0.6; }
+      if (f.trn && f.trn.e < 6) { out.lean += 6; out.twist = 0; out.hip = 0; }
       landAbsorb(f, out);
       return 0.32;
     }
@@ -4728,6 +4728,33 @@ function smoothPose(cur, tgt, rate) {
   }
 }
 const TURN_F = 9;
+// ---------- TURNING ROUND ----------
+// Nobody revolves on the spot. The body snaps to face the new way over two frames, head first, while hands, weapon and feet carry on
+// from exactly where they were: brace on the outside foot, drop, push off.
+function startTurn(f) {
+  const J = f.J, L = J.L, q = 1 / J.s, h = L.hip, rel = k => [-(L[k][0] - h[0]) * q, (L[k][1] - h[1]) * q, (L[k][2] - h[2]) * q], w = L.w3, n = Math.hypot(w[0], w[1], w[2]) || 1, P = f.pose, V = f.poseV || {};
+  f.trn = { e: 0, fH: rel('fHand'), bH: rel('bHand'), fF: rel('fFoot'), bF: rel('bFoot'), w: [-w[0] / n, w[1] / n, w[2] / n], c: rel('chest'), g: f.grounded };
+  for (const p of f.startPose && f.move && f.moveF <= 1 ? [P, f.startPose] : [P]) { for (const k of ['lean', 'ox', 'gx', 'dx', 'f3x', 'r3x']) p[k] = -pv(p, k); p.twist = pv(p, 'twist') * 0.4; }
+  for (const k of ['lean', 'ox']) V[k] = -(V[k] || 0);
+  if (f.grounded) f.runPh = f.trn.fF[0] > f.trn.bF[0] ? 1.2 : 1.2 + Math.PI;      // whichever foot is already in front takes the first stride
+}
+const TRN_N = 11, trnYaw = e => e < 1 ? [58, 118] : e < 2 ? [14, 44] : e < 3 ? [0, 12] : [0, 0];      // [hips, chest] still to come round
+function turnBody(f, L, w3, sy, free) {
+  const t = f.trn, e = t.e, atk = f.state === 'ATTACK' || f.state === 'UP_SPECIAL', ss = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, l3 = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)];
+  // feet: from where they stood, into the brace, into whatever comes next
+  const lead = t.fF[0] > t.bF[0] ? 'f' : 'b', run = f.state === 'RUN', low = run ? 33 : 38, brace = atk || !f.grounded || !t.g ? null : { f: [lead === 'f' ? 17 : -27, low, 6], b: [lead === 'b' ? 17 : -27, low, -6] }, u = ss((e + 1) / 3.5), out = ss((e - (atk ? 0 : 3)) / (atk ? 5 : TRN_N - 4));
+  for (const s of ['f', 'b']) { const live = L[s + 'Foot'], from = t[s + 'F'], mid = brace ? l3(from, brace[s], u) : from; if (brace && Math.abs(from[0] - brace[s][0]) > 9) mid[1] -= 4 * Math.sin(Math.PI * u); const T = l3(mid, live, out), [k, a] = armIK(L[s + 'Hip'], T, 23.5, 24.5, [1, -0.3, s === 'f' ? 0.2 : -0.2]); L[s + 'Knee'] = k; L[s + 'Foot'] = a; }
+  // hands and weapon come round the front, low, past the camera
+  const v = ss((e + 1) / (atk ? 6 : 8)), arc = Math.sin(Math.PI * v), S = { f: L.fShoulder, b: L.bShoulder };
+  const az = d => Math.atan2(d[2], d[0]), el = d => Math.asin(clamp(d[1] / (Math.hypot(d[0], d[1], d[2]) || 1), -1, 1)); let a0 = az(t.w), a1 = az(w3); const front = x => { while (x < -Math.PI / 2) x += TAU; while (x > Math.PI * 1.5) x -= TAU; return x; }; a0 = front(a0); a1 = front(a1);
+  const e0 = lerp(el(t.w), el(w3), v), dip = e0 + (0.32 - e0) * arc * 0.5, A = lerp(a0, a1, v); let w = [Math.cos(dip) * Math.cos(A), Math.sin(dip), Math.cos(dip) * Math.sin(A)];
+  const H = l3(t.fH, L.fHand, v); H[2] += 13 * arc; H[1] += 3 * arc; const [fe, fh] = armIK(S.f, H, 15.5, 15, [-0.4, 0.75, 0.6]); L.fElbow = l3(fe, L.fElbow, v); L.fHand = fh;
+  const two = (f.thW || 0) > 0.5, G = two ? [fh[0] - w[0] * (f.key === 'REND' ? 8 : 16), fh[1] - w[1] * (f.key === 'REND' ? 8 : 16), fh[2] - w[2] * (f.key === 'REND' ? 8 : 16)] : l3(t.bH, L.bHand, v), B = armIK(S.b, two ? l3(G, L.bHand, ss((v - .6) / .4)) : G, 15.5, 15, [-0.4, 0.75, -0.6]); L.bElbow = l3(B[0], L.bElbow, v); L.bHand = B[1];
+  return w;
+}
+// a spin spends its time in profile and whips through front-on and back-on
+const whip = y => { const r = y * D2R; return y - 0.42 * Math.sin(2 * r) / D2R; };
+
 // ---------- his heavies, in the same three dimensions ----------
 const HROUND = {
   // wound up until his whole back faces them, then a flat reaping cut that carries his shoulders right round
@@ -4761,15 +4788,16 @@ function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
   const fl1 = pose.fl1 + c * 42, fl2 = pose.fl2 - c * 88, bl1 = pose.bl1 + c * 30, bl2 = pose.bl2 - c * 82;
   // sleek athletic anime proportions: long tapered legs (room for wide, low sprinter lunges), longer arms, a narrow waist pivot
   const T = 23.5, Sh = 24.5, TO = 26, UA = 15.5, FA = 15, NK = 5.2, HR = 7.2, SW = 9.8, HW = 5.8;
-  const tn = f.turnT > 0 && (f.state === 'IDLE' || f.state === 'RUN' || f.state === 'LAND') ? f.turnT / TURN_F : 0, tw = clamp(pv(pose, 'twist'), -1.8, 1.8), yaw = (pv(pose, 'yaw') + 180 * tn * tn * (3 - 2 * tn)) * D2R;
-  const hy = yaw - tw * 0.35 + clamp(pv(pose, 'hip'), -1.6, 1.6) * 0.9, sy = yaw + tw * 0.9;   // pelvis (own joint) vs. shoulder yaw
+  const trn = f.trn && pose !== PDEF ? f.trn : null, ty = trn ? trnYaw(trn.e) : [0, 0], tw = clamp(pv(pose, 'twist'), -1.8, 1.8), yaw = whip(pv(pose, 'yaw')) * D2R;
+  const hy = yaw - tw * 0.35 + clamp(pv(pose, 'hip'), -1.6, 1.6) * 0.9 + ty[0] * D2R, sy = yaw + tw * 0.9 + ty[1] * D2R;   // pelvis (own joint) vs. shoulder yaw
   const Ry = (a, v) => { const C = Math.cos(a), S = Math.sin(a); return [v[0] * C - v[2] * S, v[1], v[0] * S + v[2] * C]; };
   const dv = (a, yw) => { a *= D2R; return Ry(yw, [Math.sin(a), Math.cos(a), 0]); };
   const ad = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k, p[2] + d[2] * k];
   const L = {};
+  const lhy = (() => { const c = Math.cos(hy); return Math.abs(c) >= 0.62 ? hy : Math.round(hy / TAU) * TAU + (Math.sin(hy) < 0 ? -1 : 1) * Math.acos(c < 0 ? -0.62 : 0.62); })();      // legs never line up into one stick
   L.hip = [0, 0, 0]; L.fHip = Ry(hy, [1.8, 0, HW]); L.bHip = Ry(hy, [-1.8, 0, -HW]);
-  L.fKnee = ad(L.fHip, dv(fl1, hy), T); L.fFoot = ad(L.fKnee, dv(fl1 + fl2, hy), Sh);
-  L.bKnee = ad(L.bHip, dv(bl1, hy), T); L.bFoot = ad(L.bKnee, dv(bl1 + bl2, hy), Sh);
+  L.fKnee = ad(L.fHip, dv(fl1, lhy), T); L.fFoot = ad(L.fKnee, dv(fl1 + fl2, lhy), Sh);
+  L.bKnee = ad(L.bHip, dv(bl1, lhy), T); L.bFoot = ad(L.bKnee, dv(bl1 + bl2, lhy), Sh);
   const bd = clamp(pv(pose, 'bend'), -40, 40) * D2R, g3 = clamp(pv(pose, 'g3'), 0, 1), td0 = dv(180 - pose.lean, yaw * (1 - g3)), td = [td0[0], td0[1] * Math.cos(bd) - td0[2] * Math.sin(bd), td0[1] * Math.sin(bd) + td0[2] * Math.cos(bd)];   // spine: lean (x) · yaw/twist (y) · side-bend (z)
   L.chest = ad(L.hip, td, TO); L.neck = ad(L.chest, td, 1.5);
   // the head trails the torso a touch (secondary motion): it lags behind fast leans and settles back, so whips and recoils read
@@ -4778,7 +4806,7 @@ function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
   const shc = ad(L.chest, td, -3.5);
   L.fShoulder = (() => { const o = Ry(sy, [2.2, 0, SW]); return [shc[0] + o[0], shc[1] + o[1], shc[2] + o[2]]; })();
   L.bShoulder = (() => { const o = Ry(sy, [-2.2, 0, -SW]); return [shc[0] + o[0], shc[1] + o[1], shc[2] + o[2]]; })();
-  const fyR = sy + pv(pose, 'fy') * D2R, byR = sy + pv(pose, 'by') * D2R;
+  const even = pv(pose, 'yaw') * D2R - yaw, fyR = sy + even + pv(pose, 'fy') * D2R, byR = sy + even + pv(pose, 'by') * D2R;      // the body snaps round, the weapon travels evenly
   for (const [k, a1, a2, y] of [['fShoulder', pose.fa1, pose.fa2, fyR], ['bShoulder', pose.ba1, pose.ba2, byR]]) { const ex = clamp(1 - Math.abs(a2) / 110, 0, 1); L[k] = ad(L[k], dv(a1, y), 3.4 * ex * clamp(Math.sin(Math.abs(a1) * D2R / 1.6) * 1.3, 0, 1)); }      // the shoulder blade slides after a reaching arm
   L.fElbow = ad(L.fShoulder, dv(pose.fa1, fyR), UA); L.fHand = ad(L.fElbow, dv(pose.fa1 + pose.fa2, fyR), FA);
   L.bElbow = ad(L.bShoulder, dv(pose.ba1, byR), UA); L.bHand = ad(L.bElbow, dv(pose.ba1 + pose.ba2, byR), FA);
@@ -4817,6 +4845,7 @@ function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
   let b3 = [bv0[0] / bn, bv0[1] / bn, bv0[2] / bn];
   let b3w = planeW(dv(pose.ba1 + pose.ba2 + pv(pose, 'bw'), byR));       // wakizashi blade (reverse grip by default), kept in the screen plane
   if (g3 > 0.001) w3 = applyG3(f, L, pose, g3, sy, hy, w3);
+  if (trn) w3 = turnBody(f, L, w3, sy);
   if (Math.abs(tlt) > 0.008) b3w = leanOver(b3w, tcr, tlt);
   // feet: toe direction perpendicular to the shin inside the (yawed) leg plane
   const rot0 = Math.abs(pose.rot % 360) > 8;
@@ -4824,7 +4853,7 @@ function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
     const a = (sd === 'f' ? fl1 + fl2 : bl1 + bl2) * D2R, sdv = [Math.sin(a), Math.cos(a)]; let fd = [-sdv[1], sdv[0]];
     if (fd[0] < 0 || (Math.abs(fd[0]) < 0.2 && fd[1] < 0)) fd = [-fd[0], -fd[1]];
     const o = Ry(hy, [fd[0] * 3 + sdv[0] * 1.5, fd[1] * 3 + sdv[1] * 1.5, 0]), Ft = L[sd + 'Foot'];
-    L[sd + 'FootC'] = [Ft[0] + o[0], Ft[1] + o[1], Ft[2] + o[2]]; { const lift = Math.max(L.fFoot[1], L.bFoot[1]) - Ft[1], pl = f.grounded && !rot0 ? clamp(1 - lift / 7, 0, 1) : 0, an = Math.atan2(fd[1], fd[0]), a2 = an * (1 - pl * (an > 0 ? 0.62 : 0.92)); L[sd + 'FootD'] = Ry(hy, [Math.cos(a2), Math.sin(a2), 0]); if (g3 > 0.001) { const u = f.grounded ? clamp(lift / 14, 0, 1) * 0.9 : 0.75, D = Ry(kneeYaw(hy), [Math.cos(u), Math.sin(u), 0]), O = L[sd + 'FootD']; for (let i = 0; i < 3; i++) { O[i] = lerp(O[i], D[i], g3); L[sd + 'FootC'][i] = lerp(L[sd + 'FootC'][i], Ft[i] + D[i] * 3 + (i === 1 ? 1.5 : 0), g3); } } }      // a planted foot lies on the ground; the heel only peels up as far as the shin asks
+    L[sd + 'FootC'] = [Ft[0] + o[0], Ft[1] + o[1], Ft[2] + o[2]]; { const lift = Math.max(L.fFoot[1], L.bFoot[1]) - Ft[1], pl = f.grounded && !rot0 ? clamp(1 - lift / 7, 0, 1) : 0, an = Math.atan2(fd[1], fd[0]), a2 = an * (1 - pl * (an > 0 ? 0.62 : 0.92)); L[sd + 'FootD'] = Ry(hy, [Math.cos(a2), Math.sin(a2), 0]); const gF = trn ? 1 - clamp((trn.e - 4) / 6, 0, 1) : g3; if (gF > 0.001) { const u = f.grounded ? clamp(lift / 14, 0, 1) * 0.9 : 0.75, D = Ry(kneeYaw(hy), [Math.cos(u), Math.sin(u), 0]), O = L[sd + 'FootD']; for (let i = 0; i < 3; i++) { O[i] = lerp(O[i], D[i], gF); L[sd + 'FootC'][i] = lerp(L[sd + 'FootC'][i], Ft[i] + D[i] * 3 + (i === 1 ? 1.5 : 0), gF); } } }      // a planted foot lies on the ground; the heel only peels up as far as the shin asks
   }
   const keys = ['hip', 'fHip', 'bHip', 'fKnee', 'fFoot', 'bKnee', 'bFoot', 'chest', 'neck', 'head', 'fShoulder', 'bShoulder', 'fElbow', 'fHand', 'bElbow', 'bHand', 'fFootC', 'bFootC'];
   const rot = pose.rot * D2R;
@@ -4839,13 +4868,13 @@ function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
   if (f.grounded && f.state !== 'LEDGE') { let mx = -1e9; const ks = Math.abs(pose.rot % 360) > 1 ? keys : ['fFoot', 'bFoot']; for (const k of ks) mx = Math.max(mx, L[k][1] + (k === 'head' ? HR : 2.4)); hipY = -mx; }
   else hipY = -(T + Sh) * 0.92;
   hipY += f.hyE || 0;
-  const OUT = { }, solid = g3 > 0.001 || Math.abs(pv(pose, 'tl')) > 0.5;
+  const OUT = { }, solid = !!trn || g3 > 0.001 || Math.abs(pv(pose, 'tl')) > 0.5;
   const ox = pv(pose, 'ox'), wl = pv(pose, 'wl') * (g3 < 0.5 && f.move && f.move.ex && Math.abs(pv(pose, 'yaw')) > 25 ? Math.max(0.3, Math.abs(Math.cos(yaw))) : 1);
   for (const k of keys) { const p = L[k]; OUT[k] = [(p[0] + ox) * sc, (p[1] + hipY) * sc, p[2] * sc]; }
   OUT.w3 = w3; OUT.wn = wn; OUT.b3 = b3; OUT.b3w = b3w; OUT.fFootD = L.fFootD; OUT.bFootD = L.bFootD;
   let wl2 = wl, wz = w3[2]; if (solid) { const n = Math.max(0.05, Math.hypot(w3[0], w3[1])); wl2 = wl * n * (1 + 0.3 * wz); w3 = OUT.w3 = [w3[0] / n, w3[1] / n, wz / n]; } if (g3 < 0.5 && f.grounded && w3[1] > 0.05 && f.ch.wlen && f.state === 'ATTACK' && f.move && f.move.jStrike) { const L0 = (f.key === 'KNOCKT' && f.move.club ? 70 : f.ch.wlen) * sc, room = -OUT.fHand[1] + 5 * sc; wl2 = Math.max(0.24, Math.min(wl, room / (L0 * w3[1]))); }
   const J = { s: sc, face, ox: x, oy: y, L: OUT, tilt: (pose.lean * 0.25 + pose.rot) * D2R + (f.state === 'HITSTUN' ? f.hWhip || 0 : 0), wdir: [w3[0] * face, w3[1]], bdir: [b3[0] * face, b3[1]], wsc: wl2, tw, sy, hy, hd: yaw + tw * 0.3, wz: solid ? wz : 0, gw: lerp(1, pv(pose, 'gw'), g3), solid };
-  if (g3 > 0.001) { const a = sy - Math.round(sy / TAU) * TAU, q = Math.abs(a), e = q < 1.75 ? q * 0.3 : lerp(0.525, Math.PI, clamp((q - 1.75) / (Math.PI - 1.75), 0, 1)); let h = Math.sign(a) * e + Math.round(sy / TAU) * TAU; J.hd = lerp(J.hd, h, g3); }      // the eyes stay on the target until the shoulders can't, then whip round
+  if (g3 > 0.001) { const a = sy - Math.round(sy / TAU) * TAU, q = Math.abs(a), e = q < 1.75 ? q * 0.3 : lerp(0.525, Math.PI, clamp((q - 1.75) / 0.6, 0, 1)); let h = Math.sign(a) * e + Math.round(sy / TAU) * TAU; J.hd = lerp(J.hd, h, g3); }      // the eyes stay on the target until the shoulders can't, then whip round
   for (const k of keys) { const p = OUT[k]; J[k] = [x + p[0] * face, y + p[1]]; }
   return J;
 }
@@ -4866,6 +4895,7 @@ function trailPts(f, J, src) {           // 3D [x, y, z] pairs: outer edge, inne
 }
 function updateChains(f, J, wx, wy) {
   const s = J.s, F = J.face, r = 7.6 * s, ch = f.chains;
+  if (f.trn && f.trn.e < 7) { const k = Math.sin(Math.PI * (f.trn.e + 1) / 8); wx -= F * 2.1 * s * k; wy += 0.5 * s * k; }      // cloth is thrown round with the body
   switch (f.key) {
     case 'REND': ch[0].update(J.bShoulder[0] - F * 2 * s, J.bShoulder[1] + 1 * s, wx, wy); break;
     case 'KNOCKT': { ch[0].update(J.chest[0] - F * 5 * s, J.chest[1] + 4 * s, wx, wy); const p = headPt(J, -2.4 * r, -0.18 * r); ch[1].update(p[0], p[1], wx, wy); break; }
@@ -4897,7 +4927,7 @@ function recordTips(f) {
   const T = f.tipFX || (f.tipFX = { strokes: [], clock: 0, prev: null });
   T.clock++;
   const m = f.move, atk = m && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL') && f.vanish <= 0;
-  const srcs = atk ? sweepSrcs(f, m, f.moveF) : [], wind = atk && m.swv && (m.beats ? !m.beats.some(b => f.moveF >= b.F - 3 && f.moveF <= b.F + 9) : f.moveF < m.jA0 - 3);      // the wind-up is recorded but never drawn as a cut
+  const srcs = atk ? sweepSrcs(f, m, f.moveF) : [], wind = atk && m.swv && (m.beats ? !m.beats.some(b => f.moveF >= b.F - 3 && f.moveF <= b.F + 9) : f.moveF < m.jA0 - (m.ring ? 6 : 3));      // the wind-up is recorded but never drawn as a cut
   for (const st of T.strokes) if (!st.end && !srcs.includes(st.src)) st.end = T.clock;
   for (const src of srcs) {
     let cur = T.strokes.find(st => !st.end && st.src === src);
@@ -4990,7 +5020,7 @@ function sweepSrcs(f, m, F) {
   if (m.grapple || m.flight) return [];
   if (m.swv && m.shot) return [];
   if (m.swv && m.beats) { const o = []; m.beats.forEach((b, i) => { if (F >= b.F - 5 && F <= b.F + 9) for (const s of b.src) if (!o.includes(s)) o.push(s); }); return o; }
-  if (m.swv) return F >= m.jA0 - (m.round ? 4 : 6) && F <= m.jA0 + 12 ? [tipSrcOf(f, m)] : [];
+  if (m.swv) return F >= m.jA0 - (m.ring ? 7 : m.round ? 4 : 6) && F <= m.jA0 + 12 ? [tipSrcOf(f, m)] : [];
   if (m.sig && m.smash) return F >= m.sig - 4 && F <= m.sig + 12 || tipLive(f, m, F) ? [tipSrcOf(f, m)] : [];
   return tipLive(f, m, F) || tipLive(f, m, F + 2) || tipLive(f, m, F - 3) ? [tipSrcOf(f, m)] : [];
 }
@@ -4998,6 +5028,10 @@ function pushGhost(f, col, life, a = 0.45) { if (!f.J) return; f.ghosts.push({ J
 
 function postUpdate(f) {
   if (f.state === 'DEAD') { f.ghosts.forEach(g => g.life--); f.ghosts = f.ghosts.filter(g => g.life > 0); return; }
+  { const st = f.state, ok = st === 'IDLE' || st === 'RUN' || st === 'LAND' || st === 'AIR' || st === 'JUMPSQUAT' || st === 'CROUCH' || st === 'ATTACK' && f.move && !f.move.grapple || st === 'UP_SPECIAL';
+    if (f.trn && (++f.trn.e >= TRN_N || !ok)) f.trn = null;
+    if (f.J && f.lastFace && f.lastFace !== f.facing && ok && f.lastSt !== 'DEAD' && f.lastSt !== 'RESPAWN' && f.lastSt !== 'LEDGE' && f.lastSt !== 'HITSTUN' && Math.abs(f.x - f.lastX) < 60) startTurn(f);
+    f.lastFace = f.facing; f.lastSt = st; f.lastX = f.x; }
   const rate = targetPose(f, f.tgt);
   const pp = f.pp || (f.pp = {}); for (const k of PK) pp[k] = pv(f.pose, k);   // previous pose, for render interpolation
   springPose(f, rate);
@@ -5704,15 +5738,15 @@ function weaponShapes(kind, h, d, m, C, o = {}) {
 }
 function paintWeapon(g, kind, h, d, m, C, o = {}) { paintShapes(g, weaponShapes(kind, h, d, m, C, o), PZ.ink, 1.05 * m, m); }
 // cape / ribbon / tail: a flowing strip with knife-cut ends (forks: number of torn points). p.at(u, k): a point on it, k = -1…1 across
-function settle(p, lim, st, fl) {      // cloth that reaches the ground lies along it
-  const o = unroll(p, lim, st); for (let i = 1; i < o.length; i++) if (o[i][1] > fl) { const l = Math.hypot(o[i][0] - o[i - 1][0], o[i][1] - o[i - 1][1]), over = o[i][1] - fl, sd = o[i][0] <= o[i - 1][0] + l * .5 ? -1 : 1, y = fl, dy = y - o[i - 1][1], nx = o[i - 1][0] + sd * Math.sqrt(Math.max(0, l * l - dy * dy)), dx = nx - o[i][0]; for (let j = i; j < o.length; j++) { o[j][0] += dx; o[j][1] -= over; } }
+function settle(p, lim, st, fl, cap) {      // cloth that reaches the ground lies along it
+  const o = unroll(p, lim, st, cap); for (let i = 1; i < o.length; i++) if (o[i][1] > fl) { const l = Math.hypot(o[i][0] - o[i - 1][0], o[i][1] - o[i - 1][1]), over = o[i][1] - fl, sd = o[i][0] <= o[i - 1][0] + l * .5 ? -1 : 1, y = fl, dy = y - o[i - 1][1], nx = o[i - 1][0] + sd * Math.sqrt(Math.max(0, l * l - dy * dy)), dx = nx - o[i][0]; for (let j = i; j < o.length; j++) { o[j][0] += dx; o[j][1] -= over; } }
   return o;
 }
 function clothMem(f, i) {      // per strip; mirrored when the fighter changes side, forgotten after a teleport
   const M = f.clMem || (f.clMem = {}), c = M[i] || (M[i] = { a: [], face: f.facing, n: -9 }), n = f.tipFX ? f.tipFX.clock : game.frame; if (Math.abs(n - c.n) > 12) c.a.length = 0; if (c.face !== f.facing) { c.a = c.a.map(v => Math.PI - v); c.face = f.facing; } c.n = n; return c.a;
 }
-function unroll(p, lim, st) {      // st: last frame's angles, so a strip never flips from one side to the other between two frames
-  const o = [p[0]]; let a = 0; for (let i = 1; i < p.length; i++) { const dx = p[i][0] - p[i - 1][0], dy = p[i][1] - p[i - 1][1], l = Math.hypot(dx, dy); let b = Math.atan2(dy, dx); if (i > 1) { let d = b - a; d -= Math.round(d / TAU) * TAU; b = a + lim * Math.tanh(d / lim); } if (st) { const w = st[i]; if (w !== undefined) { let d = b - w; d -= Math.round(d / TAU) * TAU; b = w + 0.34 * Math.tanh(d / 0.34); } st[i] = b; } a = b; o.push([o[i - 1][0] + Math.cos(b) * l, o[i - 1][1] + Math.sin(b) * l]); }
+function unroll(p, lim, st, cap = 0.34) {      // st: last frame's angles, so a strip never flips from one side to the other between two frames
+  const o = [p[0]]; let a = 0; for (let i = 1; i < p.length; i++) { const dx = p[i][0] - p[i - 1][0], dy = p[i][1] - p[i - 1][1], l = Math.hypot(dx, dy); let b = Math.atan2(dy, dx); if (i > 1) { let d = b - a; d -= Math.round(d / TAU) * TAU; b = a + lim * Math.tanh(d / lim); } if (st) { const w = st[i]; if (w !== undefined) { let d = b - w; d -= Math.round(d / TAU) * TAU; b = w + cap * Math.tanh(d / cap); } st[i] = b; } a = b; o.push([o[i - 1][0] + Math.cos(b) * l, o[i - 1][1] + Math.sin(b) * l]); }
   return o;
 }
 function clothShape(pts0, w0, w1, o = {}) {
@@ -5789,7 +5823,7 @@ function paintFighter(g, f, J, o) {
   const hp = P(J.hip), cp = P(J.chest), u = nrm(cp[0] - hp[0], cp[1] - hp[1]), n = [-u[1], u[0]], Lt = Math.hypot(cp[0] - hp[0], cp[1] - hp[1]), sy = J.sy || 0, hy0 = J.hy || 0, thA = t => lerp(hy0, sy, clamp(t / .9, 0, 1)) + .3, rnd = t => Math.hypot(Math.cos(thA(t)), 1.24 * Math.sin(thA(t))), away = Math.sin(sy + .12) < -.5, lnA = Math.atan2(u[0], -u[1]) / D2R, bow = clamp((6 - lnA) * (R1 ? .12 : .085), -5.2, 4.2), pt = (t, w) => { const q = clamp(t, 0, 1), k = w + bow * 4 * q * (1 - q); return [hp[0] + u[0] * t * Lt + n[0] * k * m, hp[1] + u[1] * t * Lt + n[1] * k * m]; };
   // ---- cloth: a long gradient, a bound hem, folds that follow it
   const ch = o.chains, grad = (p, stops) => { const a = p.mid[0], b = p.mid[p.mid.length - 1], q = g.createLinearGradient(a[0], a[1], b[0] + .01, b[1]); for (const [t, c] of stops) q.addColorStop(t, c); return q; };
-  const cloth = (i, z, stops, s2, w0, w1, opt, deco) => { if (!ch[i]) return; const p = clothShape(settle(ch[i].p.map(p => P([p.x, p.y])), opt.forks ? .42 : .6, o.live ? clothMem(f, i) : null, f.grounded ? SPR_CY - w1 * m * .35 : 1e9), w0 * m, w1 * m, Object.assign({ ph }, opt)); add(z, [{ p, c: grad(p, stops), s: s2, d: 1.5, clip: deco ? deco(p) : null }]); return p; };
+  const cloth = (i, z, stops, s2, w0, w1, opt, deco) => { if (!ch[i]) return; const p = clothShape(settle(ch[i].p.map(p => P([p.x, p.y])), opt.forks ? .42 : .6, o.live ? clothMem(f, i) : null, f.grounded ? SPR_CY - w1 * m * .35 : 1e9, f.trn ? .62 : .34), w0 * m, w1 * m, Object.assign({ ph }, opt)); add(z, [{ p, c: grad(p, stops), s: s2, d: 1.5, clip: deco ? deco(p) : null }]); return p; };
   const ember = (p, z, k, len) => { for (let i = 0; i < k; i++) { const q = p.at(1, lerp(-.8, .8, i / (k - 1 || 1))), l = len * (.7 + .5 * Math.sin(ph * 2.3 + i * 2.1)) * m; add(z, [{ p: lickPath(q, p.te, l, 4.4 * m, ph * 2 + i), c: C.accent, det: true }, { p: lickPath(q, p.te, l * .55, 2.4 * m, ph * 2 + i), c: hot, det: true }]); } };
   const crim = mx(C.accent, '#7a0f1e', .55), night = '#120a22';
   switch (key) {
@@ -5854,7 +5888,7 @@ function paintFighter(g, f, J, o) {
       const e = [x(a, -5, w), x(a, 2.5, w * .86), x(a, 5, w * .1), x(a, 2, -w * .8), x(a, -5, -w)], p = blob([[...pt(.15, hw * (fr ? 1.02 : .5)), 1], ...e, [...pt(.15, -hw * (fr ? .5 : 1.02)), 1]]); add(zf(sd + 'Hip') + (back ? -1 : 1), [{ p, c: back ? far(c) : c, s: back ? far(s2) : s2, h: back ? null : R1 ? C.hi : mx(c, '#ffffff', .3), d: 1.5, clip: [{ p: curvePath(e), c: back ? far(tr) : tr, w: 2.6 * m }] }]); }
   }
   // ---- head
-  const hr = W.head * m * 1.16, nk = P(J.neck), h0 = P(J.head), upv = nrm(h0[0] - nk[0], h0[1] - nk[1]), hd = R1 ? -2.6 : .6, hc = [h0[0] - upv[0] * hd * m + (R1 ? 1.5 * m : 0), h0[1] - upv[1] * hd * m], ct = Math.cos(J.tilt), st = Math.sin(J.tilt), hd1 = (J.hd || 0) - Math.round((J.hd || 0) / TAU) * TAU, hC = Math.cos(hd1), hS = Math.sin(hd1), hX = Math.abs(hC) < .5 ? (hC < 0 ? -.5 : .5) : hC, hT = p => { const x = p[0] * hX - Math.sqrt(Math.max(0, 1.2 - p[0] * p[0] - p[1] * p[1])) * hS * .72; return [hc[0] + (x * ct - p[1] * st) * hr, hc[1] + (x * st + p[1] * ct) * hr]; };
+  const hr = W.head * m * 1.16, nk = P(J.neck), h0 = P(J.head), upv = nrm(h0[0] - nk[0], h0[1] - nk[1]), hd = R1 ? -2.6 : .6, hc = [h0[0] - upv[0] * hd * m + (R1 ? 1.5 * m : 0), h0[1] - upv[1] * hd * m], ct = Math.cos(J.tilt), st = Math.sin(J.tilt), hd1 = (J.hd || 0) - Math.round((J.hd || 0) / TAU) * TAU, hC = Math.cos(hd1), hS = Math.sin(hd1), hX = Math.abs(hC) < .86 ? (hC < 0 ? -.86 : .86) : hC, hT = p => { const x = p[0] * hX - Math.sqrt(Math.max(0, 1.2 - p[0] * p[0] - p[1] * p[1])) * hS * .72; return [hc[0] + (x * ct - p[1] * st) * hr, hc[1] + (x * st + p[1] * ct) * hr]; };
   { const hs = headShapes(f, C, hT, hr, pw); add(.5, hS < -.72 ? hs.filter(q => !q.det) : hs); }      // from behind there is no face
   { const sh = P(mix2(J.bShoulder, J.fShoulder, .5)), q = [-upv[1], upv[0]], at = (a, c) => [sh[0] + (upv[0] * a + q[0] * c) * m, sh[1] + (upv[1] * a + q[1] * c) * m];      // collar
     const cl = (p, c, s2, h, r) => add(.4, [{ p, c, s: s2, h, r, d: 1.3 }]);
@@ -5915,7 +5949,7 @@ function sprMoveName(f) {
 }
 function sprMovePose(f, name) {
   const fk = Object.create(f), out = {};
-  Object.assign(fk, { turnT: 0, squash: 0, flipT: 0, tumble: false, fastFall: false, wallDir: 0, launchSpd: 0, stateT: 0, slot: 0, vx: 0, vy: 0, move: null, chargeHeld: false, facing: 1, rollDir: 1, techDir: 1 });
+  Object.assign(fk, { turnT: 0, trn: null, squash: 0, flipT: 0, tumble: false, fastFall: false, wallDir: 0, launchSpd: 0, stateT: 0, slot: 0, vx: 0, vy: 0, move: null, chargeHeld: false, facing: 1, rollDir: 1, techDir: 1 });
   let st = 'AIR', T = 0;
   const base = name.replace(/\d$/, ''), idx = +(name.match(/\d$/) || [0])[0];
   switch (base) {
@@ -6300,7 +6334,7 @@ class SpriteRig {
     const ck = (f.tipFX ? f.tipFX.clock : game.frame) + ':' + f.state + (f.creep || 0); if (this.le && (key === this.lk || (f.frozen && this.fz === ck))) return this.le; if (f.frozen) this.fz = ck;
     // nothing visibly changed since the last painting (sub-pixel breathing / cloth drift)? reuse it — keeps idle cheap
     const wing = sprWing(f), lp = this.lp;
-    if (this.le && lp && lp.st === f.state && lp.g === f.grounded && lp.w === wing && lp.so === f.swordOut && lp.sh === f.spearHeld && !(this.pw > 0.1) && (((f.tipFX ? f.tipFX.clock : game.frame) + f.slot * 47) % 190) > 18 && lp.mv === (m && f.moveF) && !f.creep && !(f.turnT > 0)) {
+    if (this.le && lp && lp.st === f.state && lp.g === f.grounded && lp.w === wing && lp.so === f.swordOut && lp.sh === f.spearHeld && !(this.pw > 0.1) && (((f.tipFX ? f.tipFX.clock : game.frame) + f.slot * 47) % 190) > 18 && lp.mv === (m && f.moveF) && !f.creep && !f.trn) {
       let same = true;
       for (const k of PK) if (Math.abs(pv(f.pose, k) - lp.p[k]) > (k === 'crouch' || k === 'twist' || k === 'hip' || k === 'wsc' || k === 'g3' || k === 'dx' || k === 'dy' || k === 'dz' ? 0.006 : 0.35)) { same = false; break; }
       if (same) for (let i = 0; i < f.chains.length; i++) { const c = f.chains[i], t = c.p[c.n - 1]; if (Math.hypot(t.x - f.x - lp.c[i][0], t.y - f.y - lp.c[i][1]) > 0.8) { same = false; break; } }
