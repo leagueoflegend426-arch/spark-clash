@@ -1396,11 +1396,12 @@ const mixP = (a, b, t) => { const o = {}; for (const k of PK) o[k] = lerp(pv(a, 
 const BODY_LEAD = ['ox', 'lean', 'twist', 'hip', 'fl1', 'fl2', 'bl1', 'bl2', 'yaw'];
 function swingKeys(s, base, T) {
   if (s.keys) { const ks = s.keys.map(([F, p, ez]) => [F, G(p), ez || 'quad']); return ks.concat([[T, base, 'io']]); }
+  { const K = [{ F: 0, p: G(s.c), kd: 'c' }]; if (s.m) K.push({ F: 6, p: G(s.m), kd: 'm' }); K.push({ F: 8, p: G(s.k), kd: 'k' }, { F: 13, p: G(s.f), kd: 'f' }); _WP = K; }
   const c = G(s.c), k = G(s.k), f = G(s.f), m = s.m ? G(s.m) : mixP(c, k, 0.4), t = s.t ? G(s.t) : mixP(k, f, 0.6);
   if (!s.m) for (const q of BODY_LEAD) m[q] = lerp(pv(c, q), pv(k, q), 0.72);                    // hips and shoulders go first, the weapon trails
   const load = mixP(k, c, 1.05); load.wl = c.wl; for (const q of ['fl1', 'fl2', 'bl1', 'bl2']) load[q] = c[q];     // the last breath of the wind-up sinks a touch deeper
   const end = Object.assign({}, base); for (const q of ANGLE_KEYS) { let v = pv(end, q); const r = pv(f, q); while (v - r > 180) v -= 360; while (r - v > 180) v += 360; end[q] = v; }   // unwind the short way
-  return [[0, c], [5, c, 'quad'], [6, load, 'lin'], [7, m, 'lin'], [8, k, 'lin'], [10, t, 'lin'], [13, f, 'quad'], [21, mixP(f, end, 0.14), 'io'], [T, end, 'io']];
+  _WP.push({ F: T, p: end, kd: 'e' }); return [[0, c], [5, c, 'quad'], [6, load, 'lin'], [7, m, 'lin'], [8, k, 'lin'], [10, t, 'lin'], [13, f, 'quad'], [21, mixP(f, end, 0.14), 'io'], [T, end, 'io']];
 }
 const GUARDF = { a: 62, e: 92, A: 30, E: 112 };
 const SWINGS = {
@@ -1630,15 +1631,15 @@ Object.assign(BEATS.SARISSAE, {
 });
 BEATS.SARISSAE_U = { jab: BEATS.EUREKA.jab, jab3: BEATS.EUREKA.jab3, fj: BEATS.EUREKA.fj };
 function beatKeys(s, base, T) {
-  const c = G(s.c), out = [[0, c], [5, c, 'quad']]; let last = c, lF = 5;
+  const c = G(s.c), out = [[0, c], [5, c, 'quad']]; let last = c, lF = 5; _WP = [{ F: 0, p: c, kd: 'c' }];
   s.beats.forEach((b, i) => {
-    const k = G(b.k);
+    const k = G(b.k); if (i && b.w) _WP.push({ F: b.wF, p: G(b.w), kd: 'w' }); if (i && b.m) _WP.push({ F: b.F - 1.8, p: G(b.m), kd: 'm' }); _WP.push({ F: b.F, p: k, kd: 'k' });
     if (i === 0) { const m = mixP(c, k, 0.42); for (const q of BODY_LEAD) m[q] = lerp(pv(c, q), pv(k, q), 0.7); out.push([6, mixP(k, c, 1.04), 'lin'], [7, m, 'lin']); }
     else if (b.w) { const w = G(b.w); out.push([b.wF, w, 'quad']); if (b.m) out.push([b.F - 1, G(b.m), 'quad']); else if (b.F - b.wF > 2) out.push([b.F - 2, mixP(k, w, 1.05), 'lin']); }
     out.push([b.F, k, 'lin']); if (b.t) out.push([b.F + 2, G(b.t), 'quad']); last = k; lF = b.F;
   });
   const f = G(s.f), end = Object.assign({}, base); for (const q of ANGLE_KEYS) { let v = pv(end, q); const r = pv(f, q); while (v - r > 180) v -= 360; while (r - v > 180) v += 360; end[q] = v; }
-  out.push([lF + 2, mixP(last, f, 0.62), 'lin'], [lF + 5, f, 'quad'], [lF + 13, mixP(f, end, 0.14), 'io'], [T, end, 'io']); return out;
+  _WP.push({ F: lF + 5, p: f, kd: 'f' }, { F: T, p: end, kd: 'e' }); out.push([lF + 2, mixP(last, f, 0.62), 'lin'], [lF + 5, f, 'quad'], [lF + 13, mixP(f, end, 0.14), 'io'], [T, end, 'io']); return out;
 }
 // two arrows: a snap shot, then a full draw
 function multiShotKeys(shots, base, T) {
@@ -1651,12 +1652,54 @@ function applyBeats(m, jid, key, base) {
   const B = BEATS[jid] && BEATS[jid][key]; if (!B || (m.air && !B.air)) return false;
   const bs = B.shots ? B.shots.map(([F, aim, d], i) => ({ F, d, aim, rk: 'thrust', src: [] })) : B.beats, end = bs[bs.length - 1].F, x0 = m.hb[0], s = x0.r ? m.scale || 1 : 1;
   m.t += end - 8; m.iasa += end - 8; m.jEnd = end; m.beats = bs; m.ex = true; m.kin = null; m.club = !!B.club; m.slam = 0; m.shot = B.shot || 0; m.blast = 0;
-  const B2 = Object.assign({}, base, { wl: 1, ox: 0 }); m.kf = B.shots ? multiShotKeys(B.shots, B2, m.t) : beatKeys(B, B2, m.t);
+  const B2 = Object.assign({}, base, { wl: 1, ox: 0 }); _WP = null; m.kf = B.shots ? multiShotKeys(B.shots, B2, m.t) : beatKeys(B, B2, m.t); m.wp = _WP;
   if (m.air) { const src = m.hb; m.hb = []; bs.forEach((b, i) => { const tick = i < bs.length - 1; for (const h of src) if (!m.hb.some(q => q.g === i && q.x === h.x && q.y === h.y)) m.hb.push(Object.assign({}, h, tick ? TICK : {}, { f0: b.F, f1: b.F + (tick ? 1 : 2), g: i, dmg: h.dmg * b.d, mh: true, tick })); }); return true; }
   const X0 = (SWEET[jid] || 58) * 0.86; m.hb = [];
   bs.forEach((b, i) => { const tick = i < bs.length - 1, o = Object.assign({}, x0, tick ? TICK : {}, { f0: b.F, f1: b.F + (tick ? 1 : 2), g: i, dmg: x0.dmg * b.d, mh: true, tick, rk: b.rk, x: X0, y: -52, r: 40 });
     m.hb.push(o, Object.assign({}, o, { x: X0 * 0.75, y: -24, r: 32 })); });
   return true;
+}
+// ---------- ONE CONTINUOUS MOTION ----------
+// The poses above are only places the body passes through. Every part travels through them on its own unbroken curve, and the power
+// climbs the body in order: foot plants · hip drives · spine follows · shoulder · forearm · weapon. They leave the wind-up one after
+// another and all arrive together on the blow, where the weapon is at its fastest; then each one coasts to rest in its own time.
+const LAG = { foot: [-1.5, -1.3], hip: [-1.0, -0.8], lean: [-0.4, -0.3], up: [0, 0], lo: [0.7, 0], wp: [1.6, 0] };      // [leaving the wind-up, reaching the blow] in frames
+function flowCurve(P, ch, val) {               // P: [{ F, p, kd }] · kd c wind-up, m on the way, k contact, w next wind-up, f finish, e rest
+  const [l0, l1] = LAG[ch], X = [], Y = [], K = []; let vin = 0;
+  P.forEach((q, i) => {
+    let y = val(q.p), x = q.F + (q.kd === 'k' ? l1 : q.kd === 'c' ? 1.5 + l0 : q.kd === 'e' ? 0 : l0 * 0.6);
+    if (q.kd === 'f') { const D = Math.abs(y - Y[i - 1]), v = Math.max(vin, 0.01); x = X[i - 1] + clamp(2.1 * D / v, 2.6, 9.5) + l0 * 0.9; }      // the further it still has to go, the longer it coasts
+    if (q.kd === 'e') x = Math.max(x, X[i - 1] + 8);
+    if (i && x < X[i - 1] + 0.8) x = X[i - 1] + 0.8;
+    if (i) { const v = Math.abs(y - Y[i - 1]) / (x - X[i - 1]); if (q.kd === 'k') vin = v * 1.25; }
+    X.push(x); Y.push(y); K.push(q.kd);
+  });
+  const n = X.length, d = [], M = [0]; for (let i = 0; i < n - 1; i++) d.push((Y[i + 1] - Y[i]) / (X[i + 1] - X[i]));
+  for (let i = 1; i < n - 1; i++) { const a = d[i - 1], b = d[i]; if (a * b <= 0) M.push(0); else if (K[i] === 'k') M.push(Math.sign(a) * Math.min(1.35 * Math.abs(a), 2.7 * Math.abs(b))); else { const h0 = X[i] - X[i - 1], h1 = X[i + 1] - X[i]; M.push(3 * (h0 + h1) / ((2 * h1 + h0) / a + (h1 + 2 * h0) / b)); } } M.push(0);
+  return x => { if (x <= X[0]) return Y[0]; if (x >= X[n - 1]) return Y[n - 1]; let i = 0; while (x > X[i + 1]) i++; const h = X[i + 1] - X[i], t = (x - X[i]) / h, u = t * t, w = u * t; return (2 * w - 3 * u + 1) * Y[i] + (w - 2 * u + t) * h * M[i] + (3 * u - 2 * w) * Y[i + 1] + (w - u) * h * M[i + 1]; };
+}
+let _WP = null;                               // the key poses of the strike just authored
+function flowPoses(m, jid) {                  // key poses → one pose per frame
+  const P = m.wp, T = m.t, W = (k, v) => flowCurve(P, k, v), foot = (p, s) => { const c = clamp(p.crouch, -0.2, 1), q = s === 'f' ? [42, 88] : [30, 82], a = (p[s + 'l1'] + c * q[0]) * D2R, b = a + (p[s + 'l2'] - c * q[1]) * D2R; return [23.5 * Math.sin(a) + 24.5 * Math.sin(b), 23.5 * Math.cos(a) + 24.5 * Math.cos(b)]; };
+  const u0 = p => pv(p, 'fy') + 48 * pv(p, 'twist'), C = {
+    ox: W('hip', p => pv(p, 'ox')), lean: W('lean', p => p.lean), crouch: W('hip', p => p.crouch), bend: W('lean', p => pv(p, 'bend')), rot: W('lean', p => pv(p, 'rot')),
+    a1: W('up', p => p.fa1), a2: W('lo', p => p.fa1 + p.fa2), w: W('wp', p => p.fa1 + p.fa2 + p.wpn), wl: W('wp', p => pv(p, 'wl')), b1: W('up', p => p.ba1), b2: W('lo', p => p.ba1 + p.ba2), bw: W('wp', p => p.ba1 + p.ba2 + pv(p, 'bw')),
+    res: W('up', u0), rb: W('up', p => pv(p, 'by') + 48 * pv(p, 'twist')) };
+  const kick = jid === 'EUREKA' || jid === 'SARISSAE_U' || P.some(q => q.kd === 'k' && (q.p.fl1 > 80 && q.p.fl2 > -30 && !m.air)), air = m.air, leg = {};
+  if (kick) for (const s of ['f', 'b']) { leg[s + 1] = W(s === 'f' ? 'up' : 'foot', p => p[s + 'l1']); leg[s + 2] = W(s === 'f' ? 'lo' : 'foot', p => p[s + 'l1'] + p[s + 'l2']); }
+  else for (const s of ['f', 'b']) { const Q = q => { const a = foot(q, 'f')[1], b = foot(q, 'b')[1]; return Math.max(a, b); }; leg.H = W('hip', Q); leg[s + 'x'] = W('foot', p => foot(p, s)[0] + pv(p, 'ox')); leg[s + 'u'] = W('foot', p => Q(p) - foot(p, s)[1]); }
+  const c0 = P[0], k0 = P.find(q => q.kd === 'k'), out = [];
+  const step = (s, F) => { if (kick || air || !k0) return 0; const x0 = Math.max(0, c0.F), x1 = k0.F - 1.3, d = Math.abs(leg[s + 'x'](x1) - leg[s + 'x'](x0)); return F <= x0 || F >= x1 || d < 6 ? 0 : Math.min(s === 'f' ? 5 : 2, d * 0.28) * Math.sin(Math.PI * (F - x0) / (x1 - x0)); };      // a foot that travels is picked up and put down
+  const base = P[P.length - 1].p;
+  for (let F = 0; F <= T; F++) {
+    const p = Object.assign({}, base), a1 = C.a1(F), a2 = C.a2(F), b1 = C.b1(F), b2 = C.b2(F), cr = C.crouch(F), cc = clamp(cr, -0.2, 1);
+    p.ox = C.ox(F); p.lean = C.lean(F); p.crouch = cr; p.bend = C.bend(F); p.rot = C.rot(F); p.fa1 = a1; p.fa2 = a2 - a1; p.wpn = C.w(F) - a2; p.wl = C.wl(F); p.ba1 = b1; p.ba2 = b2 - b1; p.bw = C.bw(F) - b2; p.wsc = 1; p.wy = 0;
+    p.twist = 0; p.hip = 0; p.fy = C.res(F); p.by = C.rb(F); p.yaw = 0;
+    if (kick) { p.fl1 = leg.f1(F); p.fl2 = leg.f2(F) - p.fl1; p.bl1 = leg.b1(F); p.bl2 = leg.b2(F) - p.bl1; }
+    else { const H = leg.H(F), f = legIK(leg.fx(F) - p.ox, H - Math.max(0, leg.fu(F) + step('f', F))), b = legIK(leg.bx(F) - p.ox, H - Math.max(0, leg.bu(F) + step('b', F))); p.fl1 = f[0] - cc * 42; p.fl2 = f[1] + cc * 88; p.bl1 = b[0] - cc * 30; p.bl2 = b[1] + cc * 82; }
+    out.push(p);
+  }
+  return out;
 }
 // ---------- THE WHOLE BODY TURNS ----------
 // A strike is one slow turn of hips, chest and shoulders that starts with the wind-up, passes through the blow and only comes to
@@ -1684,13 +1727,15 @@ function swivel(m, jid, key, f) {
   if (!m.ex || !m.kf || m.swv) return m; m.swv = true;
   const T = m.t, end = m.beats ? m.jEnd : m.jA0, rest = Math.min(T - 3, end + 11), legs = jid !== 'EUREKA' && jid !== 'SARISSAE_U', w0 = !m.beats && TURN[jid] && TURN[jid][key], cur = f && f.pose ? pv(f.pose, 'twist') * TWD : 0, want = w0 && key !== 'bair' && Math.abs(cur) > 22 && cur * w0[0] < 0 ? [-w0[0], -w0[1]] : w0,      // already turned the other way? then this swing goes round the other way too
      at = F => samplePose(m.kf, F, {}), D = [];
-  for (let F = 0; F <= T; F++) D.push(at(F));
+  for (let F = 0; F <= T; F++) D.push(at(F));      // the authored timing: only the turn is read from it
   const ks = m.beats ? m.beats[0].F : end, pre = Math.abs(pv(D[ks], 'yaw') - pv(D[0], 'yaw')) > 150 ? PRE(jid) : 0; m.pre = pre; for (let i = 0; i < pre; i++) D.unshift(Object.assign({}, D[0]));
+  const FL = m.wp ? flowPoses(m, jid) : null; if (FL) for (let i = 0; i < pre; i++) FL.unshift(Object.assign({}, FL[0]));
   const spin = D.some(p => Math.abs(pv(p, 'yaw')) > 30), X = [0]; for (const b of m.beats || [{ F: end }]) { if (b.wF) X.push(b.wF); X.push(b.F); } X.push(rest, T);
   const turn = want && !spin ? monoCurve([0, rest, T], [want[0] * (want[0] < 0 ? 1.2 : 1), want[1] * (want[1] < 0 ? 1.2 : 1), pv(D[T + pre], 'twist') * TWD]) : monoCurve(X, X.map(F => pv(D[Math.round(F) + pre], 'twist') * TWD)), yaw = spin ? monoCurve(X.map((F, i) => i ? F : -pre), X.map(F => pv(D[Math.round(F) + pre], 'yaw'))) : null;
+  if (FL) FL.forEach((p, i) => { p.yaw = pv(D[i], 'yaw'); D[i] = p; });
   const HK = spin ? 0.3 : legs ? 0.72 : 0.38, foot = (p, s, c) => { const q = s === 'f' ? [42, 88] : [30, 82], a = (p[s + 'l1'] + c * q[0]) * D2R, b = a + (p[s + 'l2'] - c * q[1]) * D2R; return [23.5 * Math.sin(a) + 24.5 * Math.sin(b), 23.5 * Math.cos(a) + 24.5 * Math.cos(b)]; };
   const ft = D.map(p => { const c = clamp(p.crouch, -0.2, 1), a = foot(p, 'f', c), b = foot(p, 'b', c); return [a[0] + 1.8, a[1], b[0] - 1.8, b[1]]; });
-  const sm = legs && !spin ? [0, 1, 2, 3].map(i => soften(ft.map(q => q[i]))) : [0, 1, 2, 3].map(i => ft.map(q => q[i])), ox = soften(D.map(p => pv(p, 'ox'))), ln = soften(D.map(p => p.lean));
+  const sm = legs && !spin && !FL ? [0, 1, 2, 3].map(i => soften(ft.map(q => q[i]))) : [0, 1, 2, 3].map(i => ft.map(q => q[i])), ox = FL ? D.map(p => pv(p, 'ox')) : soften(D.map(p => pv(p, 'ox'))), ln = FL ? D.map(p => p.lean) : soften(D.map(p => p.lean));
   D.forEach((p, n) => {
     const F = n - pre;
     const t0 = pv(p, 'twist'), tw = turn(F) / TWD, hy = HK * tw * 0.9; p.ox = ox[n]; p.lean = ln[n];
@@ -1709,6 +1754,7 @@ function heavyTurn(m) {
   for (let F = 0; F <= T; F++) { const u = F / a; D.push(samplePose(m.kf, F < a ? a * u * u * (3 - 2 * u) : F, {})); }
   if (D.some(p => Math.abs(pv(p, 'yaw')) > 30 || Math.abs(pv(p, 'rot')) > 30)) return m;
   const t = D.map(p => pv(p, 'twist')), c = t[a - 1], h = t[Math.min(T, s + 2)], d = Math.sign(h - c) || 1, tw = monoCurve([0, a, rest, T], [t[0], clamp(c - d * 0.3, -1.7, 1.7), clamp(h + d * 0.5, -1.7, 1.7), t[T]]), ln = soften(D.map(p => p.lean));
+  for (const k of ['fa1', 'fa2', 'wpn', 'ba1', 'ba2', 'bw', 'fl1', 'fl2', 'bl1', 'bl2', 'crouch']) { const v = soften(D.map(p => pv(p, k))); D.forEach((p, F) => { p[k] = v[F]; }); }
   D.forEach((p, F) => { const q = tw(F) - t[F]; p.twist = tw(F); p.fy = pv(p, 'fy') - TWD * q; p.by = pv(p, 'by') - TWD * q; p.hip = clamp(pv(p, 'hip') + q * 0.8, -1.5, 1.5); p.lean = ln[F]; });
   m.kf = D.map((p, F) => [F, p, 'lin']); return m;
 }
@@ -1718,7 +1764,7 @@ function applySwing0(m, jid, key, base) {
   if (applyBeats(m, jid, key, base)) return m;
   let s = SWINGS[jid] && SWINGS[jid][key]; if (!s) return m;
   if (s.shot) s = Object.assign({}, s, shotKeys(s.shot, s.deep));
-  m.kf = swingKeys(s, Object.assign({}, base, { wl: 1, ox: 0 }), m.t); m.ex = true; m.kin = null; m.club = !!s.club; m.shot = s.shot || 0; m.slam = s.slam || 0; if (s.shot) m.blast = 180 - s.shot; return m;
+  _WP = null; m.kf = swingKeys(s, Object.assign({}, base, { wl: 1, ox: 0 }), m.t); m.wp = _WP; m.ex = true; m.kin = null; m.club = !!s.club; m.shot = s.shot || 0; m.slam = s.slam || 0; if (s.shot) m.blast = 180 - s.shot; return m;
 }
 // the blade bites the floor at the end of a chop: grit, a crack on finishers, and the camera drops with it
 function slamFX(f, m) {
@@ -4411,6 +4457,11 @@ function targetPose(f, out) {
     if (m.kin) kinLag(m, SF, out);
     if (m.poseHook) m.poseHook(f, out);
     if (f.chargeHeld && F === m.charge) { out.lean += (R() - .5) * 4; out.crouch += 0.05; }
+    if (m.swv && f.startPose) {
+      const n = F - F0; let I = f.inr; if (!I || I.u !== f.moveUse) { const b0 = samplePose(m.kf, F0, {}), b1 = samplePose(m.kf, F0 + 1, {}), V = f.lastV || {}; I = f.inr = { u: f.moveUse, x: {}, v: {} }; for (const q of PK) { let a = pv(f.startPose, q); const b = pv(b0, q); if (ANGLE_KEYS.has(q)) a -= Math.round((a - b) / 360) * 360; I.x[q] = a - b; const lim = ANGLE_KEYS.has(q) ? 22 : q === 'lean' ? 6 : q === 'ox' ? 4 : 0.12; I.v[q] = clamp((V[q] || 0) - (pv(b1, q) - b), -lim, lim); } }
+      if (n < 14) { const w = 0.7, e = Math.exp(-w * n); for (const q of PK) out[q] += (I.x[q] + (I.v[q] + w * I.x[q]) * n) * e; }
+      return 1;
+    }
     if (F < bl && f.startPose) {                          // flow out of the previous pose into the coil
       const n = F - F0, t = clamp(n / (bl - F0), 0, 1), V = f.poseVel, e = V ? t * t * (3 - 2 * t) : 1 - (1 - t) * (1 - t), go = V ? 2.2 * (1 - Math.exp(-n / 2.2)) : 0;     // a chained swing: the last one's momentum runs out as the new coil takes over
       const y0 = m.swv ? pv(m.kf[0][1], 'yaw') : 0;
@@ -4548,7 +4599,7 @@ const mstyle = f => MSTYLE[f.key === 'SARISSAE' && !f.spearHeld ? 'SARISSAE_U' :
 function landAbsorb(f, out) { const q = f.squash || 0; if (q > 0.02 && f.grounded) { out.crouch = pv(out, 'crouch') + 0.25 * q; out.lean = pv(out, 'lean') + 14 * q; out.fa1 = pv(out, 'fa1') + 18 * q; out.ba1 = pv(out, 'ba1') + 14 * q; } }
 function springPose(f, rate) {   // (rate kept for the dead / respawn snap)
   const cur = f.pose, tgt = f.tgt, vel = f.poseV || (f.poseV = {}), m = f.move;
-  if (m && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL')) { for (const k of PK) { cur[k] = pv(tgt, k); vel[k] = 0; } f.poseInit = true; return; }   // attacks are shown exactly as posed: the blade is on the target on the hit frame
+  if (m && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL')) { const lv = f.lastV || (f.lastV = {}); for (const k of PK) { const t = pv(tgt, k); let d = t - pv(cur, k); if (ANGLE_KEYS.has(k)) d -= Math.round(d / 360) * 360; lv[k] = d; cur[k] = t; vel[k] = 0; } f.poseInit = true; return; }   // attacks are shown exactly as posed: the blade is on the target on the hit frame
   if (f.state === 'DEAD' || f.state === 'RESPAWN' || !f.poseInit) { smoothPose(cur, tgt, rate); for (const k of PK) vel[k] = 0; f.poseInit = true; return; }
   // the strike beat: near-rigid tracking (≈1 frame) from the smear frame to just past contact
   const strike = m && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL') && (m.jStrike ? f.moveF >= m.jA0 - 1 && f.moveF <= m.jA1 + 1 : m.sig && f.moveF >= m.sig - 1 && f.moveF <= m.sig + 2);
@@ -4560,7 +4611,7 @@ function springPose(f, rate) {   // (rate kept for the dead / respawn snap)
     for (let i = 0; i < 2; i++) { v = (v + w * w * (tx - x) * h) / (1 + 2 * z * w * h); x += v * h; }    // implicit damping: stable at any stiffness
     if (!isFinite(x)) { x = tx; v = 0; }
     if (k === 'crouch' && (x < 0 || x > 0.95)) { x = clamp(x, 0, 0.95); v = 0; }
-    cur[k] = x; vel[k] = v;
+    cur[k] = x; vel[k] = v; (f.lastV || (f.lastV = {}))[k] = v * dt;
   }
 }
 function smoothPose(cur, tgt, rate) {
@@ -4595,6 +4646,7 @@ function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
   L.fShoulder = (() => { const o = Ry(sy, [2.2, 0, SW]); return [shc[0] + o[0], shc[1] + o[1], shc[2] + o[2]]; })();
   L.bShoulder = (() => { const o = Ry(sy, [-2.2, 0, -SW]); return [shc[0] + o[0], shc[1] + o[1], shc[2] + o[2]]; })();
   const fyR = sy + pv(pose, 'fy') * D2R, byR = sy + pv(pose, 'by') * D2R;
+  for (const [k, a1, a2, y] of [['fShoulder', pose.fa1, pose.fa2, fyR], ['bShoulder', pose.ba1, pose.ba2, byR]]) { const ex = clamp(1 - Math.abs(a2) / 110, 0, 1); L[k] = ad(L[k], dv(a1, y), 3.4 * ex * clamp(Math.sin(Math.abs(a1) * D2R / 1.6) * 1.3, 0, 1)); }      // the shoulder blade slides after a reaching arm
   L.fElbow = ad(L.fShoulder, dv(pose.fa1, fyR), UA); L.fHand = ad(L.fElbow, dv(pose.fa1 + pose.fa2, fyR), FA);
   L.bElbow = ad(L.bShoulder, dv(pose.ba1, byR), UA); L.bHand = ad(L.bElbow, dv(pose.ba1 + pose.ba2, byR), FA);
   const wsc = clamp(pv(pose, 'wsc'), -1, 1), aw = pose.fa1 + pose.fa2 + pose.wpn;
@@ -4625,11 +4677,12 @@ function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
   let b3 = [bv0[0] / bn, bv0[1] / bn, bv0[2] / bn];
   let b3w = planeW(dv(pose.ba1 + pose.ba2 + pv(pose, 'bw'), byR));       // wakizashi blade (reverse grip by default), kept in the screen plane
   // feet: toe direction perpendicular to the shin inside the (yawed) leg plane
+  const rot0 = Math.abs(pose.rot % 360) > 8;
   for (const sd of ['f', 'b']) {
     const a = (sd === 'f' ? fl1 + fl2 : bl1 + bl2) * D2R, sdv = [Math.sin(a), Math.cos(a)]; let fd = [-sdv[1], sdv[0]];
     if (fd[0] < 0 || (Math.abs(fd[0]) < 0.2 && fd[1] < 0)) fd = [-fd[0], -fd[1]];
     const o = Ry(hy, [fd[0] * 3 + sdv[0] * 1.5, fd[1] * 3 + sdv[1] * 1.5, 0]), Ft = L[sd + 'Foot'];
-    L[sd + 'FootC'] = [Ft[0] + o[0], Ft[1] + o[1], Ft[2] + o[2]]; L[sd + 'FootD'] = Ry(hy, [fd[0], fd[1], 0]);
+    L[sd + 'FootC'] = [Ft[0] + o[0], Ft[1] + o[1], Ft[2] + o[2]]; { const lift = Math.max(L.fFoot[1], L.bFoot[1]) - Ft[1], pl = f.grounded && !rot0 ? clamp(1 - lift / 7, 0, 1) : 0, an = Math.atan2(fd[1], fd[0]), a2 = an * (1 - pl * (an > 0 ? 0.62 : 0.92)); L[sd + 'FootD'] = Ry(hy, [Math.cos(a2), Math.sin(a2), 0]); }      // a planted foot lies on the ground; the heel only peels up as far as the shin asks
   }
   const keys = ['hip', 'fHip', 'bHip', 'fKnee', 'fFoot', 'bKnee', 'bFoot', 'chest', 'neck', 'head', 'fShoulder', 'bShoulder', 'fElbow', 'fHand', 'bElbow', 'bHand', 'fFootC', 'bFootC'];
   const rot = pose.rot * D2R;
@@ -4647,7 +4700,8 @@ function computeJoints(f, x, y, pose, face = f.facing, sc = f.ch.scale) {
   const ox = pv(pose, 'ox'), wl = pv(pose, 'wl') * (f.move && f.move.ex && Math.abs(pv(pose, 'yaw')) > 25 ? Math.max(0.3, Math.abs(Math.cos(yaw))) : 1);
   for (const k of keys) { const p = L[k]; OUT[k] = [(p[0] + ox) * sc, (p[1] + hipY) * sc, p[2] * sc]; }
   OUT.w3 = w3; OUT.wn = wn; OUT.b3 = b3; OUT.b3w = b3w; OUT.fFootD = L.fFootD; OUT.bFootD = L.bFootD;
-  const J = { s: sc, face, ox: x, oy: y, L: OUT, tilt: (pose.lean * 0.25 + pose.rot) * D2R, wdir: [w3[0] * face, w3[1]], bdir: [b3[0] * face, b3[1]], wsc: wl, tw, sy, hy, hd: yaw + tw * 0.3 };
+  let wl2 = wl; if (f.grounded && w3[1] > 0.05 && f.ch.wlen && f.state === 'ATTACK' && f.move && f.move.jStrike) { const L0 = (f.key === 'KNOCKT' && f.move.club ? 70 : f.ch.wlen) * sc, room = -OUT.fHand[1] + 5 * sc; wl2 = Math.max(0.24, Math.min(wl, room / (L0 * w3[1]))); }
+  const J = { s: sc, face, ox: x, oy: y, L: OUT, tilt: (pose.lean * 0.25 + pose.rot) * D2R, wdir: [w3[0] * face, w3[1]], bdir: [b3[0] * face, b3[1]], wsc: wl2, tw, sy, hy, hd: yaw + tw * 0.3 };
   for (const k of keys) { const p = OUT[k]; J[k] = [x + p[0] * face, y + p[1]]; }
   return J;
 }
@@ -4689,7 +4743,7 @@ function tipLive(f, m, F) {
   // crescents are drawn exactly while the hitboxes are live (1:1); sub-sampling from the previous frame draws the arc into frame f0
   if (m.trailW) return m.trailW.some(w => F >= w[0] && F <= w[1]);        // ultimates: scripted slashes with no hitbox of their own
   if (m.beats) return beatOf(m, F) >= 0;
-  if (m.ex) return !m.shot && F >= m.jA0 && F <= m.jA0 + 4;
+  if (m.ex) return !m.shot && F >= m.jA0 - 2 && F <= m.jA0 + 5;
   if (m.jStrike) return F >= m.jA0 && F <= m.jA1 + (m.kin ? 1 : 0);
   for (const w of sprMoveInfo(m).W) if (F >= w.f0 && F <= w.f1) return true;
   return false;
@@ -4699,13 +4753,12 @@ function recordTips(f) {
   const T = f.tipFX || (f.tipFX = { strokes: [], clock: 0, prev: null });
   T.clock++;
   const m = f.move, atk = m && (f.state === 'ATTACK' || f.state === 'UP_SPECIAL') && f.vanish <= 0;
-  const live = atk && tipLive(f, m, f.moveF);
-  const bi = live && m.beats ? beatOf(m, f.moveF) : -1, srcs = bi >= 0 ? m.beats[bi].src : live ? [tipSrcOf(f, m)] : [];
-  for (const st of T.strokes) if (!st.end && (!live || st.use !== f.moveUse || st.beat !== bi)) st.end = T.clock;
+  const srcs = atk ? sweepSrcs(f, m, f.moveF) : [];
+  for (const st of T.strokes) if (!st.end && !srcs.includes(st.src)) st.end = T.clock;
   for (const src of srcs) {
     let cur = T.strokes.find(st => !st.end && st.src === src);
-    if (!cur) { cur = { beat: bi, use: f.moveUse, pts: [], end: 0, spline: true, light: !!m.jStrike, fadeN: SPLINE_LINGER, s: f.ch.scale, src, col: SLASH_COL[f.key] || f.col.glow, w: m.ribbon && m.ribbon.w ? clamp(0.55 + m.ribbon.w * 0.1, 0.55, 0.75) : 0.62 }; T.strokes.push(cur); if (T.strokes.length > 7) T.strokes.shift(); }
-    const P0 = T.prev, sub = P0 && P0.clock === T.clock - 1 && P0.use === f.moveUse ? TIP_SUB : 1;
+    if (!cur) { cur = { long: m.smash ? 1.35 : 1, pts: [], end: 0, spline: true, light: !!m.jStrike, fadeN: SPLINE_LINGER, s: f.ch.scale, src, col: SLASH_COL[f.key] || f.col.glow, w: m.ribbon && m.ribbon.w ? clamp(0.55 + m.ribbon.w * 0.1, 0.55, 0.75) : 0.62 }; T.strokes.push(cur); if (T.strokes.length > 7) T.strokes.shift(); }
+    const P0 = T.prev, sub = P0 && P0.clock === T.clock - 1 ? TIP_SUB : 1;
     for (let k = 1; k <= sub; k++) {
       const t = k / sub; let pose = f.pose, x = f.x, y = f.y;
       if (sub > 1) {
@@ -4714,7 +4767,7 @@ function recordTips(f) {
       }
       const J = sub > 1 ? computeJoints(f, x, y, pose, P0.face === f.facing ? f.facing : (t < 0.5 ? P0.face : f.facing)) : f.J, tp = trailPts(f, J, cur.src);
       const hilt = cur.src === 'w' && f.ch.wlen ? J.fHand : cur.src === 'w2' ? J.bHand : tp[1];
-      cur.pts.push({ o: [tp[0][0], tp[0][1]], i: [hilt[0], hilt[1]] });   // spline slashes trace the tip + the hilt (or the inner joint for limbs)
+      cur.pts.push({ c: T.clock - 1 + t, o: [tp[0][0], tp[0][1]], i: [hilt[0], hilt[1]] });   // spline slashes trace the tip + the hilt (or the inner joint for limbs)
     }
     if (cur.pts.length > TIP_MAX) cur.pts.splice(0, cur.pts.length - TIP_MAX);
   }
@@ -4727,7 +4780,7 @@ function drawTipRibbon(f, a) {
   const sm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
   for (const st of T.strokes) {
     const n = st.pts.length; if (n < 2) continue;
-    if (st.spline) { drawSplineSlash(st, st.end ? (T.clock - st.end + (f.frozen ? 0 : a)) / st.fadeN : 0); continue; }
+    if (st.spline) { drawSplineSlash(st, T.clock + (f.frozen ? 0 : a)); continue; }
     const fade = st.end ? clamp((T.clock - st.end + (f.frozen ? 0 : a)) / TIP_FADE, 0, 1) : 0; if (fade >= 1) continue;
     const i0 = st.end ? 0 : Math.max(0, n - TIP_SUB * 7);                    // live: the newest ~7 frames of arc
     const prog = st.end ? (1 - (1 - fade) * (1 - fade)) * 1.2 - 0.1 : -1;     // easeOutQuad: the tail dissolves first
@@ -4764,29 +4817,36 @@ function lastTurn(pts) {      // a whirl shows its newest three-quarters of a tu
   for (let i = pts.length - 1; i > 0; i--) { const dx = pts[i].o[0] - pts[i - 1].o[0], dy = pts[i].o[1] - pts[i - 1].o[1]; if (dx * dx + dy * dy < 1) continue; const a = Math.atan2(dy, dx); if (pa !== null) { let d = a - pa; d -= Math.round(d / TAU) * TAU; sum += Math.abs(d); if (sum > 3.9) return pts.slice(i - 1); } pa = a; }
   return pts;
 }
-function drawSplineSlash(st, age) {
-  if (age >= 1) return;
-  const pts = lastTurn(trimStroke(st.pts)), n = pts.length, cum = [0];
+// The slash is the space the blade has just cut: its front edge lies along the blade itself, its outer edge is the path of the
+// tip, and it tapers to nothing where the blade was a few frames ago. Fast blade, long wide ribbon; when the blade slows it folds
+// back into the edge by itself. Nothing is left hanging in the air.
+const RIB_N = 5.2;
+function lastRun(pts, t0) {                    // the newest unbroken sweep: stops at the time window, or where the blade turned back on itself
+  const n = pts.length; let i = n - 1, rx = 0, ry = 0, sum = 0;
+  while (i > 0 && pts[i - 1].c >= t0) { const dx = pts[i].o[0] - pts[i - 1].o[0], dy = pts[i].o[1] - pts[i - 1].o[1], l = Math.hypot(dx, dy); if (l > 0.35) { const x = dx / l, y = dy / l; if (rx || ry) { const d = x * rx + y * ry; if (d < 0.2) break; sum += Math.acos(clamp(d, -1, 1)); if (sum > 3.7) break; } rx = x; ry = y; } i--; }
+  return i > 0 || pts[0].c >= t0 ? pts.slice(i) : pts;
+}
+function drawSplineSlash(st, now) {
+  const pts = lastRun(st.pts, now - RIB_N * (st.long || 1)), n = pts.length, s = st.s || 1; if (n < 3) return; const cum = [0];
   for (let i = 1; i < n; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].o[0] - pts[i - 1].o[0], pts[i].o[1] - pts[i - 1].o[1]));
-  const L = cum[n - 1], s = st.s || 1; if (L < 10 * s) return;
-  // visible span: live → the whole swept arc so far; lingering → the tail retracts toward the tip, the head stays put
-  const k = clamp(age, 0, 1), u0 = st.end ? (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2) : Math.max(0, 1 - 900 * s / L), u1 = 1;
-  if (u1 - u0 < 0.02) return;
+  const L = cum[n - 1], pow = clamp((L / s - 26) / 90, 0, 1), age = clamp((now - pts[n - 1].c - 1) / RIB_N, 0, 1); if (pow <= 0.02 || age >= 1) return;
   for (let q = 0; q < SPLINE_N; q++) {
-    const t = q / (SPLINE_N - 1), u = lerp(u0, u1, t), P = splineAt(pts, 'o', cum, L, u), H = splineAt(pts, 'i', cum, L, u);
-    const A = splineAt(pts, 'o', cum, L, Math.max(0, u - 0.01)), B = splineAt(pts, 'o', cum, L, Math.min(1, u + 0.01));
-    const tg = nrm(B[0] - A[0], B[1] - A[1]); let nx = -tg[1], ny = tg[0];
-    const hx = H[0] - P[0], hy = H[1] - P[1], hl = Math.hypot(hx, hy) || 1;
-    if (nx * hx + ny * hy < 0) { nx = -nx; ny = -ny; }                  // the normal points in toward the hilt / body
-    const radial = Math.abs(tg[0] * hy - tg[1] * hx) / hl;           // 1 = sweeping swing, 0 = tip-first thrust
-    const kk = clamp((radial - 0.2) / 0.35, 0, 1);
-    const Wmax = lerp(22 * s, clamp(hl * 0.5, 15 * s, 40 * s), kk) * (st.light ? 1.06 : 1) * (st.end ? 1 - 0.55 * k * k : 1), w = Wmax * Math.pow(Math.sin(Math.PI * Math.pow(t, 1.5)), 0.8);   // needle tail, full body near the leading tip
-    const off = 0.5 * (1 - kk);                                          // thrusts: band centred on the tip path; swings: hangs inward
-    const r = _rows[q], ox = P[0] - nx * w * off, oy = P[1] - ny * w * off, ink = Math.min(w * 0.12, 1.6 * s);
-    r.o[0] = ox; r.o[1] = oy; r.m[0] = ox + nx * w * 0.42; r.m[1] = oy + ny * w * 0.42;
-    r.i[0] = ox + nx * w; r.i[1] = oy + ny * w; r.i2[0] = r.i[0] + nx * ink; r.i2[1] = r.i[1] + ny * ink;
+    const u = q / (SPLINE_N - 1), P = splineAt(pts, 'o', cum, L, u), H = splineAt(pts, 'i', cum, L, u), A = splineAt(pts, 'o', cum, L, Math.max(0, u - 0.02)), B = splineAt(pts, 'o', cum, L, Math.min(1, u + 0.02)), tg = nrm(B[0] - A[0], B[1] - A[1]);
+    const hx = H[0] - P[0], hy = H[1] - P[1], hl = Math.hypot(hx, hy) || 1, radial = Math.abs(tg[0] * hy - tg[1] * hx) / hl, kk = clamp((radial - 0.25) / 0.4, 0, 1);      // 1 sweeping, 0 tip first
+    let nx = -tg[1], ny = tg[0]; if (nx * hx + ny * hy < 0) { nx = -nx; ny = -ny; } nx = lerp(nx, hx / hl, kk); ny = lerp(ny, hy / hl, kk); const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+    const full = lerp(15 * s, clamp(hl * 0.52, 13 * s, 44 * s), kk) * (0.35 + 0.65 * pow) * (1 - age), w = full * lerp(Math.pow(Math.sin(Math.PI * Math.pow(u, 1.6)), 0.9), Math.pow(u, 1.55), kk), off = 0.5 * (1 - kk), r = _rows[q], ox = P[0] - nx * w * off, oy = P[1] - ny * w * off, ink = Math.min(w * 0.1, 1.2 * s), wh = 0.3 + 0.12 * u;
+    r.o[0] = ox; r.o[1] = oy; r.m[0] = ox + nx * w * wh; r.m[1] = oy + ny * w * wh; r.i[0] = ox + nx * w; r.i[1] = oy + ny * w; r.i2[0] = r.i[0] + nx * ink; r.i2[1] = r.i[1] + ny * ink;
   }
   PL.slash.add(_rows, st.col);
+}
+// which weapons or limbs are cutting right now
+function sweepSrcs(f, m, F) {
+  if (m.grapple || m.flight) return [];
+  if (m.swv && m.shot) return [];
+  if (m.swv && m.beats) { const o = []; m.beats.forEach((b, i) => { if (F >= b.F - 5 && F <= b.F + 9) for (const s of b.src) if (!o.includes(s)) o.push(s); }); return o; }
+  if (m.swv) return F >= m.jA0 - 6 && F <= m.jA0 + 12 ? [tipSrcOf(f, m)] : [];
+  if (m.sig && m.smash) return F >= m.sig - 4 && F <= m.sig + 12 || tipLive(f, m, F) ? [tipSrcOf(f, m)] : [];
+  return tipLive(f, m, F) || tipLive(f, m, F + 2) || tipLive(f, m, F - 3) ? [tipSrcOf(f, m)] : [];
 }
 function pushGhost(f, col, life, a = 0.45) { if (!f.J) return; f.ghosts.push({ J: f.J, col, life, max: life, a, face: f.facing }); if (f.ghosts.length > 4) f.ghosts.shift(); }
 
@@ -5406,7 +5466,8 @@ function paintShapes(g, S, ink, ow, m = ow) {
   for (const s of S) if (!s.det) { g.lineWidth = ow * 2 + (s.w || 0); g.stroke(s.p); if (!s.w) g.fill(s.p); }
   for (const s of S) {
     if (s.w) { if (!s.det) { g.strokeStyle = ink; g.lineWidth = ow * 1.1 + s.w; g.stroke(s.p); } g.strokeStyle = s.c; g.lineWidth = s.w; g.stroke(s.p); if (s.hi) { g.strokeStyle = s.hi; g.lineWidth = s.w * 0.34; g.stroke(s.p); } continue; }
-    if (!s.det && !s.noSep) { g.strokeStyle = ink; g.lineWidth = ow * 1.15; g.stroke(s.p); }
+    if (s.shade) { g.save(); g.globalCompositeOperation = 'source-atop'; g.translate(-1.5 * m, 1.9 * m); g.fillStyle = 'rgba(12,5,26,.42)'; for (const q of s.shade) { g.fill(q); } g.restore(); }
+    if (!s.det && !s.noSep) { g.strokeStyle = s.sep || ink; g.lineWidth = ow * (s.sep ? 0.8 : 1.15); g.stroke(s.p); }
     if (s.flat || s.det) { g.fillStyle = s.c; g.fill(s.p); if (s.clip) clipIn(g, s); continue; }
     const sh = s.s || mx(s.c, '#07060f', 0.46), d = (s.d || 1) * m; g.save(); g.clip(s.p);
     g.fillStyle = s.r || sh; g.fill(s.p); g.translate(0.62 * d, 0.2 * d); g.fillStyle = sh; g.fill(s.p); g.translate(1.15 * d, -1.35 * d);
@@ -5434,7 +5495,7 @@ function weaponShapes(kind, h, d, m, C, o = {}) {
   const gl = o.glint === undefined ? null : o.glint, hot = mx(C.glow, '#ffffff', .55 + .4 * pw);
   if (kind === 'greatsword') {          // a slab of black iron still hot from the forge: honed edges, a molten seam that cracks wider as he heats up
     po([[-18, -1.7], [8, -1.9], [8, 1.9], [-18, 1.7]], '#1a1620', { clip: [-14, -9, -4, 1].map(t => l([[t, -3], [t + 3, 3]], C.accent2, 1.1)) });
-    po([[-27, 0], [-21, -4.4], [-16, -2], [-16, 2], [-21, 4.4]], C.trim, { clip: [D([[-24, 0], [-20.5, -2], [-18, 0], [-20.5, 2]], C.accent)] });
+    po([[-23, 0], [-19.5, -3], [-16, -1.8], [-16, 1.8], [-19.5, 3]], C.steel2);
     po([[12, -8.4], [21, -7.2], [24.5, -10], [40, -10], [42.5, -8.2], [46, -10], [90, -10], [116, 6.4], [106, 10], [70, 10], [67, 8.1], [63, 10], [30, 10], [26, 7.2], [12, 8.4]], '#2f3447', { clip: [
       D([[10, 0], [118, 0], [118, 13 * lo], [10, 13 * lo]], '#1c1f2e'), D([[20, -5.6], [86, -5.6], [103, 4.4], [98, 5.6], [20, 5.6]], '#12141f'),
       l([[20, -9.5], [90, -9.5], [116, 6.8]], steel, 2.7), l([[20, 9.5], [106, 9.5], [116, 6.4]], '#aebad8', 2.4),
@@ -5468,6 +5529,17 @@ function weaponShapes(kind, h, d, m, C, o = {}) {
 }
 function paintWeapon(g, kind, h, d, m, C, o = {}) { paintShapes(g, weaponShapes(kind, h, d, m, C, o), PZ.ink, 1.05 * m, m); }
 // cape / ribbon / tail: a flowing strip with knife-cut ends (forks: number of torn points). p.at(u, k): a point on it, k = -1…1 across
+function settle(p, lim, st, fl) {      // cloth that reaches the ground lies along it
+  const o = unroll(p, lim, st); for (let i = 1; i < o.length; i++) if (o[i][1] > fl) { const l = Math.hypot(o[i][0] - o[i - 1][0], o[i][1] - o[i - 1][1]), over = o[i][1] - fl, sd = o[i][0] <= o[i - 1][0] + l * .5 ? -1 : 1, y = fl, dy = y - o[i - 1][1], nx = o[i - 1][0] + sd * Math.sqrt(Math.max(0, l * l - dy * dy)), dx = nx - o[i][0]; for (let j = i; j < o.length; j++) { o[j][0] += dx; o[j][1] -= over; } }
+  return o;
+}
+function clothMem(f, i) {      // per strip; mirrored when the fighter changes side, forgotten after a teleport
+  const M = f.clMem || (f.clMem = {}), c = M[i] || (M[i] = { a: [], face: f.facing, n: -9 }), n = f.tipFX ? f.tipFX.clock : game.frame; if (Math.abs(n - c.n) > 12) c.a.length = 0; if (c.face !== f.facing) { c.a = c.a.map(v => Math.PI - v); c.face = f.facing; } c.n = n; return c.a;
+}
+function unroll(p, lim, st) {      // st: last frame's angles, so a strip never flips from one side to the other between two frames
+  const o = [p[0]]; let a = 0; for (let i = 1; i < p.length; i++) { const dx = p[i][0] - p[i - 1][0], dy = p[i][1] - p[i - 1][1], l = Math.hypot(dx, dy); let b = Math.atan2(dy, dx); if (i > 1) { let d = b - a; d -= Math.round(d / TAU) * TAU; b = a + lim * Math.tanh(d / lim); } if (st) { const w = st[i]; if (w !== undefined) { let d = b - w; d -= Math.round(d / TAU) * TAU; b = w + 0.34 * Math.tanh(d / 0.34); } st[i] = b; } a = b; o.push([o[i - 1][0] + Math.cos(b) * l, o[i - 1][1] + Math.sin(b) * l]); }
+  return o;
+}
 function clothShape(pts0, w0, w1, o = {}) {
   const n = pts0.length, ph = o.ph || 0, amp = o.wave || 0, L = [], Rr = [];
   const pts = pts0.map((p, i) => { if (!amp || !i) return p; const a = pts0[i - 1], t = nrm(p[0] - a[0], p[1] - a[1]), u = i / (n - 1), k = Math.sin(u * TAU * 0.9 + ph) * amp * u; return [p[0] - t[1] * k, p[1] + t[0] * k]; });
@@ -5536,13 +5608,13 @@ const LIMB = {      // half-widths: [hip, knee, ankle], [shoulder, elbow, wrist]
 function paintFighter(g, f, J, o) {
   const K = SPR_K, s = J.s, m = K * s, C = inkPal(f.col), key = f.key, L = J.L, W = LIMB[key] || LIMB.KNOCKT, ow = 0.95 * K * Math.sqrt(s), pw = Math.round((o.pw || 0) * 8) / 8, ph = o.ph || 0;
   const P = p => [SPR_CX + p[0] * K, SPR_CY + p[1] * K], S = [], far = c => mx(c, C.dark, 0.5), zf = (...ks) => ks.reduce((a, k) => a + L[k][2], 0) / ks.length;
-  const add = (z, list) => { for (const q of list) if (q) { q.z = z; S.push(q); } }; PZ.ink = o.ink;
+  const add = (z, list) => { for (const q of list) if (q) { q.z = z; S.push(q); } }, seam = (list, sh) => { const L0 = list.filter(q => q && !q.det && !q.w); L0.forEach((q, i) => { if (i && !q.keep) q.sep = mx(typeof q.s === 'string' ? q.s : '#1a1230', '#08070d', .45); }); if (sh && L0[0]) L0[0].shade = L0.slice(0, 4).map(q => q.p); return list; }; PZ.ink = o.ink;
   const R1 = key === 'REND', K1 = key === 'KNOCKT', E1 = key === 'EUREKA', N1 = key === 'NINJA', M1 = key === 'SARISSAE';
   const hot = mx(C.glow, '#ffffff', .55), gold = C.gold || C.trim, goldS = C.gold2 || C.steel2, pg = pts => polyPath(pts), D = (pts, c) => ({ p: polyPath(pts), c }), ln = (pts, c, w) => ({ p: linePath(pts), c, w: w * m }), cur = (p, c, w) => ({ p, c, w: w * m });
-  const hp = P(J.hip), cp = P(J.chest), u = nrm(cp[0] - hp[0], cp[1] - hp[1]), n = [-u[1], u[0]], Lt = Math.hypot(cp[0] - hp[0], cp[1] - hp[1]), sy = J.sy || 0, hy0 = J.hy || 0, thA = t => lerp(hy0, sy, clamp(t / .9, 0, 1)) + .3, rnd = t => Math.hypot(Math.cos(thA(t)), 1.24 * Math.sin(thA(t))), away = Math.sin(sy + .12) < -.5, pt = (t, w) => [hp[0] + u[0] * t * Lt + n[0] * w * m, hp[1] + u[1] * t * Lt + n[1] * w * m];
+  const hp = P(J.hip), cp = P(J.chest), u = nrm(cp[0] - hp[0], cp[1] - hp[1]), n = [-u[1], u[0]], Lt = Math.hypot(cp[0] - hp[0], cp[1] - hp[1]), sy = J.sy || 0, hy0 = J.hy || 0, thA = t => lerp(hy0, sy, clamp(t / .9, 0, 1)) + .3, rnd = t => Math.hypot(Math.cos(thA(t)), 1.24 * Math.sin(thA(t))), away = Math.sin(sy + .12) < -.5, lnA = Math.atan2(u[0], -u[1]) / D2R, bow = clamp((6 - lnA) * .085, -4.2, 3.4), pt = (t, w) => { const q = clamp(t, 0, 1), k = w + bow * 4 * q * (1 - q); return [hp[0] + u[0] * t * Lt + n[0] * k * m, hp[1] + u[1] * t * Lt + n[1] * k * m]; };
   // ---- cloth: a long gradient, a bound hem, folds that follow it
   const ch = o.chains, grad = (p, stops) => { const a = p.mid[0], b = p.mid[p.mid.length - 1], q = g.createLinearGradient(a[0], a[1], b[0] + .01, b[1]); for (const [t, c] of stops) q.addColorStop(t, c); return q; };
-  const cloth = (i, z, stops, s2, w0, w1, opt, deco) => { if (!ch[i]) return; const p = clothShape(ch[i].p.map(p => P([p.x, p.y])), w0 * m, w1 * m, Object.assign({ ph }, opt)); add(z, [{ p, c: grad(p, stops), s: s2, d: 1.5, clip: deco ? deco(p) : null }]); return p; };
+  const cloth = (i, z, stops, s2, w0, w1, opt, deco) => { if (!ch[i]) return; const p = clothShape(settle(ch[i].p.map(p => P([p.x, p.y])), opt.forks ? .42 : .6, o.live ? clothMem(f, i) : null, f.grounded ? SPR_CY - w1 * m * .35 : 1e9), w0 * m, w1 * m, Object.assign({ ph }, opt)); add(z, [{ p, c: grad(p, stops), s: s2, d: 1.5, clip: deco ? deco(p) : null }]); return p; };
   const ember = (p, z, k, len) => { for (let i = 0; i < k; i++) { const q = p.at(1, lerp(-.8, .8, i / (k - 1 || 1))), l = len * (.7 + .5 * Math.sin(ph * 2.3 + i * 2.1)) * m; add(z, [{ p: lickPath(q, p.te, l, 4.4 * m, ph * 2 + i), c: C.accent, det: true }, { p: lickPath(q, p.te, l * .55, 2.4 * m, ph * 2 + i), c: hot, det: true }]); } };
   const crim = mx(C.accent, '#7a0f1e', .55), night = '#120a22';
   switch (key) {
@@ -5589,7 +5661,7 @@ function paintFighter(g, f, J, o) {
         out.push({ p: pg([kn(-6, 1.4), kn(-3.4, 6.8), kn(1.4, 7.2), kn(5.2, 3.6), kn(2.6, -.8), kn(-2.4, -1.8)]), c: armor, s: arS, h: hi, clip: [D([kn(-2.6, 2.6), kn(-.4, 5), kn(1.8, 2.8), kn(-.4, .8)], t(C.glow)), { p: pg([kn(-6, 1.4), kn(-3.4, 6.8), kn(1.4, 7.2), kn(5.2, 3.6), kn(2.6, -.8), kn(-2.4, -1.8)]), c: t(gold), w: 1.5 * m }] });
       }
     }
-    add(z, out);
+    add(z, seam(out, !back));
   }
   // ---- torso
   const [hw, ww, cw, sw] = W.tor;
@@ -5633,15 +5705,15 @@ function paintFighter(g, f, J, o) {
     else if (M1) cuff([fo(.12, 3.8), fo(.6, 3.2), fo(1, 3.2 * kk), fo(1, -3 * kk), fo(.6, -3.4), fo(.04, -5.4), fo(.18, -3)], C.trim, C.steel2, '#ffffff', [ln([fo(.92, 6), fo(.92, -6)], t(gold), 1.7), ln([fo(.24, 1), fo(.9, .6)], t(C.steel2), .7)]);
     else { const lit = pw > .2 ? '#ffffff' : C.glow; cuff([fo(.42, 3.4), fo(1, 2.9 * kk), fo(1, -2.8 * kk), fo(.44, -3.4)], '#eef4fa', C.top2, '#ffffff', [.54, .68, .82].map(a => ln([fo(a - .05, 5), fo(a + .06, -5)], t(C.top2), .8))); if (!back) { const q = [ua(.2, 1.4), ua(.5, -.8), ua(.86, .9), fo(.2, -.6), fo(.38, .6)]; list.push({ p: linePath(q), c: C.accent, w: (.9 + pw) * m, det: true }, ...q.slice(1, 4).map(c => ({ p: pg([[c[0], c[1] - 1.5 * m], [c[0] + 1.5 * m, c[1]], [c[0], c[1] + 1.5 * m], [c[0] - 1.5 * m, c[1]]]), c: lit, det: true }))); } }      // a constellation down the arm
     if (R1 || M1 || K1 || N1) {        // pauldrons: layered plates, the big one nearest the camera
-      const d = nrm(El[0] - A[0], El[1] - A[1]), nn = [d[1], -d[0]], e = nn[1] > 0 ? -1 : 1, S1 = R1 ? 1.5 : 1.1, q = (a, b) => [A[0] + (d[0] * a + nn[0] * b * e) * m * S1, A[1] + (d[1] * a + nn[1] * b * e) * m * S1], pc = K1 ? C.accent : N1 ? '#2b2342' : C.trim, ps = K1 ? '#8a5a10' : N1 ? C.dark : C.steel2, ph2 = back ? null : K1 ? '#fffbe8' : N1 ? '#8678b8' : hi, tr = K1 ? '#fffbe8' : N1 ? C.accent : M1 ? gold : pw > .2 ? hot : C.accent;
+      const d = nrm(El[0] - A[0], El[1] - A[1]), nn = [d[1], -d[0]], e = nn[1] > 0 ? -1 : 1, S1 = R1 ? 1.32 : 1.1, q = (a, b) => [A[0] + (d[0] * a + nn[0] * b * e) * m * S1, A[1] + (d[1] * a + nn[1] * b * e) * m * S1], pc = K1 ? C.accent : N1 ? '#2b2342' : C.trim, ps = K1 ? '#8a5a10' : N1 ? C.dark : C.steel2, ph2 = back ? null : K1 ? '#fffbe8' : N1 ? '#8678b8' : hi, tr = K1 ? '#fffbe8' : N1 ? C.accent : M1 ? gold : pw > .2 ? hot : C.accent;
       const lames = R1 ? [[[3.2, 5.2], [9.4, 4.4], [10, -1], [4, -4.2]], [[1, 6.4], [6.6, 6], [7.6, -1.4], [2, -4.6]]] : [[[4, 5], [10.4, 3.6], [9.4, -2.8], [3.6, -3.4]], [[1.4, 5.4], [7.2, 5], [6.8, -3.2], [1, -3.6]]];
       for (const a of lames) { const p = pg(a.map(v => q(...v))); list.push({ p, c: t(pc), s: t(ps), h: ph2, clip: [{ p, c: t(tr), w: (R1 ? 1.5 : 1.1) * m }] }); }
-      const cap = pg((R1 ? [[-3.6, -.6], [-3.4, 3], [-5.6, 6.6], [-1, 6.6], [1.8, 10.4], [3, 6.2], [6, 4.2], [6.2, -1], [2.8, -4.4], [-2, -5], [-5.2, -8.6], [-4.6, -4]] : M1 ? [[-4, .2], [-3.2, 5], [0, 7], [4.4, 5.6], [5.6, 1], [3.6, -3.4], [-2.2, -3.6]] : [[-4, .2], [-3, 5.2], [-1, 8.4], [2.2, 5.8], [5, 2], [3.4, -3.2], [-2.2, -3.4]]).map(v => q(...v)));
+      const cap = pg((R1 ? [[-4, -1], [-3.6, 3.4], [-6.2, 7.4], [-1, 6.8], [3, 6.4], [6.4, 4], [6.8, -1], [3, -4.6], [-2, -4.8]] : M1 ? [[-4, .2], [-3.2, 5], [0, 7], [4.4, 5.6], [5.6, 1], [3.6, -3.4], [-2.2, -3.6]] : [[-4, .2], [-3, 5.2], [-1, 8.4], [2.2, 5.8], [5, 2], [3.4, -3.2], [-2.2, -3.4]]).map(v => q(...v)));
       list.push({ p: cap, c: t(pc), s: t(ps), r: R1 && !back ? C.accent : null, h: ph2, clip: R1 ? [D([q(.4, -2.2), q(3, .6), q(.6, 3.6), q(-1.6, .8)], t(C.accent)), D([q(.5, -.8), q(1.8, .7), q(.6, 2.2), q(-.6, .8)], t(hot)), { p: cap, c: t(pw > .2 ? C.accent : '#12101a'), w: .9 * m }] : [{ p: cap, c: t(tr), w: 1.5 * m }, M1 ? D([q(-1, 1), q(1, 3), q(2.6, 1), q(1, -1)], t(C.glow)) : null] });
     }
     const wp = o.weapons[sd]; if (wp) { if (!back || wp.kind !== 'bow') { wp.pw = pw; wp.ph = ph; wp.glint = o.glint; } list.push(...weaponShapes(wp.kind, Hd, wp.d, m, C, wp)); }
     const fd = nrm(Hd[0] - El[0], Hd[1] - El[1]), fn = [-fd[1], fd[0]], fs = m * (R1 ? 1.36 : 1.08) * (1 + .4 * k), h = (a, c) => [Hd[0] + (fd[0] * a + fn[0] * c) * fs, Hd[1] + (fd[1] * a + fn[1] * c) * fs];
-    list.push({ p: pg([h(-2.4, -2.2), h(1.2, -2.9), h(3.3, -1.7), h(3.5, 1.4), h(1, 2.9), h(-2.4, 2.2)]), c: t(C.hand || C.dark), s: t(C.dark), h: back ? null : mx(C.hand || C.dark, '#ffffff', .35), clip: [ln([h(1.6, -3), h(2, 3)], t(C.dark), .6), k ? { p: linePath([h(-3, 0), h(4, 0)]), c: C.glow, w: 1.6 * m } : null] }); add(z, list);
+    list.push({ p: pg([h(-2.4, -2.2), h(1.2, -2.9), h(3.3, -1.7), h(3.5, 1.4), h(1, 2.9), h(-2.4, 2.2)]), c: t(C.hand || C.dark), s: t(C.dark), h: back ? null : mx(C.hand || C.dark, '#ffffff', .35), clip: [ln([h(1.6, -3), h(2, 3)], t(C.dark), .6), k ? { p: linePath([h(-3, 0), h(4, 0)]), c: C.glow, w: 1.6 * m } : null] }); add(z, seam(list, !back));
   }
   // ---- the fire that comes off a fighter on a run: hard-edged licks behind the body, light trailing from the eye in front of it
   const back = [], front = [];
@@ -5869,7 +5941,7 @@ function sprPaintLive(g, f, ink) {
   const a0 = atk ? sprMoveInfo(m).a0 : 0;
   let limb = null; if (atk && F >= a0 - 1 && F <= a0 + 3 && !(m.ult || m.flight)) { const src = tipSrcOf(f, m); if (src !== 'w' && src !== 'w2') limb = { src, k: F <= a0 + 1 ? 1 : 0.45 }; }
   const rg = f.rig || {}, ck = f.tipFX ? f.tipFX.clock : game.frame, gT = atk ? (F <= a0 ? clamp((F - a0 + 9) / 8, -1, 1) : -1) : ((ck + f.slot * 47) % 190) / 16;
-  paintFighter(g, f, J, { ink, smears: [], chains, weapons, wing: sprWing(f), limb, pw: rg.pw || 0, vx: (f.vx || 0) * f.facing, vy: f.vy || 0, glint: gT > 0 && gT < 1 ? gT : undefined, trail: f.trailCol, ph: (f.tipFX ? f.tipFX.clock : game.frame) * 0.22 });
+  paintFighter(g, f, J, { ink, smears: [], chains, weapons, wing: sprWing(f), limb, live: 1, pw: rg.pw || 0, vx: (f.vx || 0) * f.facing, vy: f.vy || 0, glint: gT > 0 && gT < 1 ? gT : undefined, trail: f.trailCol, ph: (f.tipFX ? f.tipFX.clock : game.frame) * 0.22 });
   const t = weapons.f && weapons.f.kind !== 'bow' ? weaponTip(fk, J) : J.fHand;
   return { hipY: J.hip[1], tip: [SPR_CX + t[0] * SPR_K, SPR_CY + t[1] * SPR_K] };
 }
