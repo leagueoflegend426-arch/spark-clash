@@ -272,7 +272,7 @@ const UPB_GRAV_OFF = 0.35, UPB_VY = -960, UPB_VX = 480;
 const FLIGHT_TIME = 1.4, FLIGHT_SPEED = 540;
 const BUF = 6;                      // 6-frame input buffer
 const DASH_V = 720, DASH_FRAMES = 9, DASH_ANTIC = 2, DASH_BURST = 1.16, SPOT_FRAMES = 14, AIRDODGE_CD = 72, PARRY_WIN = 6, DIZZY_FRAMES = 90, PARRY_STUN = 60, DROP_GRACE = 15, LEDGE_REGRAB = 45, STALE_N = 6, STALE_STEP = 0.12;
-const BEAM_CD = 78, WARP_R = 420, SWIFT_CD = 75, WALL_CD = 100;   // Eureka laser 1.3 s · warp radius · Ninja cooldowns
+const BEAM_CD = 78, SWIFT_CD = 75, WALL_CD = 100;   // Lumen's laser 1.3 s · Vesper's cooldowns
 const T1_STOP = 0.055, MOON_FRAMES = 28;                            // Tier-1 local hitstop · Tier-2 Crimson Moon freeze
 const KB_DECAY = 1100, KB_SCALE = 1.4, HITSTUN_GRAV = 0.6;   // launch speed decays linearly, separate from the fighter's own velocity
 
@@ -1775,7 +1775,7 @@ const ROUND = { REND: {
   // the same road back: off the far shoulder, down through the target and round low to the camera; the far foot walks through
   jab2: { slam: 1, c: { x: -2, h: 44, F: [18, 8], B: [-14, -8, 5], L: -10, S: -8, y: -42, c: -86, H: [-84, 40, 23], D: [-158, 52] }, m: { x: 8, h: 38, F: [20, 9], B: [14, -9], L: 12, S: -6, y: -24, c: -44, H: [-40, 26, 26], D: [-74, 48] }, k: { x: 15, h: 31, F: [12, 11], B: [36, -6], L: 28, S: 2, y: 2, c: 6, H: [2, -10, 28], D: [-1, 2], w: .9 }, f: { x: 18, h: 26, F: [6, 13, 3], B: [38, -6], L: 38, S: 12, y: 32, c: 66, H: [58, -36, 26], D: [112, -20], w: .8 } },
   // and does not stop: the sword drags him through a full turn on the ball of the foot and comes round flat with everything behind it
-  jab3: { pre: 8, ring: 1, c: { x: 4, h: 28, F: [10, 11], B: [28, -6], L: 28, S: 10, y: 42, c: 78, H: [84, -32, 24], D: [134, -16], w: .75 }, m2: { at: -1.5, x: -2, h: 26, F: [16, 10], B: [-20, -8], L: 26, S: 8, y: 66, c: 118, H: [130, -24, 23], D: [196, -8], w: .7 }, m: { at: 3.4, x: 6, h: 28, F: [-15, -7], B: [20, 8], L: 22, S: -4, y: 232, c: 240, H: [244, -14, 27], D: [262, 2], w: .62 }, k: { x: 17, h: 29, F: [38, 6], B: [-22, -7], L: 30, S: 2, y: 356, c: 354, H: [360, -6, 28.5], D: [358, 5], w: .8 }, f: { x: 23, h: 35, F: [38, 6], B: [-12, -10, 4], L: 14, S: 4, y: 390, c: 424, H: [424, 20, 25], D: [486, 36], w: 1 } },
+  jab3: { pre: 8, slam: 1, c: { x: 6, h: 27, F: [12, 11], B: [30, -6], L: 32, S: 10, y: 34, c: 74, H: [82, -36, 25], D: [128, -20], w: .8 }, m2: { at: 1, x: -10, h: 38, F: [0, 8, 15], B: [-19, -8], L: -14, S: 10, y: 48, c: 112, H: [138, 14, 23], D: [200, 24] }, m: { at: 5.4, x: 6, h: 35, F: [32, 7, 6], B: [-22, -8], L: 14, S: 8, y: 24, c: 40, H: [58, 6, 28], D: [88, 4], w: .75 }, k: { x: 19, h: 30, F: [44, 6], B: [-24, -8, 1], L: 30, S: 0, y: -6, c: -12, H: [2, 0, 29], D: [1, 9], w: .9 }, f: { x: 27, h: 37, F: [44, 6], B: [-14, -11, 8], L: 6, S: -14, y: -52, c: -112, H: [-92, 44, 25], D: [-168, 52], w: 1 } },
   // off the near shoulder, over the top and down across the target to the far hip, one long lunge
   fj2: { slam: 1, c: { x: -10, h: 45, F: [0, 9, 8], B: [-14, -8], L: -16, S: 10, y: 46, c: 88, H: [118, 48, 21], D: [172, 44] }, m: { x: 6, h: 42, F: [28, 7, 9], B: [-20, -8], L: 6, S: 8, y: 26, c: 42, H: [58, 54, 26], D: [86, 66] }, k: { x: 17, h: 30, F: [40, 5], B: [-22, -8, 1], L: 32, S: 0, y: -4, c: -8, H: [2, -8, 28.5], D: [2, 5], w: .95 }, f: { x: 22, h: 25, F: [41, 5], B: [-18, -9, 5], L: 42, S: -8, y: -34, c: -70, H: [-62, -40, 26], D: [-112, -18], w: .8 } },
   // rips it back up from the far hip, turning the whole back to the camera first, and lets it fly over the near shoulder
@@ -2176,7 +2176,7 @@ const isStr = f => f.comboType === 'nlight' || f.comboType === 'slight';
 const stringWin = f => isStr(f) && f.comboStep < f.maxSteps - 1 ? STR_WIN : COMBO_WINDOW;
 // which way each blow drives the body: the victim's reaction, the sparks and the camera all follow the weapon
 const REACT = {
-  REND: { jab: 'up', jab2: 'down', jab3: 'spin', fj2: 'down', fjm: 'up', fj3: 'down', fj: 'thrust' }, KNOCKT: { jab: 'up', jab2: 'down', jab3: 'thrust', fj: 'up', fj2: 'spin', fj3: 'thrust' },
+  REND: { jab: 'up', jab2: 'down', jab3: 'up', fj2: 'down', fjm: 'up', fj3: 'down', fj: 'thrust' }, KNOCKT: { jab: 'up', jab2: 'down', jab3: 'thrust', fj: 'up', fj2: 'spin', fj3: 'thrust' },
   EUREKA: { jab: 'thrust', jab2: 'up', jab3: 'spin', fj: 'thrust', fjm: 'spin', fj2: 'spin' }, NINJA: { jab: 'up', jab2: 'down', jab3: 'spin', fj: 'up', fjm: 'up', fj2: 'spin' },
   SARISSAE: { jab: 'thrust', jab2: 'down', jab3: 'up', fj: 'thrust', fjm: 'up', fj3: 'up' }, SARISSAE_U: { jab: 'thrust', jab3: 'spin', fj: 'thrust', fjm: 'spin', fj2: 'up' }
 };
@@ -2628,18 +2628,20 @@ const SPECIALS = {
     },
     side(f) {
       const o = f.orb; if (o.state === 'cooldown') return;
-      startMove(f, mkMove(f, { key: 'orbToss', t: 22, landLag: 6, kf: [[0, { fa1: -30, fa2: 40 }], [6, { fa1: 100, fa2: 0, lean: 12 }], [22, {}]],
+      startMove(f, mkMove(f, { key: 'orbToss', t: 22, landLag: 6, set: 'M', trail: 'ff', kf: o.state === 'placed' || o.state === 'moving' ? [LK(0, { h: [0, 40], L: 4, ...LGD }), LK(5, { h: [-3, 40], f: [16], b: [-18], L: -8, t: .6, a: 110, e: 10, A: 40, E: 110 }), LK(9, { h: [-5, 39], f: [16], b: [-20], L: -12, t: 1, a: 40, e: 110, A: 60, E: 100 }), LK(22, { h: [0, 40], L: 7, t: -.25, ...LGD })]
+          : [LK(0, { h: [-3, 40], f: [10], b: [-16], L: 0, t: .5, ...LGD }), LK(4, { h: [-6, 40], b: [-12], L: -10, t: .9, a: 90, e: 40, A: -40, E: 50, fl1: 14, fl2: -86 }), LK(6, { h: [8, 43], b: [-6], L: -22, t: -.5, a: -20, e: 50, A: 60, E: 60, fl1: 76, fl2: -4 }), LK(10, { h: [10, 44], b: [-5], L: -24, t: -.7, a: -30, e: 50, A: 70, E: 56, fl1: 92, fl2: -8 }), LK(22, { h: [0, 40], L: 7, t: -.25, ...LGD })],
         onFrame(f, fr) {
+          if (fr < 6 && o.state !== 'placed' && o.state !== 'moving' && o.state !== 'return') cometTo(cometHeld(f), xF(f, 26), yU(f, 44 - fr * 2), 0.45);
           if (fr === 6) {
             if (o.state === 'placed' || o.state === 'moving') { o.state = 'return'; o.hitSet = new Set(); }
-            else { o.state = 'moving'; o.x = f.x + f.facing * 24 * f.ch.scale; o.y = f.y - f.h * 0.7; o.vx = f.facing * 980; o.vy = 0; o.hitSet = new Set(); }
+            else { o.state = 'moving'; o.home = 0; o.x = f.x + f.facing * 34 * f.ch.scale; o.y = f.y - f.h * 0.5; o.vx = f.facing * 1080; o.vy = 0; o.hitSet = new Set(); ringFX(o.x, o.y, 4, 30, '#ffffff', 3, 8); }
             SFX.bell([880, 1320], 0.035, 0.14); SFX.nzS(1200, 3000, 6, 0.05, 0.1);
           }
         } }));
     },
     down(f) {
       const o = f.orb;
-      startMove(f, mkMove(f, { key: 'orbBlast', t: 26, landLag: 8, kf: [[0, { fa1: 90, fa2: 60 }], [6, { fa1: 120, fa2: -30, ba1: 120, ba2: -30, lean: -8 }], [26, {}]],
+      startMove(f, mkMove(f, { key: 'orbBlast', t: 26, landLag: 8, set: 'M', kf: [LK(0, { h: [-2, 38], L: 10, t: .6, a: 20, e: 120, A: 20, E: 120 }), LK(5, { h: [6, 36], f: [24], b: [-22], L: 18, t: -.6, a: 92, e: 0, A: -40, E: 60 }), LK(9, { h: [7, 36], f: [24], b: [-22], L: 20, t: -.8, a: 100, e: 0, A: -50, E: 60 }), LK(26, { h: [0, 40], L: 7, t: -.25, ...LGD })],
         onFrame(f, fr) { if (fr === 6 && o.state !== 'cooldown') { explosion(o.x, o.y, 90, { dmg: 13, bkb: 420, kbg: 6.8 }, f, f.col.glow); o.state = 'cooldown'; o.cd = 150; } } }));
     }
   },
@@ -2722,11 +2724,11 @@ const SPECIALS = {
 
 // ----- W + K per character -----
 const UPB = {
-  REND(f, ix) {   // Rising spinning crimson greatsword slash
+  REND(f, ix) {   // Cinder Rise: one long upward cleave
     if (f.swordOut) { if (f.swordProj) f.swordProj.alive = false; f.swordProj = null; f.swordOut = false; }
     f.vy = UPB_VY; f.vx = ix * UPB_VX;
     const hb = []; for (let i = 0; i < 4; i++) hb.push(HB(f, 2 + i * 4, 4 + i * 4, 0, -46, 50, 2, 88, 200, 0.3, i, { carry: [10, 70] }));   // 4 × 2% rising slashes (autolinked)
-    hb.push(HB(f, 18, 22, 0, -60, 58, 4, 80, 480, 5.2, 4));                                                          // + 4% launcher = 12%
+    hb.push(HB(f, 2, 5, 58, -36, 36, 2, 88, 200, 0.3, 0, { carry: [14, 74] }), HB(f, 18, 22, 0, -60, 58, 4, 80, 480, 5.2, 4));                                                          // + 4% launcher = 12%
     return mkMove(f, { key: 'crimsonCyclone', t: 30, isUpB: true, trail: 'w', trailAlways: true, hb,
       kf: [[0, { fa1: 90, fa2: 0, lean: 0, fl1: 30, fl2: -50, bl1: -10, bl2: -40 }], [22, { fa1: 90 + 22 * 45, fa2: 0, fl1: 30, fl2: -50, bl1: -10, bl2: -40 }], [30, { fa1: 90 + 24 * 45 + 30 }]],
       onFrame(f, fr) { if (fr % 5 === 0 && fr < 22) ringFX(f.x, f.y - f.h * .55, 20, 70, f.col.glow, 3, 12); if (fr % 6 === 1) SFX.swing(.6); } });
@@ -2746,26 +2748,7 @@ const UPB = {
       },
       kf: [[0, { fa1: 140, fa2: 20, ba1: -140, ba2: 20, lean: 4, fl1: 15, fl2: -25, bl1: -10, bl2: -20 }]] });
   },
-  EUREKA(f, ix) { // Warp to the Eye Orb, or Rising Dragon Kick
-    const o = f.orb;
-    if ((o.state === 'placed' || o.state === 'moving') && Math.hypot(o.x - f.x, o.y - (f.y - f.h * 0.5)) <= WARP_R) {   // warp only within 420 px
-      pushGhost(f, f.col.glow, 20, 0.7);
-      P({ type: 'line', x: f.x, y: f.y - f.h * .5, x2: o.x, y2: o.y, col: f.col.glow, w: 6, life: 14, add: true });
-      const astral = { dmg: 10, ang: 78, bkb: 380, kbg: 2.6 };                         // Astral Teleport Shockwave (10%)
-      explosion(f.x, f.y - f.h * .5, 80, astral, f, '#00f0ff');                          // departure burst
-      f.x = o.x; f.y = o.y + f.h * 0.55; f.px = f.x; f.py = f.y; resolveInside(f);
-      explosion(f.x, f.y - f.h * .5, 80, astral, f, '#00f0ff');                          // arrival burst
-      if (f.grounded) f.vy = 0; else { f.vy = -420; f.gravityDisabledTimer = 0.2; }
-      f.vx = ix * 200; o.state = 'follow'; f.invuln = Math.max(f.invuln, 6);
-      ringFX(f.x, f.y - f.h * .5, 50, 6, f.col.glow, 5, 14); ringFX(f.x, f.y - f.h * .5, 6, 60, '#ffffff', 3, 14); SFX.tele();
-      return mkMove(f, { key: 'eyeWarp', t: 14, isUpB: true, set: 'M', kf: [[0, { crouch: .4, fa1: 150, ba1: -150, lean: -6 }], [14, {}]] });
-    }
-    f.vy = -980; f.vx = ix * 480;
-    return mkMove(f, { key: 'dragonKick', t: 30, isUpB: true, set: 'M', trail: 'ff', trailAlways: true,
-      kf: [[0, { fl1: 60, fl2: -100, crouch: .3 }], [3, { fl1: 175, fl2: 0, bl1: -20, bl2: -40, lean: -20, fa1: -60, ba1: -80 }], [20, { fl1: 175, fl2: 0, bl1: -20, bl2: -40, lean: -20, fa1: -60, ba1: -80, rot: -720 }], [30, { rot: -720 }]],
-      hb: [HB(f, 3, 7, 0, -64, 46, 2, 85, 220, 0.4, 0, { carry: [16, 84] }), HB(f, 8, 12, 0, -64, 46, 2, 85, 220, 0.4, 1, { carry: [16, 84] }), HB(f, 13, 17, 0, -64, 46, 2, 85, 220, 0.4, 2, { carry: [16, 84] }), HB(f, 18, 22, 0, -74, 50, 5, 80, 470, 5.4, 3)],   // 2+2+2+5 = 11%
-      onFrame(f, fr) { if (fr < 22 && f.J) { const ft = f.J.fFoot; P({ type: 'flame', x: ft[0], y: ft[1], vx: (R() - .5) * 60, vy: 60, size: 10, col: f.col.glow, life: 14, add: true, drag: 0.9 }); } if (fr === 2) SFX.swing(.8); } });
-  },
+  EUREKA: (f, ix) => LUMEN.rise(f, ix),
   NINJA(f, ix) { // Shadow-Clone Teleport Uppercut
     f.vy = -1020; f.vx = ix * 500; f.vanish = 21;
     const cx = f.x, cy = f.y - f.h * .5;
@@ -2818,7 +2801,7 @@ function sig(f, o) {
     if (fr === act) SFX.swing(1);
     if (user) user(f, fr);
   };
-  const hm = heavyTurn(mkMove(f, Object.assign({ landLag: 14, smash: true }, o))); return tiltPlane(hm, f.key, Math.max(0, hm.sig - 3), hm.sig, Math.min(hm.t - 4, hm.sig + 14));
+  const m0 = mkMove(f, Object.assign({ landLag: 14, smash: true }, o)); if (o.raw === 1) return m0; if (o.raw === 2) return tiltPlane(m0, f.key, Math.max(0, m0.sig - 3), m0.sig, Math.min(m0.t - 4, m0.sig + 14)); const hm = heavyTurn(m0); return tiltPlane(hm, f.key, Math.max(0, hm.sig - 3), hm.sig, Math.min(hm.t - 4, hm.sig + 14));
 }
 const SM = { smash: true };
 const K = (fr, o, ez) => ez ? [fr, o, ez] : [fr, o];
@@ -2836,6 +2819,64 @@ function markAlong(f, x1, y1, x2, y2, r) {
   return out;
 }
 function spawnClone(f, x, face, kf, life) { smokeFX(x, f.y - f.h * 0.5, 6, 'rgba(70,40,110,1)', 110, 12); petalFX(x, f.y - f.h * 0.5, 4); f.clones.push({ x, y: f.y, face, t: 0, max: life, kf: kf.map(([fr, p]) => [fr, Object.assign({}, ATK_G, p)]), grounded: f.grounded }); }
+
+// ---------- LUMEN, THE COMET DANCER ----------
+// The comet is a ball and he plays it with his feet. It always comes back to him; he never goes to it.
+const cometTo = (o, x, y, k = 1) => { o.x = lerp(o.x, x, k); o.y = lerp(o.y, y, k); o.vx = o.vy = 0; };
+const LK = (at, o, ez = 'lin') => [at, G(o), ez], LGD = { a: 72, e: 92, A: 44, E: 112 };      // his guard
+function cometHeld(f) { const o = f.orb; if (o.state === 'cooldown') { o.cd = 0; } o.state = 'held'; o.hold = 3; return o; }
+function cometFree(f, vx, vy, st = 'moving') { const o = f.orb; o.state = st; o.vx = vx; o.vy = vy; o.hitSet = new Set(fighters.map(v => v.slot)); o.home = 26; }      // after a heavy it only flies: the kick was the hit
+const LUMEN = {
+  fwd(f) {      // VOLLEY — the comet drops off his shoulder, he chambers, and puts his whole body through it
+    return sig(f, { key: 'astralPalm', t: 52, charge: 10, sig: 14, noFric: 18, trail: 'ff', set: 'M', raw: 1,
+      kf: [LK(0, { h: [-4, 40], f: [12], b: [-18], L: 4, t: .5, ...LGD }), LK(7, { h: [-10, 37], f: [4, 8], b: [-15], L: -12, t: 1.1, a: 104, e: 26, A: -52, E: 40, fl1: 62, fl2: -104 }), LK(10, { h: [-11, 36], b: [-14], L: -16, t: 1.25, a: 112, e: 20, A: -60, E: 36, fl1: 74, fl2: -128 }), LK(12, { h: [0, 40], b: [-8], L: -20, t: .4, a: 70, e: 50, A: -34, E: 60, fl1: 92, fl2: -92 }),
+        LK(14, { h: [12, 43], b: [-6], L: -34, t: -.8, a: -30, e: 50, A: 70, E: 50, fl1: 97, fl2: 0 }), LK(17, { h: [15, 43], b: [-5], L: -36, t: -1, a: -46, e: 44, A: 82, E: 44, fl1: 101, fl2: 0 }), LK(24, { h: [14, 43], b: [-6], L: -28, t: -.9, a: -40, e: 50, A: 76, E: 56, fl1: 92, fl2: -12 }), LK(33, { h: [10, 40], f: [30, 4], b: [-8], L: 8, t: -.4, ...LGD }), LK(52, { h: [0, 40], f: [16], b: [-16], L: 7, t: -.25, ...LGD })],
+      hb: [HB(f, 14, 17, 40, -48, 26, 17, 30, 440, 9.4, 0, SM), HB(f, 14, 17, 82, -50, 34, 17, 30, 440, 9.4, 0, SM), HB(f, 14, 17, 126, -50, 40, 17, 30, 440, 9.4, 0, SM)],
+      onFrame(f, fr) {
+        const s = f.ch.scale;
+        if (fr >= 1 && fr <= 13) { const o = cometHeld(f), u = fr / 13; cometTo(o, xF(f, lerp(-6, 40, u * u)), yU(f, 104 - 58 * u * u + 20 * Math.sin(Math.PI * u)), fr < 4 ? 0.4 : 0.8); if (fr > 5) P({ type: 'flame', x: o.x, y: o.y, vx: 0, vy: -30, size: 7, col: f.col.glow, life: 9, add: true, drag: 0.9 }); }
+        if (fr === 12) { f.vx = f.facing * 330; dustFX(f.x, f.y, 6, 1.2, undefined, f.facing); }
+        if (fr === 14) { const o = cometHeld(f); cometTo(o, xF(f, 62), yU(f, 50)); cometFree(f, f.facing * 1500, -260); cometLine(f, o.x, o.y, f.facing > 0 ? -0.1 : Math.PI + 0.1, 210 * s); dustFX(f.x, f.y, 8, 1.8, undefined, -f.facing); game.shake = Math.max(game.shake, 7); }
+        if (fr > 17) f.vx *= 0.8;
+      } });
+  },
+  up(f) {       // LIFT-OFF — a knee to scoop them, then a standing split straight up through the comet
+    return sig(f, { key: 'bicycle', t: 52, charge: 7, sig: 9, trail: 'ff', trailAlways: true, landLag: 10, set: 'M', raw: 1,
+      kf: [LK(0, { h: [-3, 38], f: [14], b: [-16], L: 8, t: .3, ...LGD }), LK(7, { h: [-4, 25], f: [16], b: [-18], L: 30, t: .8, a: -34, e: 50, A: -50, E: 44 }), LK(9, { h: [6, 42], b: [-8], L: 6, t: .2, a: 30, e: 80, A: 120, E: 40, fl1: 96, fl2: -118 }), LK(13, { h: [6, 46], b: [-9], L: -10, t: -.2, a: 10, e: 70, A: 150, E: 24, fl1: 118, fl2: -112 }),
+        LK(16, { h: [4, 47], b: [-6], L: -34, t: -.7, a: -44, e: 30, A: -70, E: 30, fl1: 166, fl2: 0 }), LK(19, { h: [3, 47], b: [-5], L: -40, t: -.8, a: -52, e: 26, A: -76, E: 28, fl1: 176, fl2: 0 }), LK(27, { h: [3, 47], b: [-5], L: -34, t: -.7, a: -46, e: 34, A: -66, E: 36, fl1: 164, fl2: -10 }), LK(37, { h: [2, 43], f: [16, 8], b: [-10], L: 4, t: -.2, ...LGD }), LK(52, { h: [0, 40], f: [16], b: [-16], L: 7, t: -.25, ...LGD })],
+      hb: [HB(f, 9, 12, 34, -52, 32, 5, 88, 330, 0, 0, { carry: [22, 74] }), HB(f, 9, 12, 60, -40, 26, 5, 88, 330, 0, 0, { carry: [22, 74] }), HB(f, 15, 20, 20, -104, 42, 14, 86, 460, 9.2, 1, SM), HB(f, 15, 20, 24, -146, 36, 14, 86, 460, 9.2, 1, SM), HB(f, 15, 18, 44, -64, 32, 14, 86, 460, 9.2, 1, SM)],
+      onFrame(f, fr) {
+        const s = f.ch.scale;
+        if (fr >= 1 && fr <= 15) { const o = cometHeld(f), u = clamp((fr - 6) / 9, 0, 1); cometTo(o, xF(f, lerp(18, 20, u)), yU(f, fr < 7 ? 30 : lerp(30, 118, u)), fr < 5 ? 0.35 : 0.85); if (fr > 7) P({ type: 'flame', x: o.x, y: o.y, vx: 0, vy: 60, size: 8, col: f.col.glow, life: 10, add: true, drag: 0.9 }); }
+        if (fr === 9) dustFX(f.x, f.y, 6, 1.4);
+        if (fr === 16) { const o = cometHeld(f); cometTo(o, xF(f, 16), yU(f, 124)); cometFree(f, f.facing * 60, -1500); cometLine(f, o.x, o.y, -Math.PI / 2, 220 * s); ringFX(f.x, f.y - 4, 10, 80, f.col.glow, 4, 12); game.shake = Math.max(game.shake, 6); }
+      } });
+  },
+  down(f) {     // METEOR HEEL — leg to the sky, comet on the heel, straight down through the floor
+    return sig(f, { key: 'breakdance', t: 50, charge: 9, sig: 13, trail: 'ff', trailAlways: true, set: 'M', raw: 1,
+      kf: [LK(0, { h: [-2, 40], f: [14], b: [-16], L: 6, t: .2, ...LGD }), LK(7, { h: [-3, 46], b: [-9], L: -20, t: .4, a: 50, e: 40, A: -60, E: 40, fl1: 136, fl2: -30 }), LK(10, { h: [-2, 47], b: [-8, 2], L: -30, t: .5, a: 60, e: 30, A: -80, E: 30, fl1: 164, fl2: 0 }), LK(12, { h: [6, 40], b: [-12], L: 6, t: 0, a: 20, e: 50, A: -100, E: 20, fl1: 104, fl2: 0 }),
+        LK(13, { h: [12, 27], f: [38], b: [-20], L: 34, t: -.5, a: -40, e: 30, A: -120, E: 14 }), LK(18, { h: [13, 24], f: [38], b: [-21], L: 40, t: -.6, a: -46, e: 30, A: -126, E: 14 }), LK(28, { h: [12, 28], f: [36], b: [-20], L: 30, t: -.4, a: -20, e: 50, A: -80, E: 40 }), LK(50, { h: [0, 40], f: [16], b: [-16], L: 7, t: -.25, ...LGD })],
+      hb: [HB(f, 13, 16, 44, -16, 38, 17, 82, 470, 8.4, 0, SM), HB(f, 12, 13, 38, -70, 30, 17, 82, 470, 8.4, 0, SM), HB(f, 14, 18, 96, -12, 26, 17, 84, 450, 7.6, 0, SM), HB(f, 14, 18, -62, -12, 34, 17, 98, 450, 7.6, 0, SM)],
+      onFrame(f, fr) {
+        const s = f.ch.scale;
+        if (fr >= 1 && fr <= 12) { const o = cometHeld(f), J = f.J, t = J && J.fFoot; if (fr < 6 || !t) cometTo(o, xF(f, 10), yU(f, 60 + fr * 9), 0.4); else cometTo(o, t[0] + f.facing * 5 * s, t[1] - 9 * s, 0.8); P({ type: 'flame', x: o.x, y: o.y, vx: 0, vy: fr > 10 ? -120 : -20, size: 8, col: f.col.glow, life: 10, add: true, drag: 0.9 }); }
+        if (fr === 13) { const o = cometHeld(f), x = xF(f, 46); cometTo(o, x, f.y - 12); cometFree(f, f.facing * 120, -620); crackFX(x, f.y, '#9ffbff'); shardsFX(x, f.y, 12, '#c6f9ff'); for (const d of [1, -1]) for (let i = 0; i < 4; i++) P({ type: 'spike', x: x + d * (20 + i * 26), y: f.y + 2, h: 62 - i * 11, w: 20 - i * 2, lean: d * 0.35, col: f.col.glow, delay: i * 2, life: 14 + i * 2 }); P({ type: 'ellipse', x, y: f.y - 6, r0: 20, r1: 130 * s, sq: 0.16, col: '#ffffff', w: 6, life: 14, add: true }); SFX.subThump(); game.shake = Math.max(game.shake, 9); }
+      } });
+  },
+  rise(f, ix) { // COMET RIDE — always the same move: he and the comet go up together, foot first
+    f.vy = -1000; f.vx = ix * 480; const o = cometHeld(f); o.riseX = 0;
+    return mkMove(f, { key: 'dragonKick', t: 30, isUpB: true, set: 'M', trail: 'ff', trailAlways: true,
+      kf: [LK(0, { h: [0, 34], f: [10, 6], b: [-8], L: 20, t: .4, a: -20, e: 50, A: -40, E: 50 }), LK(3, { h: [2, 46], b: [-10], L: -16, t: -.3, a: -30, e: 40, A: -60, E: 40, fl1: 130, fl2: -50, bl1: -6, bl2: -30 }), LK(6, { h: [2, 47], b: [-6], L: -30, t: -.6, a: -46, e: 26, A: -74, E: 26, fl1: 170, fl2: 0, bl1: -10, bl2: -16 }), LK(20, { h: [2, 47], b: [-5], L: -32, t: -.7, a: -50, e: 24, A: -78, E: 24, fl1: 174, fl2: 0, bl1: -14, bl2: -22 }), LK(30, { h: [0, 42], f: [16, 10], b: [-10, 4], L: 0, t: 0, ...LGD })],
+      hb: [HB(f, 2, 6, 48, -42, 34, 2, 85, 220, 0.4, 0, { carry: [16, 84] }), HB(f, 3, 7, 6, -70, 46, 2, 85, 220, 0.4, 0, { carry: [16, 84] }), HB(f, 8, 12, 6, -74, 46, 2, 85, 220, 0.4, 1, { carry: [16, 84] }), HB(f, 13, 17, 6, -78, 46, 2, 85, 220, 0.4, 2, { carry: [16, 84] }), HB(f, 18, 22, 6, -86, 50, 5, 80, 470, 5.4, 3)],
+      onFrame(f, fr) {
+        const s = f.ch.scale;
+        if (fr < 22 && f.J) { const t = f.J.fFoot, c = cometHeld(f), u = clamp(fr / 5, 0, 1); cometTo(c, t[0], t[1] - 14 * s, 0.35 + 0.65 * u); if (fr & 1) P({ type: 'flame', x: t[0], y: t[1] + 10, vx: (R() - .5) * 60, vy: 160, size: 11, col: f.col.glow, life: 14, add: true, drag: 0.9 }); }
+        if (fr === 2) { SFX.swing(.8); ringFX(f.x, f.y - 8, 10, 70, f.col.glow, 4, 12); }
+        if (fr === 22) cometFree(f, f.facing * 90, -420);
+      } });
+  }
+};
+function cometLine(f, x, y, a, L) { P({ type: 'cut', x: x + Math.cos(a) * L * 0.4, y: y + Math.sin(a) * L * 0.4, ang: a, len: L, w: 15, col: f.col.glow, hold: 3, delay: 0, life: 12 }); ringFX(x, y, 6, 46, '#ffffff', 4, 9); }
 
 const SIGS = {
   // ------------------------------------------------------------------ REND
@@ -2873,19 +2914,17 @@ const SIGS = {
           K(12, { crouch: .85, lean: 34, fa1: 95, fa2: 0, wpn: 5, wsc: 1.15, twist: 1, fl1: 72, fl2: -40, bl1: -72, bl2: -20 }), K(15, { crouch: .85, lean: 30, fa1: 20, fa2: 0, wpn: 80, wsc: 0.1, twist: 0 }),
           K(18, { crouch: .85, lean: 26, fa1: -90, fa2: 0, wpn: 190, wsc: -1.15, twist: -1, fl1: 72, fl2: -40, bl1: -72, bl2: -20 }), K(21, { crouch: .85, lean: 30, fa1: 20, fa2: 0, wpn: 80, wsc: 0.1, twist: 0 }),
           K(24, { crouch: .8, lean: 30, fa1: 95, fa2: 0, wpn: 5, wsc: 1.1, twist: 1 }), K(52, {})],
-        hb: [HB(f, 12, 14, 66, -12, 34, 17, 76, 430, 8.8, 0, SM), HB(f, 17, 19, -66, -12, 34, 17, 104, 430, 8.8, 1, SM), HB(f, 23, 25, 62, -12, 30, 5, 80, 300, 2, 2)],
+        hb: [HB(f, 12, 14, 66, -12, 34, 17, 76, 430, 8.8, 0, SM), HB(f, 16, 19, -66, -14, 36, 17, 104, 430, 8.8, 1, SM)],
         onFrame(f, fr) {
-          if (fr === 12 || fr === 18) { P({ type: 'ellipse', x: f.x, y: f.y - 10, r0: 20, r1: 120 * f.ch.scale, sq: 0.18, col: f.col.glow, w: 7, life: 14, add: true }); dustFX(f.x, f.y, 8, 2.2); }
+          if (fr === 12) { P({ type: 'ellipse', x: f.x, y: f.y - 10, r0: 20, r1: 120 * f.ch.scale, sq: 0.18, col: f.col.glow, w: 7, life: 14, add: true }); dustFX(f.x, f.y, 8, 2.2); }
         } });
     }
   },
   // ------------------------------------------------------------------ NINJA
   NINJA: {
     fwd(f) { // Iaido Flash-Step — faster draw, longer dash-through, then a 4-hit delayed violet-white slash eruption (16%)
-      return sig(f, { key: 'iaido', t: 44, charge: 6, sig: 9, landLag: 10,
-        kf: [K(0, { crouch: .4, lean: 20 }), K(6, { crouch: .72, lean: 34, fa1: -20, fa2: 40, ba1: -40, ba2: 90, wpn: 120, twist: -0.7, fl1: 62, fl2: -82, bl1: -62, bl2: -20 }), K(9, { crouch: .75, lean: 36, fa1: -22, fa2: 40, ba1: -40, ba2: 90, wpn: 120, twist: -0.8, hip: -0.6, fl1: 62, fl2: -82, bl1: -62, bl2: -20 }),
-          K(10, { crouch: .5, lean: 40, fa1: 95, fa2: 0, wpn: 0, twist: 0.9, hip: 0.75, ba1: -38, ba2: 112, fl1: 72, fl2: -40, bl1: -82, bl2: 14 }), K(22, { crouch: .5, lean: 38, fa1: 95, fa2: 0, wpn: 0, twist: 0.9, hip: 0.75, ba1: -38, ba2: 112, fl1: 72, fl2: -40, bl1: -82, bl2: 14 }),
-          K(28, { crouch: .45, lean: 12, fa1: 20, fa2: 110, ba1: 0, ba2: 110, wpn: 150, twist: 0 }), K(44, {})],
+      return sig(f, { key: 'iaido', raw: 1, t: 44, charge: 6, sig: 9, landLag: 10,
+        kf: [LK(0, { h: [0, 42], f: [16], b: [-16], L: 6, a: 42, e: 50, w: 60 }), LK(6, { h: [-9, 27], f: [21], b: [-36], L: 24, t: 1.1, a: -30, e: 74, w: -98, A: 34, E: 66 }), LK(9, { h: [-9, 25], f: [21], b: [-36], L: 24, t: 1.1, a: -30, e: 74, w: -98, A: 34, E: 66 }), LK(10, { h: [15, 26], f: [40], b: [-40], L: 26, t: -.8, a: 84, e: 2, w: 88, A: -62, E: 24 }), LK(20, { h: [15, 27], f: [40], b: [-40], L: 26, t: -.8, a: 84, e: 2, w: 88, A: -62, E: 24 }), LK(29, { h: [6, 35], f: [26], b: [-26], L: 12, t: .1, a: 30, e: 60, w: 120, A: -20, E: 50 }), LK(44, { h: [0, 42], f: [16], b: [-16], L: 6, a: 42, e: 50, w: 60 })],
         onFrame(f, fr) {
           const s = f.ch.scale;
           if (fr === 9) {
@@ -2921,9 +2960,8 @@ const SIGS = {
         } });
     },
     up(f) { // Somersault Crescent Kick — vacuum pull on startup, huge rising violet crescent, lethal vertical launch at the peak (15%)
-      return sig(f, { key: 'somersault', t: 44, charge: 6, sig: 9, trail: 'ff', landLag: 10,
-        kf: [K(0, { crouch: .3 }), K(6, { crouch: .78, lean: 22, fa1: -40, ba1: -60 }), K(9, { crouch: 0, lean: -10, fl1: 120, fl2: -20, bl1: -20, bl2: -60 }),
-          K(13, { fl1: 175, fl2: 0, bl1: -30, bl2: -90, lean: -30, rot: -150, fa1: -80, ba1: -100 }), K(18, { fl1: 182, fl2: 0, bl1: -40, bl2: -80, rot: -330 }), K(24, { fl1: 60, fl2: -80, bl1: 20, bl2: -70, rot: -360 }), K(44, { rot: -360 })],
+      return sig(f, { key: 'somersault', t: 44, charge: 6, sig: 9, trail: 'w', landLag: 10, raw: 2,
+        kf: [LK(0, { h: [0, 34], f: [18], b: [-18], L: 22, a: 28, e: 46, w: -26, A: -26, E: 64 }), LK(6, { h: [-6, 21], f: [16], b: [-26], L: 38, t: 1, a: -44, e: 36, w: -86, A: -50, E: 30, W: -96 }), LK(9, { h: [8, 36], f: [22, 2], b: [-18, 4], L: 16, t: .1, a: 62, e: 16, w: 74, A: -34, E: 50, W: -40 }), LK(13, { h: [7, 47], f: [14, 14], b: [-8, 4], L: -16, t: -.7, a: 150, e: 8, w: 166, A: 70, E: 20, W: 78 }), LK(17, { h: [6, 47], f: [13, 18], b: [-9, 8], L: -26, t: -1, a: 190, e: 14, w: 226, A: 158, E: 8, W: 172 }), LK(24, { h: [5, 46], f: [14, 16], b: [-9, 8], L: -18, t: -.9, a: 184, e: 26, w: 238, A: 168, E: 20, W: 214 }), LK(44, { h: [0, 34], f: [18], b: [-18], L: 22, a: 28, e: 46, w: -26, A: -26, E: 64 })],
         hb: [HB(f, 9, 13, 26, -60, 40, 3, 88, 300, 0, 0, { carry: [18, 74] }), HB(f, 14, 19, 8, -116, 52, 14, 90, 500, 10.5, 1, SM)],
         onFrame(f, fr) {
           const s = f.ch.scale;
@@ -3009,45 +3047,7 @@ const SIGS = {
   },
   // ------------------------------------------------------------------ EUREKA
   EUREKA: {
-    fwd(f) { // One-Inch Astral Palm — focused stance, massive cyan shockwave cone off the palm
-      return sig(f, { key: 'astralPalm', t: 52, charge: 11, sig: 14, noFric: 16, trail: 'fh',
-        kf: [K(0, {}), K(9, { crouch: .48, lean: 8, fa1: -40, fa2: 120, ba1: 100, ba2: 10, twist: -0.8, hip: -0.6, fl1: 58, fl2: -46, bl1: -52, bl2: -10 }), K(11, { crouch: .52, lean: 10, fa1: -42, fa2: 122, ba1: 100, ba2: 10, twist: -0.8, hip: -0.6, fl1: 60, fl2: -46, bl1: -54, bl2: -10 }),
-          K(13, { crouch: .52, lean: 22, fa1: 40, fa2: 40, ba1: 40, ba2: 60, twist: 0, hip: 0.55, fl1: 70, fl2: -54, bl1: -64, bl2: 0 }),
-          K(14, { crouch: .52, lean: 30, fa1: 92, fa2: 0, ba1: -38, ba2: 112, twist: 0.9, hip: 0.75, fl1: 72, fl2: -56, bl1: -66, bl2: 10 }), K(26, { crouch: .5, lean: 28, fa1: 92, fa2: 0, ba1: -38, ba2: 112, twist: 0.9, hip: 0.75, fl1: 72, fl2: -56, bl1: -66, bl2: 10 }), K(52, {})],
-        hb: [HB(f, 14, 17, 40, -50, 24, 17, 30, 440, 9.4, 0, SM), HB(f, 14, 17, 82, -50, 34, 17, 30, 440, 9.4, 0, SM), HB(f, 14, 17, 126, -50, 44, 17, 30, 440, 9.4, 0, SM)],
-        onFrame(f, fr) {
-          if (fr === 12) { f.vx = f.facing * 260; dustFX(f.x, f.y, 6, 1.2, undefined, f.facing); }
-          if (fr === 14) {
-            const s = f.ch.scale, px = xF(f, 30), py = yU(f, 50);
-            P({ type: 'cone', x: px, y: py, ang: f.facing > 0 ? 0 : Math.PI, len: 170 * s, w: 80 * s, col: f.col.glow, life: 16, add: true });
-            for (let i = 0; i < 3; i++) P({ type: 'ellipse', x: px + f.facing * (30 + i * 40) * s, y: py, r0: 8, r1: (30 + i * 18) * s, sq: 2.2, vx: f.facing * 300, col: i ? f.col.glow : '#ffffff', w: 4, life: 14 + i * 2, add: true });
-            dustFX(f.x, f.y, 10, 2, undefined, -f.facing); game.shake = Math.max(game.shake, 7);
-          }
-          if (fr > 16) f.vx *= 0.8;
-        } });
-    },
-    up(f) { // Astral Bicycle Flash-Kick — 3 rising kicks finishing with a glowing heel-axe
-      return sig(f, { key: 'bicycle', t: 54, charge: 6, sig: 8, trail: 'ff', trailAlways: true, landLag: 10, set: 'M',
-        kf: [K(0, { crouch: .2 }), K(6, { crouch: .72, lean: 14 }), K(8, { fl1: 162, fl2: 0, bl1: -20, bl2: -80, lean: -24 }), K(12, { fl1: 30, fl2: -60, bl1: 160, bl2: 0, lean: -24, rot: -20 }),
-          K(16, { fl1: 172, fl2: 0, bl1: -10, bl2: -80, rot: -30 }), K(21, { fl1: 205, fl2: 0, bl1: -30, bl2: -60, rot: -60, lean: -30 }), K(25, { fl1: 105, fl2: 0, bl1: -20, bl2: -60, rot: 0, lean: 12 }), K(54, {})],
-        hb: [HB(f, 7, 10, 22, -60, 36, 3, 88, 300, 0, 0, { carry: [24, 66] }), HB(f, 7, 10, 18, -100, 30, 3, 88, 300, 0, 0, { carry: [24, 66] }), HB(f, 12, 14, 4, -106, 34, 3, 88, 300, 0, 1, { carry: [22, 70] }), HB(f, 16, 18, 18, -110, 34, 3, 88, 300, 0, 2, { carry: [24, 74] }), HB(f, 21, 26, 26, -116, 46, 10, 84, 450, 9, 3, SM)],
-        onFrame(f, fr) {
-          if (fr === 7) { f.vy = -640; f.grounded = false; f.plat = null; f.gravityDisabledTimer = 0.3; dustFX(f.x, f.y, 6, 1.2); }
-          if (f.J && fr >= 8 && fr <= 26) for (const ft of [f.J.fFoot, f.J.bFoot]) P({ type: 'flame', x: ft[0], y: ft[1], vx: (R() - .5) * 50, vy: 40, size: fr >= 21 ? 13 : 8, col: f.col.glow, life: 12, add: true, drag: 0.9 });
-          if (fr === 22) { const t = f.J.fFoot; ringFX(t[0], t[1], 6, 60, '#ffffff', 4, 12); P({ type: 'crescent', x: t[0], y: t[1] + 10, ang: f.facing > 0 ? Math.PI / 2 : -Math.PI / 2, len: 110, bulge: 34, thick: 20, c1: f.col.glow, c2: 'rgba(111,246,255,0)', life: 12 }); }
-        } });
-    },
-    down(f) { // Ground-Shatter Breakdance Sweep — spins low on one hand, pops enemies up for combos
-      return sig(f, { key: 'breakdance', t: 50, charge: 8, sig: 11, trail: 'ff', trailAlways: true, set: 'M',
-        kf: [K(0, { crouch: .4 }), K(8, { crouch: 1, lean: 46, ba1: 14, ba2: 0, fa1: 150, fa2: 20, fl1: 40, fl2: -120, bl1: -40, bl2: -110 }), K(11, { crouch: 1, lean: 48, ba1: 14, ba2: 0, fa1: 150, fa2: 20, fl1: 40, fl2: -120, bl1: -40, bl2: -110 }),
-          K(13, { crouch: 1, lean: 42, ba1: 14, ba2: 0, fa1: 160, fl1: 92, fl2: 0, bl1: -30, bl2: -120, twist: 1, rot: -8 }), K(17, { crouch: 1, lean: 42, ba1: 14, ba2: 0, fa1: 160, fl1: 20, fl2: -120, bl1: -92, bl2: 0, twist: -1, rot: 8 }),
-          K(21, { crouch: 1, lean: 42, ba1: 14, ba2: 0, fa1: 160, fl1: 94, fl2: 0, bl1: -30, bl2: -120, twist: 1, rot: -8 }), K(25, { crouch: 1, lean: 42, ba1: 14, ba2: 0, fa1: 160, fl1: 20, fl2: -120, bl1: -92, bl2: 0, twist: -1, rot: 8 }), K(50, {})],
-        hb: [HB(f, 13, 15, 62, -10, 32, 4, 90, 150, 0, 0, { hs: 1.5 }), HB(f, 17, 19, -62, -10, 32, 4, 90, 150, 0, 1, { hs: 1.5 }), HB(f, 21, 24, 66, -14, 40, 13, 86, 480, 6.2, 2, SM), HB(f, 21, 24, -66, -14, 40, 13, 94, 480, 6.2, 2, SM)],
-        onFrame(f, fr) {
-          if (fr === 13) { crackFX(f.x, f.y, '#9ffbff'); shardsFX(f.x, f.y, 12, '#c6f9ff'); P({ type: 'ellipse', x: f.x, y: f.y - 6, r0: 20, r1: 110, sq: 0.16, col: f.col.glow, w: 6, life: 16, add: true }); game.shake = Math.max(game.shake, 6); }
-          if (fr === 13 || fr === 17 || fr === 21) dustFX(f.x, f.y, 6, 2);
-        } });
-    }
+    fwd: f => LUMEN.fwd(f), up: f => LUMEN.up(f), down: f => LUMEN.down(f)
   },
   // ------------------------------------------------------------------ SARISSAE
   SARISSAE: {
@@ -3072,9 +3072,8 @@ const SIGS = {
     },
     up(f) { // Valkyrie Sky-Spiral — overhead turbine that vacuums foes up into a launching thrust
       const armed = f.spearHeld;
-      return sig(f, { key: 'skySpiral', t: 56, charge: 6, sig: 8, trail: armed ? 'w' : 'ff', set: armed ? 'W' : 'M',
-        kf: armed ? [K(0, {}), K(6, { fa1: 175, fa2: 0, wpn: -85, crouch: .2, lean: -4 }), K(24, { fa1: 175, fa2: 0, wpn: -85, crouch: .2, lean: -4 }), K(26, { fa1: 180, fa2: 0, wpn: 0, crouch: 0, lean: -8, fl1: 10, bl1: -20 }), K(34, { fa1: 180, fa2: 0, wpn: 0, lean: -8 }), K(56, {})]
-          : [K(0, {}), K(6, { crouch: .6 }), K(8, { fl1: 170, fl2: 0, bl1: -20, bl2: -30, fa1: 160, ba1: -160 }), K(24, { fl1: 170, fl2: 0, bl1: -20, bl2: -30, fa1: 160, ba1: -160, rot: -720 }), K(30, { fl1: 185, fl2: 0, rot: -720 }), K(56, { rot: -720 })],
+      return sig(f, { key: 'skySpiral', raw: armed ? 1 : 0, t: 56, charge: 6, sig: 8, trail: armed ? 'w' : 'ff', set: armed ? 'W' : 'M',
+        kf: armed ? [LK(0, { h: [0, 42], f: [16], b: [-16], L: 6, a: 42, e: 50, w: 118 }), LK(6, { h: [0, 27], f: [25], b: [-25], L: 4, a: 168, e: 14, w: 90 }), LK(15, { h: [1, 30], f: [25], b: [-25], L: -4, a: 176, e: 6, w: 90 }), LK(23, { h: [0, 24], f: [25], b: [-25], L: 10, a: 160, e: 24, w: 90 }), LK(26, { h: [2, 47], f: [9, 6], b: [-10, 2], L: -10, t: -.5, a: 178, e: 0, w: 180 }), LK(34, { h: [2, 47], f: [9, 6], b: [-10, 2], L: -10, t: -.5, a: 178, e: 0, w: 180 }), LK(56, { h: [0, 42], f: [16], b: [-16], L: 6, a: 42, e: 50, w: 118 })] : [K(0, {}), K(6, { crouch: .6 }), K(8, { fl1: 170, fl2: 0, bl1: -20, bl2: -30, fa1: 160, ba1: -160 }), K(24, { fl1: 170, fl2: 0, bl1: -20, bl2: -30, fa1: 160, ba1: -160, rot: -720 }), K(30, { fl1: 185, fl2: 0, rot: -720 }), K(56, { rot: -720 })],
         poseHook(f, out) { if (armed && f.moveF >= 6 && f.moveF <= 24) { out.wsc = Math.cos((f.moveF - 6) * 0.9); out.twist = Math.sin((f.moveF - 6) * 0.9) * 0.6; } },
         hb: [HB(f, 8, 11, 0, -118, 58, 2, 90, 230, 0, 0), HB(f, 12, 15, 0, -118, 58, 2, 90, 230, 0, 1), HB(f, 16, 19, 0, -118, 58, 2, 90, 230, 0, 2), HB(f, 20, 23, 0, -118, 58, 2, 90, 230, 0, 3), HB(f, 26, 30, 4, armed ? -150 : -110, 38, 10, 90, 460, 9.2, 4, SM)],
         onFrame(f, fr) {
@@ -3093,10 +3092,8 @@ const SIGS = {
     },
     down(f) { // Twin-Sweep Crescent — low sweep in front, then snaps the spear behind her
       const armed = f.spearHeld, rx = armed ? 84 : 56;
-      return sig(f, { key: 'twinSweep', t: 52, charge: 8, sig: 11, trail: armed ? 'w' : 'ff', set: armed ? 'W' : 'M',
-        kf: armed ? [K(0, {}), K(8, { crouch: .55, lean: 22, fa1: 30, fa2: 0, wpn: 50, wsc: 1, twist: -0.8, hip: -0.6 }), K(11, { crouch: .6, lean: 24, fa1: 28, fa2: 0, wpn: 52, wsc: 1, twist: -0.8, hip: -0.6 }), K(13, { crouch: .65, lean: 30, fa1: 85, fa2: 0, wpn: 15, wsc: 1.1, twist: 0.9 }),
-          K(16, { crouch: .65, lean: 30, fa1: 88, fa2: 0, wpn: 12, wsc: 1.1, twist: 0.9 }), K(19, { crouch: .65, lean: 20, fa1: -20, fa2: 0, wpn: 120, wsc: -1.1, twist: -1.1 }), K(28, { crouch: .6, lean: 18, fa1: -22, fa2: 0, wpn: 122, wsc: -1.05, twist: -1 }), K(52, {})]
-          : [K(0, {}), K(8, { crouch: .6, lean: 20 }), K(11, { crouch: .65, lean: 22 }), K(13, { crouch: .8, lean: 24, fl1: 88, fl2: -4, bl1: -50, bl2: -60, twist: 1 }), K(16, { crouch: .8, lean: 24, fl1: 86, fl2: -6, bl1: -50, bl2: -60, twist: 1 }),
+      return sig(f, { key: 'twinSweep', raw: armed ? 2 : 0, t: 52, charge: 8, sig: 11, trail: armed ? 'w' : 'ff', set: armed ? 'W' : 'M',
+        kf: armed ? [LK(0, { h: [0, 42], f: [16], b: [-16], L: 6, a: 42, e: 50, w: 118 }), LK(8, { h: [-12, 30], f: [12], b: [-30], L: -6, t: 1.2, a: -50, e: 40, w: -96 }), LK(9.6, { h: [2, 26], f: [28], b: [-31], L: 20, t: .4, a: 8, e: 26, w: 6, len: .6 }), LK(11, { h: [17, 25], f: [41], b: [-28], L: 32, t: -.5, a: 72, e: 6, w: 80 }), LK(14, { h: [16, 29], f: [41], b: [-28], L: 18, t: -.9, a: 118, e: 14, w: 136 }), LK(17, { h: [4, 37], f: [36], b: [-29], L: -4, t: -.2, a: 176, e: 10, w: 200 }), LK(20, { h: [-12, 28], f: [27], b: [-36], L: -26, t: 1, a: 262, e: 4, w: 278 }), LK(30, { h: [-12, 29], f: [27], b: [-36], L: -22, t: 1, a: 266, e: 8, w: 286 }), LK(52, { h: [0, 42], f: [16], b: [-16], L: 6, a: 402, e: 50, w: 478 })] : [K(0, {}), K(8, { crouch: .6, lean: 20 }), K(11, { crouch: .65, lean: 22 }), K(13, { crouch: .8, lean: 24, fl1: 88, fl2: -4, bl1: -50, bl2: -60, twist: 1 }), K(16, { crouch: .8, lean: 24, fl1: 86, fl2: -6, bl1: -50, bl2: -60, twist: 1 }),
             K(19, { crouch: .8, lean: 30, fl1: 40, fl2: -80, bl1: -95, bl2: 0, twist: -1 }), K(28, { crouch: .75, lean: 28, fl1: 40, fl2: -80, bl1: -95, bl2: 0, twist: -1 }), K(52, {})],
         hb: [HB(f, 12, 15, rx, -10, 36, 17, 38, 460, 10.8, 0, SM), HB(f, 18, 22, -rx - 2, -12, 38, 17, 145, 470, 11, 1, SM)],
         onFrame(f, fr) {
@@ -3506,7 +3503,8 @@ function updateOrb(f) {
   if (o.state === 'ult' && !(f.move && f.move.ult)) o.state = 'follow';
   switch (o.state) {
     case 'follow': o.x = lerp(o.x, fx, 0.2); o.y = lerp(o.y, fy, 0.2); break;
-    case 'moving': for (const w of fighters) { const ww = w.windWall; if (ww && !ww.round && isFoe(w, f) && Math.abs(o.x - ww.x) < ww.w + 14 && o.y > ww.y - ww.h && o.y < ww.y + 10 && sign(o.vx) === -ww.dir) o.vx = -o.vx * 0.5; } o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= 0.9; o.vy *= 0.9; hit(5); if (inStage(o.x, o.y)) { o.vx = 0; o.vy = 0; o.y = Math.min(o.y, STAGE.top - 14); } if (Math.hypot(o.vx, o.vy) < 40) o.state = 'placed'; break;
+    case 'held': if (!f.move || --o.hold <= 0) o.state = 'follow'; break;      // on his foot, in the middle of a move
+    case 'moving': for (const w of fighters) { const ww = w.windWall; if (ww && !ww.round && isFoe(w, f) && Math.abs(o.x - ww.x) < ww.w + 14 && o.y > ww.y - ww.h && o.y < ww.y + 10 && sign(o.vx) === -ww.dir) o.vx = -o.vx * 0.5; } o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= 0.9; o.vy *= 0.9; if (o.home > 0 && --o.home === 0) { o.state = 'return'; break; } hit(5); if (inStage(o.x, o.y)) { o.vx = 0; o.vy = 0; o.y = Math.min(o.y, STAGE.top - 14); } if (Math.hypot(o.vx, o.vy) < 40) o.state = 'placed'; break;
     case 'placed': o.y += Math.sin(o.bob * 1.3) * 0.25; break;
     case 'return': { const d = nrm(fx - o.x, fy - o.y); o.x += d[0] * 1100 * dt; o.y += d[1] * 1100 * dt; o.vx = d[0] * 1100; hit(4); if (Math.hypot(fx - o.x, fy - o.y) < 22) o.state = 'follow'; break; }
     case 'cooldown': if (--o.cd <= 0) { o.state = 'follow'; o.x = fx; o.y = fy; ringFX(fx, fy, 2, 26, f.col.glow, 2, 12); } break;
@@ -3975,9 +3973,9 @@ function sigHit(att, v, px, py, ang, pw, big, strong, col, stop, hb) {
     for (let i = 0; i < 2 + Math.round(3 * pw); i++) { const a = ang + (R() - .5) * 1.7, q = 220 + R() * 360; P({ type: 'feather', x: px, y: py, vx: Math.cos(a) * q, vy: Math.sin(a) * q - 60, g: 260, drag: 0.92, size: 15 + R() * 14, ang: a, spin: (R() - .5) * 0.35, col: i % 3 ? col : '#ffffff', life: 24 + R() * 18 | 0 }); }
     if (big) for (let i = 0; i < 7; i++) for (const s of [-1, 1]) P({ type: 'plume', x: s * 6, y: -v.h * 0.62, fol: v.slot, ang: -Math.PI / 2 + s * (0.42 + i * 0.27), len: 168 - Math.abs(i - 1.5) * 17, w: 15 - i * 0.9, col: i % 3 === 1 ? '#fff1c4' : col, delay: stop + 1 + (i * 0.8 | 0), life: stop + 24 + i });      // gold wings open on whoever the last arrow carries away
   } else {
-    for (let i = 0; i < (big ? 4 : 2); i++) arcFX(px - Math.cos(ang) * 26, py - Math.sin(ang) * 26, 18 + i * 14, (46 + 34 * pw) + i * 24, ang - 0.95, ang + 0.95, (12 + 7 * pw) * (1 - i * 0.16), col, 8 + i * 2 + Math.round(stop * 0.5), { delay: i, sym: 1 });
+    for (let i = 0; i < 2; i++) arcFX(px - Math.cos(ang) * 26, py - Math.sin(ang) * 26, 18 + i * 14, (46 + 34 * pw) + i * 24, ang - 0.95, ang + 0.95, (12 + 7 * pw) * (1 - i * 0.16), col, 8 + i * 2 + Math.round(stop * 0.5), { delay: i, sym: 1 });
     P({ type: 'star4', x: px, y: py, size: 34 + 30 * pw, col: '#ffffff', life: 4 + Math.round(stop * 0.4), ang: 0.785 * (R() < 0.5 ? 1 : 0) });
-    if (big) { cutFX(px + Math.cos(ang) * 90, py + Math.sin(ang) * 90, ang, 380, 17, col, stop); const a0 = R() * TAU; for (let i = 0; i < 7; i++) { const a = a0 + i * TAU * 3 / 7, b = a0 + (i + 1) * TAU * 3 / 7, r = 128; P({ type: 'star4', x: px + Math.cos(a) * r, y: py + Math.sin(a) * r, size: 26, col: i % 2 ? '#ffffff' : col, life: 22 + i, ang: 0, delay: i }); P({ type: 'link', x: px + Math.cos(a) * r, y: py + Math.sin(a) * r, x2: px + Math.cos(b) * r, y2: py + Math.sin(b) * r, col, delay: i, life: 20 + i }); } }      // a constellation, drawn in one stroke
+    if (big) { cutFX(px + Math.cos(ang) * 60, py + Math.sin(ang) * 60, ang, 260, 14, col, stop); for (let i = 0; i < 5; i++) { const a = ang + (i - 2) * 0.55, q = 300 + R() * 340; P({ type: 'star4', x: px + Math.cos(a) * 50, y: py + Math.sin(a) * 50, vx: Math.cos(a) * q, vy: Math.sin(a) * q, drag: 0.9, size: 16 + R() * 12, col: i % 2 ? '#ffffff' : col, life: 16 + i, ang: 0 }); } }
   }
   if (strong) P({ type: 'burst', x: px, y: py, size: 46, col, ang, hold: Math.max(2, Math.round(stop * 0.3)), life: Math.round(stop * 0.3) + 6 });
 }
@@ -4764,11 +4762,15 @@ const HROUND = {
   skySplitter: [{ at: 0, kd: 'c', x: -2, h: 34, F: [14, 8], B: [-18, -7], L: 12, S: 6, y: 34, c: 60, H: [-30, 236, 22], D: [-34, 212] }, { at: 10, kd: 'w', x: -8, h: 22, F: [17, 10], B: [-24, -8], L: 28, S: 12, y: 58, c: 104, H: [-34, 214, 25], D: [-30, 190] }, { at: 13.4, kd: 'm', x: 2, h: 38, F: [20, 8], B: [-20, -8], L: 4, S: 6, y: 26, c: 44, H: [-20, 142, 28], D: [-20, 142] },
     { at: 17, kd: 'k', x: 11, h: 47, F: [20, 6, 5], B: [-8, -9, 9], L: -6, S: 0, y: 0, c: -8, H: [2, 70, 29], D: [2, 64] }, { at: 22, kd: 'f', x: 20, h: 25, F: [40, 6], B: [-18, -8, 2], L: 44, S: -4, y: -24, c: -52, H: [-10, -36, 28], D: [-14, -14] }, { at: 33, kd: 'h', x: 20, h: 25, F: [40, 6], B: [-18, -8], L: 42, S: -4, y: -22, c: -48, H: [-10, -36, 28], D: [-12, -14] }],
   // drops almost to his knees and lets the sword take him all the way round
-  whirlwind: [{ at: 0, kd: 'c', x: -2, h: 32, F: [15, 9], B: [-20, -8], L: 18, S: 8, y: 40, c: 70, H: [90, -30, 25], D: [140, -12], w: .7 }, { at: 9, kd: 'w', x: -10, h: 20, F: [16, 12], B: [-27, -9], L: 32, S: 12, y: 76, c: 128, H: [138, -30, 24], D: [204, -8], w: .55 }, { at: 12.6, kd: 'k', x: 8, h: 18, F: [31, 9], B: [-26, -9], L: 38, S: 2, y: 0, c: -4, H: [4, -30, 29], D: [4, -8], w: .6 }, { at: 15.4, kd: 'm', x: 8, h: 21, F: [16, -14], B: [-6, 15], L: 20, S: -14, y: -86, c: -92, H: [-86, -26, 29], D: [-88, -4], w: .55 },
-    { at: 18, kd: 'm', x: 5, h: 20, F: [-20, -9], B: [28, 9], L: -8, S: 0, y: -176, c: -182, H: [-176, -26, 29], D: [-178, -6], w: .55 }, { at: 21, kd: 'm', x: 6, h: 21, F: [-6, 14], B: [16, -14], L: 18, S: 14, y: -268, c: -274, H: [-268, -28, 29], D: [-266, -8], w: .55 }, { at: 24, kd: 'm', x: 11, h: 21, F: [32, 8], B: [-24, -9], L: 34, S: 0, y: -358, c: -366, H: [-356, -26, 29], D: [-354, -4], w: .6 }, { at: 32, kd: 'h', x: 14, h: 32, F: [33, 8], B: [-20, -9, 2], L: 16, S: -8, y: -398, c: -446, H: [-428, 8, 26], D: [-478, 22], w: .8 }],
+  whirlwind: [{ at: 0, kd: 'c', x: -2, h: 34, F: [15, 9], B: [-20, -8], L: 14, S: 8, y: 34, c: 64, H: [86, -28, 25], D: [132, -14], w: .75 }, { at: 9, kd: 'w', x: -12, h: 21, F: [17, 12], B: [-28, -9], L: 30, S: 12, y: 64, c: 124, H: [138, -26, 24], D: [204, -6], w: .6 }, { at: 12.6, kd: 'k', x: 14, h: 18, F: [40, 8], B: [-28, -9], L: 42, S: 2, y: -4, c: -8, H: [4, -32, 29], D: [3, -8], w: .65 }, { at: 17, kd: 'k', x: 12, h: 20, F: [40, 8], B: [-30, -10], L: 16, S: -14, y: -52, c: -118, H: [-112, -20, 27], D: [-176, -6], w: .65 },
+    { at: 22, kd: 'f', x: 10, h: 23, F: [40, 8], B: [-30, -10], L: 8, S: -14, y: -58, c: -132, H: [-128, -8, 26], D: [-200, 10], w: .8 }, { at: 33, kd: 'h', x: 9, h: 26, F: [39, 8], B: [-28, -10], L: 8, S: -10, y: -50, c: -116, H: [-114, -4, 26], D: [-188, 14], w: .85 }],
+  // one rising cleave: he goes up behind the edge of his own sword
+  crimsonCyclone: [{ at: 0, kd: 'c', x: -2, h: 34, F: [12, 8, 4], B: [-16, -7], L: 22, S: 8, y: 40, c: 80, H: [104, -34, 24], D: [160, -30] }, { at: 4, kd: 'k', x: 4, h: 44, F: [16, 7, 8], B: [-12, -8], L: 14, S: 4, y: 8, c: 8, H: [14, -8, 28], D: [16, -4] }, { at: 9, kd: 'k', x: 5, h: 47, F: [14, 6, 14], B: [-8, -8], L: -6, S: 0, y: -10, c: -20, H: [4, 58, 29], D: [2, 70] }, { at: 20, kd: 'h', x: 4, h: 48, F: [13, 6, 18], B: [-6, -8], L: -10, S: -2, y: -16, c: -32, H: [2, 74, 29.5], D: [0, 92] }, { at: 26, kd: 'h', x: 4, h: 46, F: [15, 6, 14], B: [-9, -8, 4], L: -2, S: -2, y: -14, c: -30, H: [0, 40, 28], D: [0, 120] }],
+  // both hands on the pommel, the point straight down, all of him on top of it
+  gravePlunge: [{ at: 0, kd: 'c', x: 0, h: 40, F: [16, 7, 10], B: [-8, -7, 6], L: 0, S: 4, y: 20, c: 36, H: [30, 40, 25], D: [30, 40] }, { at: 7, kd: 'w', x: -2, h: 40, F: [18, 7, 20], B: [-6, -7, 16], L: -18, S: 4, y: 24, c: 40, H: [10, 84, 28], D: [4, -40] }, { at: 11, kd: 'k', x: 2, h: 44, F: [13, 7, 20], B: [-12, -7, 6], L: 16, S: 0, y: 4, c: 6, H: [2, -30, 24], D: [2, -86] }, { at: 60, kd: 'h', x: 2, h: 44, F: [13, 7, 20], B: [-12, -7, 6], L: 16, S: 0, y: 4, c: 6, H: [2, -30, 24], D: [2, -86] }, { at: 190, kd: 'h', x: 2, h: 44, F: [13, 7, 20], B: [-12, -7, 6], L: 16, S: 0, y: 4, c: 6, H: [2, -30, 24], D: [2, -86] }],
   graveSlam: [{ at: 0, kd: 'c', x: -2, h: 44, F: [14, 7], B: [-16, -7], L: -4, S: 6, y: 26, c: 48, H: [50, 40, 24], D: [70, 60] }, { at: 8, kd: 'w', x: -8, h: 47, F: [8, 7, 12], B: [-14, -7], L: -24, S: 8, y: 40, c: 72, H: [-24, 118, 25], D: [-20, 150] }, { at: 10.4, kd: 'm', x: 6, h: 42, F: [28, 7, 10], B: [-18, -8], L: 0, S: 4, y: 18, c: 28, H: [-6, 78, 28], D: [-8, 88] }, { at: 12, kd: 'k', x: 18, h: 25, F: [41, 6], B: [-22, -8], L: 44, S: 0, y: -6, c: -14, H: [2, -30, 29], D: [2, -10] }, { at: 17, kd: 'h', x: 21, h: 21, F: [42, 6], B: [-20, -9, 3], L: 54, S: -2, y: -14, c: -30, H: [-2, -44, 28], D: [-4, -16] }, { at: 26, kd: 'h', x: 21, h: 22, F: [42, 6], B: [-20, -9, 1], L: 50, S: -2, y: -14, c: -30, H: [-2, -42, 28], D: [-4, -16] }]
 };
-function heavyRound(f, m) { const s = f.key === 'REND' && !f.swordOut && HROUND[m.key]; if (!s || m.air) return m; const w = SWF; SWF = f; roundPoses(m, 'REND', { seq: s }, Object.assign({}, ATK_G, MSTYLE.REND.idle, { wl: 1, ox: 0 })); SWF = w; m.swv = false; m.pre = 0; return m; }
+function heavyRound(f, m) { const s = f.key === 'REND' && !f.swordOut && HROUND[m.key]; if (!s || m.air && m.key !== 'crimsonCyclone' && m.key !== 'gravePlunge') return m; const w = SWF; SWF = f; roundPoses(m, 'REND', { seq: s }, Object.assign({}, ATK_G, MSTYLE.REND.idle, { wl: 1, ox: 0 })); SWF = w; m.swv = false; m.pre = 0; return m; }
 // ---------- the other blades: the circle each one swings on is leaned over about the line of its own blow ----------
 // Where it lands nothing changes; before and after, the weapon comes past the camera or round behind the back instead of ticking
 // round flat against the screen.
@@ -5220,7 +5222,6 @@ class AI {
     if (f.vy + f.kvy > -150) {
       if (f.jumps > 0 && (below || distX > 230)) { this.tap('jump'); this.wait = 14; return; }
       if (f.upB && (f.y > S.top - 60 || (distX > 200 && f.y > S.top - 140))) {
-        if (f.key === 'EUREKA' && f.orb.state === 'follow' && distX > 200 && R() < 0.5) { this.dir(to, 0, 3); this.tap('spc'); this.wait = 18; return; }
         this.dir(to, -1, 6); this.tap('spc'); this.wait = 10; return;
       }
       if (f.airDodgeCD <= 0 && distX < 280 && f.y > S.top - 20) { this.dir(to, -1, 4); this.tap('dodge'); this.wait = 14; return; }
@@ -5443,7 +5444,7 @@ class SlashPool {
 // REND's crescent smears (painted into his strike keyframes): [start°, end°] in pose angles (0 down, 90 forward, 180 up),
 // 165°–220° for swings, full turns for spins. Thrusts (Forward J, Dair) get thrust cones instead.
 const REND_ARCS = { jab: [-60, 110], jab2: [185, 15], uj: [-20, 190], dj: [-20, 100], nair: [90, 420], fair: [215, 15], bair: [100, 290], uair: [255, 85],
-  crescentCleave: [-30, 180], skySplitter: [260, 40], whirlwind: [90, 450], crimsonCyclone: [90, 420] };
+  crescentCleave: [-30, 180], skySplitter: [260, 40], whirlwind: [90, 270], crimsonCyclone: [30, 180] };
 function coneGeo() { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(1, -0.5); s.quadraticCurveTo(1.18, 0, 1, 0.5); s.lineTo(0, 0); return new THREE.ShapeGeometry(s, 8); }
 const PL = {
   softN: new IPool(new THREE.PlaneGeometry(1, 1), TEX.soft, false), softA: new IPool(new THREE.PlaneGeometry(1, 1), TEX.soft, true),
@@ -7387,7 +7388,7 @@ function netState() {
   return {
     g: [game.countdown, game.goT, game.mode === 'end' ? 1 : 0, game.winner ? game.winner.slot : -1, game.winTeam ?? -1, m ? [m.t, m.att ? m.att.slot : -1, m.vic ? m.vic.slot : -1, netR(m.x), netR(m.y), netR(m.ang)] : 0],
     f: fighters.map(f => [ks.map(k => netR(f[k])), f.move ? f.move.key : 0, netPlatIdx(f.plat), LEDGES.indexOf(f.ledge), f.lastHitBy ? f.lastHitBy.slot : -1,
-      f.key === 'EUREKA' ? [f.orb.state, netR(f.orb.x), netR(f.orb.y), netR(f.orb.vx), netR(f.orb.vy), f.orb.cd | 0] : 0]),
+      f.key === 'EUREKA' ? [f.orb.state, netR(f.orb.x), netR(f.orb.y), netR(f.orb.vx), netR(f.orb.vy), f.orb.cd | 0, f.orb.home | 0, f.orb.hold | 0] : 0]),
     p: projs.filter(p => p.alive).map(p => [p.owner ? p.owner.slot : -1, p.type, netR(p.x), netR(p.y), netR(p.vx || 0), netR(p.vy || 0), p.t | 0])
   };
 }
@@ -7538,7 +7539,7 @@ function netApplyState(st) {
     const P0 = pl === 9 ? dynPlats.find(p => p.spear) : STAGE.plats[pl]; f.plat = pl < 0 ? null : (P0 || f.plat);
     const L = LEDGES[ld] || null; if (f.ledge !== L) { if (f.ledge && f.ledge.occ === f) f.ledge.occ = null; f.ledge = L; if (L) L.occ = f; }
     f.lastHitBy = lh >= 0 ? bySlot(lh) : null;
-    if (ob && f.orb) { f.orb.state = ob[0]; f.orb.x = ob[1]; f.orb.y = ob[2]; f.orb.vx = ob[3]; f.orb.vy = ob[4]; f.orb.cd = ob[5]; }
+    if (ob && f.orb) { f.orb.state = ob[0]; f.orb.x = ob[1]; f.orb.y = ob[2]; f.orb.vx = ob[3]; f.orb.vy = ob[4]; f.orb.cd = ob[5]; f.orb.home = ob[6] | 0; f.orb.hold = ob[7] | 0; }
     const ex = ox - f.x, ey = oy - f.y, er = Math.hypot(ex, ey);
     NET.err = Math.max(NET.err || 0, er); NET.snaps = (NET.snaps || 0) + 1;   // debug: worst replay drift seen
     if (er < 180) { f.nEx = clamp((f.nEx || 0) + ex, -90, 90); f.nEy = clamp((f.nEy || 0) + ey, -90, 90); }
