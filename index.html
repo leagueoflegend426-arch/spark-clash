@@ -348,6 +348,8 @@ const BANK = (() => {
   function whoosh(b, o) { const e = u => bell(u, o.p || 2, o.k || .72); air(b, { d: o.d, at: o.at, q: o.q || 1.3, g: o.g, turb: o.turb === undefined ? .5 : o.turb, env: e, path: u => o.f0 + (o.f1 - o.f0) * bell(u, 1.3, o.k || .72) }); }
   // steel: every partial is a close pair, so it shimmers instead of beeping
   function shing(b, o) { ring(b, { at: o.at, F: o.F.flatMap(f => [f, f * 1.006]), D: o.D.flatMap(d => [d, d * .9]), G: o.F.flatMap((f, i) => { const g = (o.G ? o.G[i] : 1 / (1 + i * .35)); return [g, g * .8]; }), g: o.g }); }
+  // a blade through cloth: silk, not steel. The pitch drops away as it goes
+  function slice(b, at, g, t = 1) { air(b, { at, d: .042 / Math.sqrt(t), f0: 7400 * t, f1: 1700 * t, q: 1.15, g: .9 * g, env: u => Math.min(1, u * 22) * Math.exp(-u * 3.6) }); air(b, { at: at + .003, d: .022, f0: 1150 * t, f1: 380 * t, q: .9, g: .75 * g, k: 4 }); }
   const snap = (b, g, at = 0, f = 5200) => { air(b, { at, d: .009, f0: f * .8, f1: f, q: .8, type: 'hp', g: g * 3.4, k: 3.2 }); air(b, { at, d: .006, f0: 3300, f1: 2200, q: 1.2, g: g * .5, k: 4 }); };      // the first millisecond: what makes a sound crisp
   // water: little bubbles that rise in pitch as they close
   function drops(b, o) { for (let k = 0; k < o.n; k++) { const n0 = ((o.at || 0) + o.d * Math.pow(rnd(), 1.4)) * SR | 0, f = rr(620, 1900), N = SR * .05 | 0; let ph = 0; for (let i = 0; i < N && n0 + i < b.length; i++) { const t = i / SR; ph += TAU * f * (1 + 26 * t) / SR; b[n0 + i] += Math.sin(ph) * Math.exp(-t / .009) * Math.min(1, i / 20) * o.g * (.5 + .5 * rnd() * 0 + .5); } } }
@@ -355,31 +357,32 @@ const BANK = (() => {
   function arc(b, o) { for (let k = 0; k < o.n; k++) { const at = (o.at || 0) + o.d * Math.pow(rnd(), 1.5); air(b, { at, d: rr(.0015, .005), f0: rr(3800, 8500), f1: rr(3000, 6000), q: 1.6, g: o.g * rr(.35, 1), k: 4 }); } }
   function pluck(b, o) { const N = SR / o.f | 0, L = new Float32Array(N), n0 = (o.at || 0) * SR | 0; for (let i = 0; i < N; i++) L[i] = rnd() * 2 - 1; let k = 0; for (let i = 0; n0 + i < b.length; i++) { const y = .5 * (L[k] + L[(k + 1) % N]) * (o.fb || .985); b[n0 + i] += L[k] * o.g * Math.exp(-i / SR / o.d); L[k] = y; k = (k + 1) % N; } }
   const T = {      // name: [seconds, takes, room, recipe]
-    // ---- BRAMM: a slab of iron. Low plates ringing, a chop, and embers spitting off it
-    bramm1: [.3, 4, 0, b => { snap(b, 1.5, 0, 3000); air(b, { d: .03, f0: 2100, f1: 520, q: .9, g: .8, k: 4 }); ring(b, { F: [118, 203, 331, 522, 811, 1290], D: [.075, .066, .05, .038, .026, .015], g: .5 }); body(b, { f0: 175, f1: 54, gl: .016, d: .045, g: 1.1, drive: 2 }); }],
-    bramm2: [.42, 4, 0, b => { snap(b, 1.7, 0, 2800); air(b, { d: .04, f0: 1900, f1: 400, q: .8, g: 1, k: 4 }); ring(b, { F: [98, 171, 283, 447, 702, 1120], D: [.11, .09, .07, .05, .034, .02], g: .6 }); body(b, { f0: 165, f1: 46, gl: .02, d: .065, g: 1.3, drive: 2.4 }); arc(b, { n: 12, at: .03, d: .24, g: .16 }); }],
-    bramm3: [.95, 3, .08, b => { snap(b, 2.4, 0, 2400); air(b, { d: .07, f0: 1700, f1: 260, q: .7, g: 1.3, k: 4 }); ring(b, { F: [73, 127, 211, 337, 541, 868, 1390], D: [.24, .2, .15, .1, .07, .04, .022], g: .62 }); body(b, { f0: 150, f1: 36, gl: .03, d: .14, g: 1.7, drive: 2.8 }); arc(b, { n: 34, at: .04, d: .6, g: .2 }); push(b, 1.3); }],
-    // ---- SORREL: dry wood and a string. No low end, no tail
-    sorrel1: [.14, 5, 0, b => { snap(b, 1); ring(b, { F: [655, 1420, 2610, 4150], D: [.013, .01, .006, .0035], g: 1 }); body(b, { f0: 250, f1: 120, gl: .008, d: .012, g: .5 }); }],
-    sorrel2: [.3, 4, 0, b => { snap(b, 1.1); ring(b, { F: [560, 1230, 2290, 3700], D: [.016, .012, .007, .004], g: 1 }); body(b, { f0: 230, f1: 100, gl: .01, d: .018, g: .7 }); pluck(b, { at: .012, f: 233, d: .06, g: .55 }); }],
-    sorrel3: [.6, 3, .06, b => { snap(b, 1.5); ring(b, { F: [388, 871, 1640, 2790, 4300], D: [.03, .02, .013, .008, .004], g: 1.1 }); body(b, { f0: 210, f1: 58, gl: .014, d: .055, g: 1.1, drive: 2 }); pluck(b, { at: .014, f: 116.5, d: .15, g: .8, fb: .99 }); pluck(b, { at: .014, f: 175, d: .1, g: .4 }); }],
-    // ---- LUMEN: a tight kick drum of a kick, a whip crack, and static jumping off it
-    lumen1: [.14, 5, 0, b => { snap(b, 1.6, 0, 4200); air(b, { d: .012, f0: 2700, f1: 1100, q: .9, g: 1, k: 3 }); body(b, { f0: 460, f1: 104, gl: .0075, d: .024, g: 1.3, drive: 1.5 }); }],
-    lumen2: [.24, 4, 0, b => { snap(b, 1.7, 0, 4200); air(b, { d: .016, f0: 2500, f1: 900, q: .9, g: 1.1, k: 3 }); body(b, { f0: 430, f1: 84, gl: .0095, d: .034, g: 1.4, drive: 1.7 }); arc(b, { n: 16, at: .012, d: .13, g: .42 }); }],
-    lumen3: [.7, 3, .06, b => { snap(b, 2, 0, 3600); air(b, { d: .03, f0: 2300, f1: 600, q: .8, g: 1.4, k: 3 }); body(b, { f0: 400, f1: 47, gl: .016, d: .1, g: 1.7, drive: 2.2 }); arc(b, { n: 60, at: .01, d: .42, g: .5 }); }],
-    // ---- VESPER: a razor. Almost nothing under 1 kHz, and the blade sings after it
-    vesper1: [.26, 5, 0, b => { air(b, { d: .045, f0: 10500, f1: 3400, q: 1.5, g: .62, k: 3 }); air(b, { at: .004, d: .018, f0: 1700, f1: 620, q: 1, g: .5, k: 4 }); shing(b, { F: [2950, 4420, 6730, 8900], D: [.055, .044, .03, .018], g: .17 }); }],
-    vesper2: [.36, 4, 0, b => { air(b, { d: .055, f0: 11000, f1: 2700, q: 1.4, g: .7, k: 3 }); air(b, { at: .004, d: .024, f0: 1600, f1: 480, q: 1, g: .6, k: 4 }); shing(b, { F: [2510, 3870, 5920, 8140], D: [.085, .066, .042, .024], g: .19 }); }],
-    vesper3: [.9, 3, .1, b => { air(b, { d: .09, f0: 11500, f1: 1500, q: 1.1, g: .8, k: 3 }); body(b, { f0: 190, f1: 52, gl: .016, d: .055, g: .8, drive: 1.6 }); shing(b, { F: [1980, 3120, 4810, 6950, 9400], D: [.24, .19, .13, .08, .045], g: .2 }); air(b, { at: .06, d: .05, f0: 9000, f1: 4000, q: 1.6, g: .4, k: 3 }); }],
-    // ---- MARISOL: the shaft knocks, the point rings clear, and water comes off it
-    marisol1: [.32, 4, 0, b => { snap(b, 1.7); ring(b, { F: [238, 612, 1130], D: [.03, .02, .012], g: .85 }); shing(b, { F: [1760, 2710, 4180], D: [.1, .062, .034], g: .1 }); drops(b, { n: 3, at: .014, d: .09, g: .2 }); }],
-    marisol2: [.44, 4, .02, b => { snap(b, 2); ring(b, { F: [204, 531, 990], D: [.038, .026, .015], g: .95 }); body(b, { f0: 160, f1: 66, gl: .012, d: .03, g: .6 }); shing(b, { F: [1570, 2440, 3790], D: [.15, .09, .05], g: .11 }); drops(b, { n: 6, at: .014, d: .17, g: .24 }); air(b, { at: .01, d: .1, f0: 2600, f1: 4200, q: 1.1, g: .16, k: 4 }); }],
-    marisol3: [1, 3, .1, b => { snap(b, 2.6); ring(b, { F: [163, 402, 770], D: [.07, .045, .025], g: 1 }); body(b, { f0: 165, f1: 44, gl: .02, d: .085, g: 1.3, drive: 2 }); shing(b, { F: [1320, 2090, 3260], D: [.3, .19, .1], g: .12 }); air(b, { at: .015, d: .36, f0: 1300, f1: 3900, q: .9, g: .36, k: 4, turb: .5 }); drops(b, { n: 16, at: .03, d: .5, g: .26 }); }],
+    // ---- Every hit is one sound: a sharp front edge, the knock, and gone. Nothing rings.
+    // ---- BRAMM: a slab going through something. Low, wide, crunching
+    bramm1: [.24, 5, 0, b => { snap(b, .7, 0, 2000); air(b, { d: .07, f0: 1000, f1: 190, q: .8, g: 1.9, k: 3.6 }); body(b, { f0: 190, f1: 47, gl: .018, d: .055, g: 1.7, drive: 2.8 }); grit(b, { n: 9, d: .035, f0: 380, f1: 1700, g: .4 }); }],
+    bramm2: [.32, 4, 0, b => { snap(b, .8, 0, 1900); air(b, { d: .09, f0: 950, f1: 160, q: .75, g: 2.1, k: 3.6 }); body(b, { f0: 175, f1: 42, gl: .018, d: .055, g: 1.6, drive: 2.7 }); grit(b, { n: 15, d: .055, f0: 320, f1: 1700, g: .5 }); }],
+    bramm3: [.5, 3, .03, b => { snap(b, 1, 0, 1800); air(b, { d: .15, f0: 900, f1: 130, q: .7, g: 2.4, k: 3.6 }); body(b, { f0: 165, f1: 36, gl: .024, d: .09, g: 1.9, drive: 3 }); grit(b, { n: 30, d: .12, f0: 260, f1: 1700, g: .7, len: .016 }); }],
+    // ---- SORREL: hard dry wood. The shortest of them all
+    sorrel1: [.12, 5, 0, b => { snap(b, 1.1, 0, 3400); air(b, { d: .014, f0: 2500, f1: 1100, q: .9, g: 1, k: 3 }); ring(b, { F: [560, 1080], D: [.011, .006], g: 1.5 }); body(b, { f0: 360, f1: 170, gl: .007, d: .012, g: .8 }); }],
+    sorrel2: [.16, 4, 0, b => { snap(b, 1.2, 0, 3200); air(b, { d: .02, f0: 2300, f1: 800, q: .9, g: 1.2, k: 3 }); ring(b, { F: [480, 960], D: [.014, .007], g: 1.6 }); body(b, { f0: 340, f1: 140, gl: .009, d: .018, g: 1 }); }],
+    sorrel3: [.3, 3, .03, b => { snap(b, 1.6, 0, 3000); air(b, { d: .045, f0: 2200, f1: 420, q: .8, g: 1.6, k: 4 }); ring(b, { F: [390, 800], D: [.02, .01], g: 1.7 }); body(b, { f0: 310, f1: 82, gl: .013, d: .036, g: 1.4, drive: 1.8 }); }],
+    // ---- LUMEN: the slap of a clean kick, with a round punch under it
+    lumen1: [.13, 5, 0, b => { snap(b, 1, 0, 3000); air(b, { d: .024, f0: 2000, f1: 720, q: 1, g: 1.6, k: 3 }); body(b, { f0: 360, f1: 92, gl: .01, d: .027, g: 1.3, drive: 1.5 }); }],
+    lumen2: [.18, 4, 0, b => { snap(b, 1.1, 0, 2900); air(b, { d: .03, f0: 1900, f1: 560, q: .95, g: 1.8, k: 3 }); body(b, { f0: 340, f1: 74, gl: .012, d: .038, g: 1.6, drive: 1.8 }); }],
+    lumen3: [.36, 3, .03, b => { snap(b, 1.5, 0, 2700); air(b, { d: .05, f0: 1900, f1: 380, q: .85, g: 2, k: 3.4 }); body(b, { f0: 330, f1: 48, gl: .018, d: .075, g: 1.9, drive: 2.3 }); air(b, { at: .03, d: .14, f0: 900, f1: 260, q: 1, g: .4, k: 4 }); }],
+    // ---- VESPER: a cut so quick it is already over. Silky, dark, and doubled when she means it
+    vesper1: [.14, 6, 0, b => { slice(b, 0, 1); body(b, { f0: 230, f1: 86, gl: .009, d: .017, g: .6 }); }],
+    vesper2: [.2, 5, 0, b => { slice(b, 0, .55, 1.25); slice(b, .027, 1); body(b, { at: .027, f0: 220, f1: 68, gl: .012, d: .03, g: 1, drive: 1.6 }); }],
+    vesper3: [.46, 3, .05, b => { slice(b, 0, .8, 1.2); slice(b, .03, 1.1); slice(b, .07, .5, .7); body(b, { at: .004, f0: 210, f1: 45, gl: .02, d: .08, g: 1.7, drive: 2.2 }); air(b, { at: .06, d: .3, f0: 1500, f1: 420, q: 1.1, g: .3, k: 4 }); }],
+    // ---- MARISOL: a point going in. A hard thud with a wet edge to it
+    marisol1: [.16, 5, 0, b => { snap(b, 1, 0, 3800); air(b, { d: .02, f0: 3300, f1: 900, q: 1, g: 1.5, k: 3 }); ring(b, { F: [214, 470], D: [.018, .01], g: .7 }); body(b, { f0: 200, f1: 72, gl: .011, d: .026, g: 1.1, drive: 1.6 }); air(b, { at: .014, d: .075, f0: 2300, f1: 700, q: 2, g: 1.1, k: 3.4 }); }],
+    marisol2: [.22, 4, 0, b => { snap(b, 1.1, 0, 3600); air(b, { d: .028, f0: 3100, f1: 700, q: .95, g: 1.7, k: 3 }); ring(b, { F: [186, 404], D: [.022, .012], g: .75 }); body(b, { f0: 190, f1: 60, gl: .014, d: .038, g: 1.4, drive: 2 }); air(b, { at: .016, d: .11, f0: 2200, f1: 560, q: 2, g: 1.3, k: 3.4 }); }],
+    marisol3: [.44, 3, .04, b => { snap(b, 1.5, 0, 3400); air(b, { d: .05, f0: 3000, f1: 420, q: .85, g: 2, k: 3.4 }); ring(b, { F: [158, 342], D: [.032, .016], g: .8 }); body(b, { f0: 185, f1: 46, gl: .02, d: .075, g: 1.8, drive: 2.4 }); air(b, { at: .02, d: .24, f0: 2300, f1: 480, q: 1.5, g: 1.4, k: 3.6, turb: .4 }); }],
     // ---- five weapons, five different airs
     airBramm: [.34, 4, 0, b => { whoosh(b, { d: .32, f0: 60, f1: 380, q: 1.7, g: 2.4, turb: .3, p: 2.6 }); air(b, { at: .1, d: .12, f0: 1500, f1: 2300, q: 9, g: .1, env: u => bell(u) }); }],
     airSorrel: [.13, 4, 0, b => { whoosh(b, { d: .1, f0: 900, f1: 2400, q: 3, g: 1.2, turb: .1, p: 3 }); }],
-    airLumen: [.14, 4, 0, b => { whoosh(b, { d: .09, f0: 420, f1: 1500, q: 1.8, g: 1, turb: .1, p: 2.4 }); snap(b, .3, .07, 2600); }],
-    airVesper: [.12, 5, 0, b => { whoosh(b, { d: .075, f0: 3600, f1: 9500, q: 2.4, g: 1, turb: 0, p: 2.6, k: .6 }); shing(b, { at: .02, F: [4300, 6900], D: [.03, .018], g: .03 }); }],
+    airLumen: [.14, 4, 0, b => { whoosh(b, { d: .11, f0: 380, f1: 1300, q: 1.8, g: 1, turb: .1, p: 2.4 }); }],
+    airVesper: [.12, 5, 0, b => { whoosh(b, { d: .09, f0: 1700, f1: 5200, q: 2, g: 1, turb: 0, p: 2.4, k: .6 }); }],
     airMarisol: [.28, 4, 0, b => { whoosh(b, { d: .1, f0: 380, f1: 1300, q: 3, g: 1, turb: 0, p: 2.4 }); whoosh(b, { at: .085, d: .12, f0: 520, f1: 1900, q: 3, g: 1.2, turb: 0, p: 2.4 }); }],
     thump: [.2, 1, 0, b => { body(b, { f0: 150, f1: 47, gl: .016, d: .032, g: 1, drive: 1.3 }); }],
     wind: [.2, 3, 0, b => { whoosh(b, { d: .18, f0: 240, f1: 1500, q: 3.4, g: 1, turb: 0, p: 1.6, k: 1.8 }); }],
@@ -399,7 +402,7 @@ const BANK = (() => {
     swPole: [.3, 4, 0, b => { whoosh(b, { d: .26, f0: 170, f1: 880, q: 1.4, g: 1.8, turb: .4 }); whoosh(b, { d: .16, at: .06, f0: 900, f1: 2300, q: 2, g: .35, p: 3 }); }],
     swLimb: [.2, 5, 0, b => { whoosh(b, { d: .15, f0: 240, f1: 1150, q: 1.1, g: 1.5 }); grit(b, { n: 5, d: .08, at: .04, f0: 300, f1: 900, g: .25, p: 1 }); }],
     swHeavy: [.5, 3, 0, b => { whoosh(b, { d: .46, f0: 70, f1: 620, q: .8, g: 2.8, turb: .65, k: .9 }); whoosh(b, { d: .3, at: .12, f0: 500, f1: 2300, q: 1.4, g: .6, p: 3 }); push(b, 1.2); }],
-    string: [.34, 4, .02, b => { const N = 330, L = new Float32Array(N); for (let i = 0; i < N; i++) L[i] = L[Math.max(0, i - 1)] * .6 + (rnd() * 2 - 1) * .5; let k = 0, s = 0; for (let i = 0; i < b.length; i++) { const y = .5 * (L[k] + L[(k + 1) % N]) * .972; b[i] += L[k] * 1.1 * Math.exp(-i / SR / .07); L[k] = y; k = (k + 1) % N; } air(b, { d: .012, f0: 1900, f1: 800, q: .8, g: .6, k: 4 }); body(b, { f0: 170, f1: 78, gl: .012, d: .035, g: .7, drive: 1.6 }); whoosh(b, { d: .14, at: .01, f0: 900, f1: 1900, q: 1.6, g: .25 }); }],
+    string: [.34, 4, .02, b => { const N = 330, L = new Float32Array(N); for (let i = 0; i < N; i++) L[i] = L[Math.max(0, i - 1)] * .6 + (rnd() * 2 - 1) * .5; let k = 0, s = 0; for (let i = 0; i < b.length; i++) { const y = .5 * (L[k] + L[(k + 1) % N]) * .972; b[i] += L[k] * 1.1 * Math.exp(-i / SR / .022); L[k] = y; k = (k + 1) % N; } air(b, { d: .012, f0: 1900, f1: 800, q: .8, g: .6, k: 4 }); body(b, { f0: 170, f1: 78, gl: .012, d: .035, g: .7, drive: 1.6 }); whoosh(b, { d: .14, at: .01, f0: 900, f1: 1900, q: 1.6, g: .25 }); }],
     fly: [.3, 3, 0, b => { air(b, { d: .28, f0: 2100, f1: 620, q: 2.4, g: 1, env: u => bell(u, 1.4, .5) * (.7 + .3 * Math.sin(u * 150)) }); }],
     // ---- stone
     quake: [1.5, 3, .18, b => { body(b, { f0: 330, f1: 125, gl: .011, d: 0.09, g: 1.7, drive: 1.8 }); air(b, { d: .03, f0: 3200, f1: 700, q: .5, g: 2.4, k: 3 }); body(b, { f0: 128, f1: 33, gl: .05, d: .24, g: 1.5, drive: 3 }); air(b, { d: .22, f0: 620, f1: 110, q: .6, g: 3, k: 4 }); grit(b, { n: 110, d: .34, f0: 200, f1: 1500, g: 1.5, len: .024 }); grit(b, { n: 70, d: 1.15, at: .08, f0: 420, f1: 2900, g: .36, len: .014, p: 1.7 }); air(b, { at: .03, d: 1.3, f0: 190, f1: 52, q: .7, type: 'lp', g: 2.4, k: 4.5, turb: .5 }); push(b, 2.4); }],
@@ -410,10 +413,10 @@ const BANK = (() => {
     ko: [2.2, 2, .42, b => { body(b, { f0: 380, f1: 144, gl: .011, d: 0.09, g: 1.8, drive: 1.8 }); air(b, { d: .035, f0: 5000, f1: 700, q: .5, g: 2.6, k: 3 }); body(b, { f0: 150, f1: 28, gl: .09, d: .36, g: 1.6, drive: 3.4 }); air(b, { d: .4, f0: 900, f1: 120, q: .5, g: 3, k: 4 }); air(b, { at: .05, d: 1.9, f0: 1500, f1: 70, q: .6, type: 'lp', g: 1.5, k: 4.6, turb: .6 }); grit(b, { n: 70, d: .5, f0: 240, f1: 2600, g: .8, len: .024 }); push(b, 2.8); }],
     lethal: [2, 1, .45, b => { body(b, { f0: 360, f1: 137, gl: .011, d: 0.1, g: 1.8, drive: 1.8 }); air(b, { d: .02, f0: 6000, f1: 1200, q: .5, g: 2.4, k: 3 }); body(b, { f0: 132, f1: 25, gl: .14, d: .42, g: 1.7, drive: 5 }); body(b, { f0: 66, f1: 24, gl: .2, d: .5, g: .9, drive: 2 }); ring(b, { F: [97, 163, 271, 449, 733], D: [.6, .45, .3, .2, .12], g: .24 }); air(b, { d: 1.6, f0: 800, f1: 60, q: .6, type: 'lp', g: 1.6, k: 4.5, turb: .5 }); push(b, 2.4); }],
     // ---- steel on steel, and on a guard
-    clang: [.8, 3, .12, b => { air(b, { d: .016, f0: 4600, f1: 1800, q: .7, g: 1.8, k: 3 }); ring(b, { F: [187, 331, 547, 913, 1487, 2210], D: [.13, .11, .085, .06, .04, .025], g: .46 }); body(b, { f0: 165, f1: 48, gl: .025, d: .1, g: 1.1, drive: 2.6 }); grit(b, { n: 18, d: .09, f0: 1500, f1: 4200, g: .4 }); push(b, 1.9); }],
-    parry: [.9, 2, .16, b => { air(b, { d: .012, f0: 5600, f1: 2600, q: .8, g: 1.8, k: 3 }); ring(b, { F: [342, 587, 1013, 1711, 2690], D: [.24, .2, .15, .09, .05], g: .3 }); body(b, { f0: 180, f1: 50, gl: .02, d: .1, g: 1.1, drive: 2.4 }); air(b, { d: .3, f0: 1100, f1: 240, q: .8, g: .8, k: 5 }); push(b, 1.6); }],
+    clang: [.8, 3, .12, b => { air(b, { d: .016, f0: 4600, f1: 1800, q: .7, g: 1.8, k: 3 }); ring(b, { F: [187, 331, 547, 913, 1487, 2210], D: [.05, .042, .03, .02, .012, .007], g: .46 }); body(b, { f0: 165, f1: 48, gl: .025, d: .1, g: 1.1, drive: 2.6 }); grit(b, { n: 18, d: .09, f0: 1500, f1: 4200, g: .4 }); push(b, 1.9); }],
+    parry: [.9, 2, .16, b => { air(b, { d: .012, f0: 5600, f1: 2600, q: .8, g: 1.8, k: 3 }); ring(b, { F: [342, 587, 1013, 1711, 2690], D: [.08, .065, .045, .025, .014], g: .34 }); body(b, { f0: 180, f1: 50, gl: .02, d: .1, g: 1.1, drive: 2.4 }); air(b, { d: .3, f0: 1100, f1: 240, q: .8, g: .8, k: 5 }); push(b, 1.6); }],
     block: [.3, 4, .03, b => { body(b, { f0: 420, f1: 160, gl: .011, d: 0.03, g: 0.8, drive: 1.8 }); air(b, { d: .012, f0: 1900, f1: 700, q: .8, g: 1.4, k: 4 }); ring(b, { F: [132, 247, 402, 655], D: [.05, .036, .022, .014], g: .6 }); body(b, { f0: 150, f1: 62, gl: .015, d: .045, g: .9, drive: 2 }); push(b, 1.6); }],
-    tick: [.09, 5, 0, b => { air(b, { d: .008, f0: 4200, f1: 2100, q: .8, g: 1.2, k: 3 }); ring(b, { F: [517, 1190, 2240], D: [.014, .01, .006], g: .4 }); body(b, { f0: 260, f1: 120, gl: .006, d: .012, g: .7, drive: 1.6 }); }],
+    tick: [.09, 5, 0, b => { air(b, { d: .008, f0: 4200, f1: 2100, q: .8, g: 1.2, k: 3 }); ring(b, { F: [517, 1040], D: [.01, .006], g: .4 }); body(b, { f0: 260, f1: 120, gl: .006, d: .012, g: .7, drive: 1.6 }); }],
     chain: [.42, 3, .03, b => { for (let i = 0; i < 9; i++) { const at = .34 * i / 9 + rnd() * .02; ring(b, { at, F: [rr(620, 900), rr(1300, 1900), rr(2400, 3300)], D: [.018, .012, .008], g: rr(.14, .32) }); air(b, { at, d: .008, f0: 3600, f1: 2000, q: 1, g: .5, k: 4 }); } }],
     // ---- moving about
     step: [.09, 6, 0, b => { body(b, { f0: 380, f1: 144, gl: .011, d: 0.01, g: 0.5, drive: 1.8 }); body(b, { f0: 120, f1: 58, gl: .008, d: .016, g: .8 }); air(b, { d: .03, f0: 900, f1: 340, q: .8, g: .8, k: 5 }); grit(b, { n: 4, d: .05, f0: 900, f1: 2300, g: .3, p: 1.2 }); }],
@@ -435,7 +438,7 @@ const BANK = (() => {
   };
   const done = {}, names = Object.keys(T);
   // the crack stays sharp, but the weight behind it is brought up until the hit is as loud as it should feel
-  const LOUD = {}; for (const [k, a] of [['bramm', 1.05], ['sorrel', .92], ['lumen', 1], ['vesper', .8], ['marisol', .92]]) [.21, .27, .37].forEach((l, i) => LOUD[k + (i + 1)] = l * a);
+  const LOUD = {}; for (const [k, a] of [['bramm', 1.06], ['sorrel', 1.04], ['lumen', 1], ['vesper', .97], ['marisol', .96]]) [.23, .3, .4].forEach((l, i) => LOUD[k + (i + 1)] = l * a);
   function seat(b, want) { const N = Math.min(b.length, SR * .05 | 0), rms = g => { let q = 0; for (let i = 0; i < N; i++) { const v = Math.tanh(b[i] * g); q += v * v; } return Math.sqrt(q / N); }; let g = 1; for (let k = 0; k < 14 && rms(g) < want && g < 14; k++) g *= 1.22; for (let i = 0; i < b.length; i++) b[i] = .94 * Math.tanh(b[i] * g); }
   function make(n) { if (done[n]) return done[n]; const [d, k, , fn] = T[n], out = []; for (let i = 0; i < k; i++) { sd = 7919 * (names.indexOf(n) + 1) + i * 131; const b = mk(d); fn(b); let hp = 0, lx = 0, pk = 1e-6; for (let j = 0; j < b.length; j++) { const x = b[j]; hp = .9965 * (hp + x - lx); lx = x; b[j] = hp * Math.min(1, (b.length - j) / 900); pk = Math.max(pk, Math.abs(b[j])); } for (let j = 0; j < b.length; j++) b[j] *= .92 / pk; const wt = LOUD[n]; if (wt) seat(b, wt); out.push(b); } return done[n] = out; }
   { let i = 0; const go = () => { const t = performance.now(); while (i < names.length && performance.now() - t < 12) make(names[i++]); if (i < names.length) setTimeout(go, 30); }; setTimeout(go, 200); }      // built a few at a time while the menu is up
@@ -456,9 +459,9 @@ Object.assign(SFX, { bank: BANK,
   from(x) { this.pn = x === undefined ? 0 : clamp((x - cam.x) / (cam.hh * 2.4), -.55, .55); },
   impact(w = .5) { if (w < .34) this.play('hit0', .62 + .5 * w); else if (w < .86) this.play('hit1', .6 + .3 * w); else { this.play('hit2', .95); if (w > 1) this.play('sub', .6); } },
   // who hit, how hard (0 to about 1.5) and how deep into the combo: their own three sounds, climbing a little as it goes on
-  strike(key, pw, n = 0) { const N = { REND: 'bramm', KNOCKT: 'sorrel', EUREKA: 'lumen', NINJA: 'vesper', SARISSAE: 'marisol' }[key], k = pw < .5 ? 1 : pw < .92 ? 2 : 3; this.play(N + k, (k === 1 ? .95 : k === 2 ? 1.02 : 1.05) + .06 * pw, 1 + .012 * Math.min(14, n)); this.play('thump', k === 1 ? .2 : k === 2 ? .34 : .6); },
+  strike(key, pw, n = 0) { const N = { REND: 'bramm', KNOCKT: 'sorrel', EUREKA: 'lumen', NINJA: 'vesper', SARISSAE: 'marisol' }[key], k = pw < .5 ? 1 : pw < .92 ? 2 : 3; this.play(N + k, (k === 1 ? .95 : k === 2 ? 1.02 : 1.08) + .06 * pw, 1 + .012 * Math.min(14, n)); },
   hit(p) { this.impact(p); }, punch(w = .5) { this.play(w > .7 ? 'hit1' : 'hit0', .4 + .35 * w); }, crack(w = .5) { this.play('hit0', .4 + .4 * w); },
-  swing(p = .5) { this.play(p > .8 ? 'swHeavy' : p > .45 ? 'swPole' : 'swLimb', .28 + .3 * p); },
+  swing(p = .5) { this.play(p > .45 ? 'swPole' : 'swLimb', .14 + .14 * p); },
   boom() { this.play('boom', .85); }, quake() { this.play('quake', 1); this.play('sub', .5); }, subBass() { this.play('sub', .8); }, subWarm(f0, f1, v) { this.play('sub', .9 * v); }, subThump() { this.play('sub', .5, 1.15); },
   clang() { this.play('clang', .75); }, shatter() { this.play('shatter', .8); }, crumble() { this.play('shatter', .4, .7); },
   ko() { this.play('ko', 1); this.play('sub', .8); }, koLite() { this.play('ko', .7, 1.1); },
@@ -471,17 +474,17 @@ Object.assign(SFX, { bank: BANK,
   flick(v = .3) { this.play('tick', v, 1.15); }, ready(big) { if (big) { this.play('load', .4); this.play('drumBig', .55, 1, .3); } else this.play('drum', .24, 1.25); },
   ui() { this.play('ui', .3); }, beep(go) { this.play(go ? 'drumBig' : 'drum', go ? .9 : .6); if (go) this.play('gust', .35, 1.2); },
   // a combo does not play a tune, and nothing is laid over the hits: strike() itself climbs
-  comboNote() { }, comboChord(n, tier) { if (tier >= 3) this.play('brass', .16 + .05 * tier); }, tierUp(t) { this.play('drum', .3 + .05 * t, 1.1); }, comboBank(t) { this.play('drumBig', .26 + .05 * t); },
+  comboNote() { }, comboChord() { }, tierUp() { }, comboBank() { },
   // the world goes silent for a breath, and then it arrives
   crimsonMoon() { if (this.log) this.log.push(['lethal', 1.1, 1, .08, 0]); if (!this.ac || this.ac.state !== 'running') return; const ac = this.ac, t = ac.currentTime, g = this.master.gain, v = this.muted ? 0 : this.vol, t0 = t + .08, lg = this.log; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .005); g.setValueAtTime(0, t0 - .002); g.linearRampToValueAtTime(v, t0); this.log = null; this.play('lethal', 1.1, 1, .08); this.log = lg; }
 });
 // ---- each fighter's weapon has its own voice
 const SND = {
-  rendCleave(p) { SFX.play('airBramm', .34 + .3 * p, p > .8 ? .78 : 1); }, rendSlam(w, n) { SFX.strike('REND', w, n); },
-  ninjaWhip(p) { SFX.play('airVesper', .26 + .16 * p, p > .8 ? .7 : 1); }, ninjaShing(w, n) { SFX.strike('NINJA', w, n); },
-  poleWhoosh(p) { SFX.play('airMarisol', .3 + .24 * p, p > .8 ? .75 : 1); }, lancePierce(w, n) { SFX.strike('SARISSAE', w, n); },
-  bowSnap(p) { SFX.play('string', .3 + .26 * p); }, bowSwing(p) { SFX.play('airSorrel', .28 + .22 * p, p > .8 ? .75 : 1); }, bowThump(w, n) { SFX.strike('KNOCKT', w, n); },
-  whipCrack(p) { SFX.play('airLumen', .32 + .24 * p, p > .8 ? .75 : 1); }, palmThud(w, n) { SFX.strike('EUREKA', w, n); },
+  rendCleave(p) { SFX.play('airBramm', .3 + .16 * p, p > .8 ? .78 : 1); }, rendSlam(w, n) { SFX.strike('REND', w, n); },
+  ninjaWhip(p) { SFX.play('airVesper', .2 + .1 * p, p > .8 ? .7 : 1); }, ninjaShing(w, n) { SFX.strike('NINJA', w, n); },
+  poleWhoosh(p) { SFX.play('airMarisol', .24 + .14 * p, p > .8 ? .75 : 1); }, lancePierce(w, n) { SFX.strike('SARISSAE', w, n); },
+  bowSnap(p) { SFX.play('string', .3 + .26 * p); }, bowSwing(p) { SFX.play('airSorrel', .24 + .14 * p, p > .8 ? .75 : 1); }, bowThump(w, n) { SFX.strike('KNOCKT', w, n); },
+  whipCrack(p) { SFX.play('airLumen', .24 + .14 * p, p > .8 ? .75 : 1); }, palmThud(w, n) { SFX.strike('EUREKA', w, n); },
   chainClink() { SFX.play('chain', .28); }, arrowZip() { SFX.play('fly', .28); }, goldChime() { SFX.play('flap', .4); SFX.play('fly', .24, .9, .05); }, eyeLaser() { SFX.eyeLaser(); }, recallBell() { SFX.recallChime(); }
 };
 // =====================================================================
@@ -532,9 +535,12 @@ const KIT = {
 function charSwing(f, m) {
   const k = KIT[f.key], p = m.smash ? 0.9 : m.air ? 0.5 : 0.35;
   if (!k) { SFX.swing(p); return; }
-  SFX.from(f.x); k.swing(p, f); SFX.from();
+  if (m.shot) { if (!m.jStrike) { SFX.from(f.x); k.swing(p, f); SFX.from(); } } else f.swS = { p, F: f.moveF + 4, use: f.moveUse };
   if (f.J && m.trailSrc) { const tb = trailPts(f, f.J, m.trailSrc); k.trail(f, tb[0]); }
 }
+// a swing is only heard when it hits nothing: contact takes its place, so it is never a whoosh and then a bang
+const m0Quiet = f => !(f.move && f.move.shot);
+function swingHeard(f, m) { const q = f.swS; if (!q) return; if (q.use !== f.moveUse || (f.hasHit && f.hitF >= q.F - 8) || game.frame - (f.hitClock ?? -999) < 4) { f.swS = null; return; } if (f.moveF >= q.F) { f.swS = null; const k = KIT[f.key]; if (k) { SFX.from(f.x); k.swing(q.p, f); SFX.from(); } } }
 // every hit sounds like the weapon that made it
 function charHit(att, dmg, px, py, lx, ly, sound, pw) {
   const k = att && KIT[att.key], w = pw === undefined ? clamp(dmg / 14, .3, 1) : pw;
@@ -1828,7 +1834,7 @@ function applySwing0(m, jid, key, base) {
 // the blade bites the floor at the end of a chop: grit, a crack on finishers, and the camera drops with it
 function slamFX(f, m) {
   if (!f.J || !f.grounded) return; const t = weaponTip(f, f.J), y = f.y, x = clamp(t[0], f.x - 190, f.x + 190); dustFX(x, y, 6 + m.slam * 5, 1.4 + m.slam * .6); camKick(0, 1, 5 + m.slam * 5); game.shake = Math.max(game.shake, 2 + m.slam * 3); shardsFX(x, y, 4 + m.slam * 5, '#cfc6de');
-  if (m.slam > 1) { crackFX(x, y, SLASH_COL[f.key]); SFX.boom(); } else { SFX.land(); SFX.subThump(); }
+  if (m.slam > 1) { crackFX(x, y, SLASH_COL[f.key]); SFX.boom(); } else if (!f.hasHit) SFX.land(.24);
 }
 
 // =====================================================================
@@ -2264,7 +2270,7 @@ function jStrikeFrame(f, m) {
     for (const [w, c, o] of [[13, '#ffbe0b', 0], [5, '#ffffff', 0]]) P({ type: 'line', x: h[0] + dx * 30, y: h[1] + dy * 30, rel: [dx * 96, dy * 96], vx: dx * 1900, vy: dy * 1900, col: c, w, life: 14, add: false });
     P({ type: 'star4', x: h[0] + dx * 14, y: h[1] + dy * 14, size: 44, col: '#ffffff', life: 4, ang: 0.4 });
     for (const k of [-1, 1]) P({ type: 'line', x: h[0], y: h[1], rel: [nx * 40 * k - dx * 14, ny * 40 * k - dy * 14], col: '#ffbe0b', w: 5, life: 8, add: false });
-    SND.bowSnap(1); SFX.arrowWhistle(); SFX.punch(0.6); f.vx -= f.facing * 190; camKick(dx, dy, 10);                  // recoil shoves him back
+    SND.bowSnap(1); f.vx -= f.facing * 190; camKick(dx, dy, 10);                  // recoil shoves him back
   }
   if (m.palm && F === m.jA0) {                             // Eureka: burst of cyan palm wind
     const h = f.J.fHand;
@@ -2292,7 +2298,7 @@ function doSmash(f, confirm) {
   const inp = f.inp, dx = dirX(inp); let d = 'fwd';
   if (inp.up) d = 'up'; else if (inp.down) d = 'down'; else if (dx) f.facing = dx;
   const hm = heavyTune(f, SIGS[f.key][d](f), confirm); startMove(f, hm);
-  if (confirm) { const s = f.ch.scale; P({ type: 'star4', x: f.x, y: f.y - f.h * 0.6, size: 40, col: f.col.glow, life: 8, ang: 0.785 }); SFX.windup(); }
+  if (confirm) { const s = f.ch.scale; P({ type: 'star4', x: f.x, y: f.y - f.h * 0.6, size: 40, col: f.col.glow, life: 8, ang: 0.785 }); }
   f.heavyCD = f.heavyCDMax = hm.iasa + HEAVY_CD;          // next heavy only ~0.6 s after this one fully recovers, hit or miss
 }
 // Heavy L = high-risk K.O. finisher: every heavy gets a readable 13–16 frame wind-up (fast ones are time-stretched,
@@ -2343,7 +2349,7 @@ function heavyTell(f, m, F) {
   if (F === m.heavyA0 - 5) {
     P({ type: 'star4', x: h[0], y: h[1] - 4 * s, size: 46, col: '#ffffff', life: 6, ang: 0 });
     P({ type: 'star4', x: h[0], y: h[1] - 4 * s, size: 30, col: f.col.glow, life: 8, ang: 0.785 });
-    f.hitFlash = Math.max(f.hitFlash || 0, 3); SFX.windup();
+    f.hitFlash = Math.max(f.hitFlash || 0, 3);
   }
 }
 function doSpecial(f) {
@@ -2758,9 +2764,9 @@ const UPB = {
 function sig(f, o) {
   const user = o.onFrame, act = o.sig;
   o.onFrame = (f, fr) => {
-    if (fr === 1) { SFX.windup(); ringFX(f.x, f.y - f.h * 0.55, 70, 6, f.col.glow, 3, 16); }
+    if (fr === 1) { ringFX(f.x, f.y - f.h * 0.55, 70, 6, f.col.glow, 3, 16); }
     if (fr < act && fr % 3 === 0) sparkFX(f.x + (R() - .5) * 60, f.y - f.h * R() * 1.1, 1, f.col.glow, 60, 9, 0, -1, 0.6);
-    if (fr === act) SFX.swing(1);
+    if (fr === act && m0Quiet(f) && f.move.key !== 'iaido') f.swS = { p: .9, F: fr + 4, use: f.moveUse };
     if (user) user(f, fr);
   };
   const m0 = mkMove(f, Object.assign({ landLag: 14, smash: true }, o)); if (o.raw === 1) return m0; if (o.raw === 2) return tiltPlane(m0, f.key, Math.max(0, m0.sig - 3), m0.sig, Math.min(m0.t - 4, m0.sig + 14)); const hm = heavyTurn(m0); return tiltPlane(hm, f.key, Math.max(0, hm.sig - 3), hm.sig, Math.min(hm.t - 4, hm.sig + 14));
@@ -2932,13 +2938,12 @@ const SIGS = {
               if (v.counter > 0) { ninjaCounter(v, f); return; }
               f.iaido.marked.push(v); setState(v, 'HITSTUN'); v.hitstun = 26; v.vx = 0; v.vy = 0; killKB(v); v.hitFlash = 6; v.gravityDisabledTimer = 0.4;
             }
-            SFX.tele(); game.shake = Math.max(game.shake, 4);
+            SFX.play('airVesper', .45, .8); f.swS = null; game.shake = Math.max(game.shake, 4);
           }
           const ia = f.iaido; if (!ia) return;
           if (fr === 17 || fr === 20 || fr === 23) {                                          // hits 1-3: 3% each, held in place
             for (const v of ia.marked) if (v.state !== 'DEAD') { applyHit(f, v, { dmg: 3, ang: 80, bkb: 100, kbg: 0, hs: 2.2 }, v.x, v.y - v.h * .5, -f.facing, false); v.gravityDisabledTimer = 0.2; }
             for (let i = 0; i < 2; i++) { const t = R(); crescentFX(lerp(ia.x1, ia.x2, t), ia.y + (R() - .5) * 30, R() * TAU, 110 * s, 24 * s, 16 * s, i ? '#ffffff' : '#b84dff', 'rgba(120,40,255,0)', 10); }
-            SFX.strike('NINJA', .4);
           }
           if (fr === 27) {                                                                    // hit 4: 7% — heavy horizontal K.O. launch
             for (const v of ia.marked) if (v.state !== 'DEAD') applyHit(f, v, Object.assign({ dmg: 8, ang: 30, bkb: 550, kbg: 13.4 }, SM), v.x, v.y - v.h * .5, -f.facing, false);
@@ -2994,7 +2999,7 @@ const SIGS = {
             for (let i = 0; i < 4; i++) ringFX(x1 + f.facing * i * 18, y1, 4, 30 + i * 22, i % 2 ? '#ffffff' : f.col.glow, 4, 14);
             sparkFX(x1, y1, 16, '#fff3c0', 900, 26);
             for (let i = 0; i < 10; i++) P({ type: 'spark', x: lerp(x1, x2, R() * 0.7), y: y1 + (R() - .5) * 12, vx: f.facing * 900, vy: (R() - .5) * 60, size: 30, col: '#fff3c0', life: 12, drag: 0.92, add: true });
-            f.vx = -f.facing * 320; SFX.beam(); game.shake = Math.max(game.shake, 8);
+            f.vx = -f.facing * 320; SND.bowSnap(.5); game.shake = Math.max(game.shake, 8);
           }
         } });
     },
@@ -3257,7 +3262,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
     const st = att.comboType ? att.comboStep : 0, fin = !hb.tick && att.comboType && att.maxSteps > 1 && st >= att.maxSteps - 1;
     const wt = HIT_WEIGHT[att.key] || 1; freeze([v, att], hb.tick ? 0.05 : (fin ? 0.15 : 0.068 + st * 0.016) * wt + Math.min(3, tier) * 0.011); game.shake = Math.max(game.shake, fin ? 8 : 3.5 + st * 1.5); v.lightHS = 1; v.hsMax = v.hsF; v.hsDir = [lx, ly];
     camKick(lx, ly, fin ? 20 : 7 + st * 3 + tier);
-    if (fin) { P({ type: 'slashcut', x: px, y: py, ang: ang - 0.55, len: 260, life: 9 }); SFX.subWarm(110, 34, 0.55, 0.28); }
+    if (fin) { P({ type: 'slashcut', x: px, y: py, ang: ang - 0.55, len: 260, life: 9 }); }
   }
   else { freeze([v, isProj ? null : att], (!isProj && dmg >= 7 ? clamp(0.03 + dmg * 0.0045, 0.05, 0.1) : clamp(0.018 + dmg * 0.0028, 0.02, 0.055)) * heavyBlade); game.shake = Math.max(game.shake, 2 + dmg * 0.35 * heavyBlade); v.lightHS = 0; }
 }
@@ -3968,7 +3973,7 @@ function hypeHit(att, v, px, py, ang, pw, big, col, stop, strong, hb) {
   rumble(att, big ? 0.9 : 0.25 + 0.3 * pw, 0.5, big ? 200 : 70 + 40 * pw); rumble(v, big ? 1 : 0.4 + 0.35 * pw, 0.8, big ? 280 : 100 + 50 * pw);
   // --- on the beat
   if (att.beatOn && !hb.tick) {
-    addMeter(att, 3 + Math.min(5, att.beatN)); SFX.flick(.42); SFX.play('sub', .42, 1.2);
+    addMeter(att, 3 + Math.min(5, att.beatN)); SFX.play('tick', .2, 1.1);
     for (let i = 0; i < 4; i++) P({ type: 'cut', x: px, y: py, ang: i * Math.PI / 4, len: i % 2 ? 56 : 112 + 6 * Math.min(6, att.beatN), w: i % 2 ? 3 : 5, col: '#ffd84a', hold: 1, delay: 0, life: 7 });
     for (const q of parts) if (q.beat === att.slot + 1) q.life = Math.min(q.life, 1);
     P({ type: 'text', beat: att.slot + 1, x: att.x - att.facing * 26, y: att.y - att.h - 34, txt: att.beatN > 1 ? 'PERFECT \u00d7' + att.beatN : 'PERFECT', col: '#ffe27a', life: 30 });
@@ -4203,6 +4208,7 @@ function updateMove(f) {
   if (f.jSlide && m.jStrike && !(f.grounded && f.moveF <= m.jA1)) f.jSlide = 0;   // slide-in: friction is suspended (physicsSub) — the run speed carries itself, never re-imposed
   if (f.vx * f.facing > 0 && (m.jStrike ? f.grounded && f.moveF <= m.jA1 + 2 : m.sig && m.hb.length && f.moveF <= m.sig + 4)) jNoOvershoot(f);   // lunges stop at the target instead of sailing through it
   if (m.sfxF === f.moveF) charSwing(f, m);
+  if (f.swS) swingHeard(f, m);
   if (m.onFrame) m.onFrame(f, f.moveF);
   if (m.jStrike) jStrikeFrame(f, m);
   if (m.beats) for (let i = 1; i < m.beats.length; i++) { const b = m.beats[i]; if (f.moveF === b.F - 2) charSwing(f, m); if (f.moveF === b.F - 3 && f.grounded) stringStep(f, true); }
