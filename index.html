@@ -304,219 +304,151 @@ const inStage = (x, y) => x > STAGE.left && x < STAGE.right && y > STAGE.top && 
 // =====================================================================
 function audioKick() { SFX.init(); if (SFX.ac && SFX.ac.state === 'suspended') SFX.ac.resume(); }
 const SFX = {
-  ac: null, master: null, noise: null, muted: false, vol: 0.5,
+  ac: null, master: null, muted: false, vol: 0.5,
   setVol(v, muted) { this.vol = v; this.muted = muted; if (this.master) this.master.gain.setTargetAtTime(muted ? 0 : v, this.ac.currentTime, 0.02); },
   init() {
     if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try {
-      this.ac = new AC();
-      this.master = this.ac.createGain(); this.master.gain.value = this.muted ? 0 : this.vol;
-      // master → 5.5 kHz gentle low-pass warmth → DynamicsCompressor (glues combos, rich and weighty) → makeup → speakers
-      const warm = this.ac.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 8000; warm.Q.value = 0.5;
-      const comp = this.ac.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4.5; comp.attack.value = 0.012; comp.release.value = 0.13;
-      this.master.connect(warm); warm.connect(comp); const makeup = this.ac.createGain(); makeup.gain.value = 1.8; comp.connect(makeup); const lim = this.ac.createWaveShaper(), lc = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = i / 2048 - 1, a = Math.abs(x) * 2.5; lc[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.38 * Math.tanh((a - 0.6) / 0.38)); } lim.curve = lc; const lg = this.ac.createGain(); lg.gain.value = 0.4; makeup.connect(lg); lg.connect(lim); lim.connect(this.ac.destination);      // soft ceiling: stacked hits get louder, never crackle
-      const n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 1.8) / Math.tanh(1.8); } this.warmCurve = c;   // subtle warm saturation
-      const len = this.ac.sampleRate; const b = this.ac.createBuffer(1, len, this.ac.sampleRate); const d = b.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = R() * 2 - 1; this.noise = b;
+      this.wire(new AC());
     } catch (e) { this.ac = null; }
   },
+  wire(ac) {      // master → gentle low-pass → compressor → makeup → soft ceiling
+      this.ac = ac; this.bufs = this.rm = this.last = null;
+      this.master = this.ac.createGain(); this.master.gain.value = this.muted ? 0 : this.vol;
+      // master → 5.5 kHz gentle low-pass warmth → DynamicsCompressor (glues combos, rich and weighty) → makeup → speakers
+      const warm = this.ac.createBiquadFilter(); warm.type = 'lowpass'; warm.frequency.value = 9500; warm.Q.value = 0.5;
+      const comp = this.ac.createDynamicsCompressor(); comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4.5; comp.attack.value = 0.012; comp.release.value = 0.13;
+      this.master.connect(warm); warm.connect(comp); const makeup = this.ac.createGain(); makeup.gain.value = 1.8; comp.connect(makeup); const lim = this.ac.createWaveShaper(), lc = new Float32Array(4097); for (let i = 0; i < 4097; i++) { const x = i / 2048 - 1, a = Math.abs(x) * 2.5; lc[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.38 * Math.tanh((a - 0.6) / 0.38)); } lim.curve = lc; const lg = this.ac.createGain(); lg.gain.value = 0.4; makeup.connect(lg); lg.connect(lim); lim.connect(this.ac.destination);      // soft ceiling: stacked hits get louder, never crackle
+  },
   ok() { return this.ac && !this.muted && this.vol > 0.001 && this.ac.state === 'running'; },
-  block() { this.tone('square', 520, 380, 0.07, 0.07); this.nz(2200, 1.2, 0.12, 0.06); },
-  shatter() { this.nz(3000, 0.6, 0.6, 0.5); this.tone('triangle', 1400, 200, 0.25, 0.5); },
-  dash() { this.nz(1800, 0.7, 0.07, 0.08); },
-  env(g, t, a, peak, dec) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); },
-  // CLEAN-AUDIO GUARD: raw static is banned — no high-passed clicks, no wide-band hiss; noise only as a narrow, low-mid air band
-  nz(freq, q, peak, dec, type = 'bandpass', at = 0) {
-    if (type === 'highpass') return; freq = Math.min(freq, type === 'lowpass' ? 900 : 1200); if (type === 'bandpass') q = Math.max(q, 2.5);
-    if (!this.ok()) return; const t = this.ac.currentTime + at;
-    const s = this.ac.createBufferSource(); s.buffer = this.noise;
-    const f = this.ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
-    const g = this.ac.createGain(); this.env(g, t, 0.003, peak, dec);
-    s.connect(f); f.connect(g); g.connect(this.master); s.start(t, R() * 0.5); s.stop(t + dec + 0.06);
-  },
-  tone(type, f0, f1, peak, dur, a = 0.004, at = 0) {
-    if (f0 > 900) return; f1 = Math.min(f1, 900);                   // no thin 900 Hz+ pot-clang partials
-    if (!this.ok()) return; const t = this.ac.currentTime + at;
-    const o = this.ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
-    const g = this.ac.createGain(); this.env(g, t, a, peak, dur); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + a + 0.06);
-  },
-  hit(p) { this.nz(1300 + 700 * p, 1.1, 0.3 + 0.4 * p, 0.06 + 0.08 * p); this.tone('triangle', 240 + 90 * p, 70, 0.22 + 0.3 * p, 0.08 + 0.06 * p); },
-  // Heavy smash: sub-bass drop 130Hz -> 28Hz
-  subBass() {
-    if (!this.ok()) return; const t = this.ac.currentTime;
-    const o = this.ac.createOscillator(); o.type = 'sine';
-    o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(28, t + 0.42);
-    const g = this.ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.0, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.62);
-    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.7);
-    this.nz(800, 0.7, 0.55, 0.16, 'lowpass');
-  },
-  swing(p = 0.5) { this.nz(2600 - 900 * p, 0.8, 0.05 + 0.08 * p, 0.08 + 0.06 * p); },
-  jump() { this.tone('sine', 360, 620, 0.05, 0.07); },
-  airJump() { this.tone('sine', 520, 980, 0.06, 0.08); this.nz(3200, 0.6, 0.04, 0.06); },
-  spark() { this.tone('square', 1900, 3800, 0.04, 0.06); this.tone('sine', 2500, 4300, 0.07, 0.11); },
-  parry() { this.tone('triangle', 1600, 2700, 0.2, 0.25); this.tone('sine', 3300, 3000, 0.08, 0.3); },
-  land() { this.nz(420, 0.8, 0.09, 0.05, 'lowpass'); },
-  ko() { this.subBass(); this.nz(500, 0.5, 0.6, 0.7, 'lowpass'); this.tone('sawtooth', 320, 40, 0.14, 0.75); },
-  burst() { this.tone('sawtooth', 180, 960, 0.18, 0.25); this.nz(1300, 0.6, 0.4, 0.3); },
-  ledge() { this.tone('sine', 980, 760, 0.05, 0.05); },
-  tele() { this.tone('sine', 1000, 150, 0.12, 0.18); this.nz(1900, 1.5, 0.1, 0.2); },
-  beam() { this.tone('sawtooth', 300, 1400, 0.08, 0.18); this.nz(4000, 0.7, 0.12, 0.2); },
-  boom() { this.nz(300, 0.6, 0.7, 0.45, 'lowpass'); this.tone('sine', 110, 30, 0.6, 0.4); },
-  beep(hi) { this.tone('square', hi ? 990 : 660, hi ? 990 : 660, 0.06, hi ? 0.32 : 0.12); },
-  ui() { this.tone('triangle', 700, 900, 0.05, 0.05); },
-  chain(bite) { if (bite) { this.tone('square', 1700, 900, 0.05, 0.08); this.nz(3000, 2, 0.12, 0.08); } else { for (let i = 0; i < 4; i++) this.tone('triangle', 2600 + i * 310, 2400, 0.03, 0.05, 0.002, i * 0.035); } },
-  fizzle() { this.tone('sine', 480, 220, 0.04, 0.1); },
-  wind() { this.nz(900, 0.5, 0.22, 0.45); this.nz(2400, 0.9, 0.08, 0.3); this.tone('sine', 300, 700, 0.04, 0.3); },
-  // Tier 1 — heavy smash: dark-iron anvil-and-slab thud (sub drop + low-mid iron body), never a bright clang
-  clang() { this.subWarm(125, 32, 0.75, 0.32); this.ironBody([160, 240, 330], 0.22, 0.12); this.punch(1); },
-  // Tier 2 — 80 ms dead silence, then a distorted 150→24 Hz WaveShaper sub-bass drop + metallic ring
-  crimsonMoon() {
-    if (!this.ac || this.ac.state !== 'running') return;
-    const ac = this.ac, t = ac.currentTime, g = this.master.gain, v = this.muted ? 0 : this.vol, t0 = t + 0.08;
-    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 0.005); g.setValueAtTime(0, t0 - 0.002); g.linearRampToValueAtTime(v, t0);
-    if (!this.ok()) return;
-    if (!this.drive) { const n = 2048, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; c[i] = Math.tanh(x * 5.5) * 0.92; } this.drive = c; }
-    const o = ac.createOscillator(), o2 = ac.createOscillator(); o.type = 'sine'; o2.type = 'triangle';
-    o.frequency.setValueAtTime(150, t0); o.frequency.exponentialRampToValueAtTime(24, t0 + 0.72);
-    o2.frequency.setValueAtTime(75, t0); o2.frequency.exponentialRampToValueAtTime(12, t0 + 0.72);
-    const g2 = ac.createGain(); g2.gain.value = 0.45; const pre = ac.createGain(); pre.gain.value = 2.6;
-    const ws = ac.createWaveShaper(); ws.curve = this.drive; ws.oversample = '4x';
-    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
-    const env = ac.createGain(); env.gain.setValueAtTime(0.0001, t0); env.gain.exponentialRampToValueAtTime(0.95, t0 + 0.012); env.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.0);
-    o.connect(pre); o2.connect(g2); g2.connect(pre); pre.connect(ws); ws.connect(lp); lp.connect(env); env.connect(this.master);
-    o.start(t0); o2.start(t0); o.stop(t0 + 1.05); o2.stop(t0 + 1.05);
-    for (const [fq, pk, d] of [[523, 0.07, 1.6], [1307, 0.05, 1.3], [2093, 0.035, 1.0], [3349, 0.025, 0.8], [4561, 0.018, 0.6]]) this.tone('sine', fq, fq * 0.995, pk, d, 0.003, 0.08);
-    this.nz(6200, 1.2, 0.18, 0.22, 'highpass', 0.08); this.nz(300, 0.6, 0.5, 0.3, 'lowpass', 0.08);
-  },
-  koLite() { this.nz(500, 0.5, 0.45, 0.5, 'lowpass'); this.tone('triangle', 900, 300, 0.06, 0.4); },
-  windup() { this.tone('sawtooth', 90, 420, 0.06, 0.32, 0.02); this.nz(600, 0.8, 0.08, 0.3, 'lowpass'); }
 };
 // =====================================================================
-//  LAYERED SOUND DESIGN — every effect is several shaped layers (pitch-dropped bodies, high-passed transients,
-//  narrow high-Q air slices, detuned metal partials) into the master compressor. No bare beeps, no raw noise.
+//  SOUND — every effect is built once, sample by sample, from the things that make real ones: the slap of contact, grit
+//  breaking, a body driven into saturation, air torn by an edge, wood, steel and stone ringing for as long as they would.
+//  No notes, no chirps, no beeps. Each has several takes, and no two plays are quite alike.
 // =====================================================================
-Object.assign(SFX, {
-  // oscillator layer: pitch glide, optional filter, optional detune (cents) and vibrato
-  osc(type, f0, f1, peak, dur, o = {}) {
-    if (f0 > 900) return; f1 = Math.min(f1, 900);                   // CLEAN-AUDIO GUARD: no thin 900 Hz+ pot-clang partials (FM slices exempt)
-    if (!this.ok()) return; const ac = this.ac, t = ac.currentTime + (o.at || 0), a = o.a || 0.003;
-    const os = ac.createOscillator(); os.type = type; if (o.detune) os.detune.value = o.detune;
-    if (o.glint) { os.frequency.setValueAtTime(f0 * o.glint, t); os.frequency.exponentialRampToValueAtTime(f0, t + 0.018); os.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur); }
-    else { os.frequency.setValueAtTime(f0, t); os.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur); }
-    if (o.vib) { const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = o.vib[0]; lg.gain.value = o.vib[1]; l.connect(lg); lg.connect(os.frequency); l.start(t); l.stop(t + dur + a + 0.06); }
-    const g = ac.createGain(); this.env(g, t, a, peak, dur); let node = os;
-    if (o.filter) { const fl = ac.createBiquadFilter(); fl.type = o.filter[0]; fl.frequency.value = o.filter[1]; fl.Q.value = o.filter[2] || 0.8; node.connect(fl); node = fl; }
-    node.connect(g); g.connect(this.master); os.start(t); os.stop(t + dur + a + 0.06);
+const BANK = (() => {
+  const SR = 44100, TAU = Math.PI * 2; let sd = 1; const rnd = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ sd >>> 15, 1 | sd); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, rr = (a, b) => a + (b - a) * rnd();
+  const mk = d => new Float32Array(SR * d | 0), bell = (u, p = 1.6, k = .8) => Math.pow(Math.sin(Math.PI * Math.pow(u, k)), p);
+  // filtered air: the filter glides f0 → f1 (or follows path), the loudness follows env
+  function air(b, o) {
+    const n0 = (o.at || 0) * SR | 0, N = Math.min(b.length - n0, o.d * SR | 0), q = 1 / (o.q || .8), ty = o.type || 'bp', path = o.path || (u => o.f0 * Math.pow(o.f1 / o.f0, u)), env = o.env || (u => Math.exp(-u * (o.k || 6)) * Math.min(1, u * N / (SR * .0006)));
+    let a = 0, c = 0, g = 0, G1 = 0, G2 = 0, G3 = 0, tb = 1, tn = 1, amp = 0;
+    for (let i = 0; i < N; i++) { const u = i / N; if (i % 16 === 0) { g = Math.tan(Math.PI * Math.min(.45, path(u) / SR)); G1 = 1 / (1 + g * (g + q)); G2 = g * G1; G3 = g * G2; amp = env(u) * o.g; if (o.turb && i % 512 === 0) tn = 1 - o.turb * rnd(); tb += (tn - tb) * .06; }
+      const x = rnd() * 2 - 1, v3 = x - c, v1 = G1 * a + G2 * v3, v2 = c + G2 * a + G3 * v3; a = 2 * v1 - a; c = 2 * v2 - c; b[n0 + i] += (ty === 'bp' ? v1 * q * 2.9 : ty === 'lp' ? v2 * 1.3 : x - q * v1 - v2) * amp * tb; }
+  }
+  // the weight: a low body that drops fast and is pushed into saturation
+  function body(b, o) { const n0 = (o.at || 0) * SR | 0, N = Math.min(b.length - n0, (o.d * 7) * SR | 0); let ph = o.ph || 0; const dr = o.drive || 1, dn = Math.tanh(dr); for (let i = 0; i < N; i++) { const t = i / SR; ph += TAU * (o.f1 + (o.f0 - o.f1) * Math.exp(-t / o.gl)) / SR; b[n0 + i] += Math.tanh(dr * Math.sin(ph) * (1 + .12 * Math.sin(ph * .5))) / dn * Math.exp(-t / o.d) * Math.min(1, t / (o.a || .0008)) * o.g * .72; } }
+  // something solid ringing: partials that are not in tune with each other and die at their own speed
+  function ring(b, o) { const n0 = (o.at || 0) * SR | 0; o.F.forEach((f, j) => { f *= rr(.975, 1.025); const d = Array.isArray(o.D) ? o.D[j] : o.D / (1 + j * .35), N = Math.min(b.length - n0, d * 7 * SR | 0), w = TAU * f / SR, p = rnd() * TAU, g = 1.5 * o.g * (o.G ? o.G[j] : 1 / (1 + j * .5)); for (let i = 0; i < N; i++) b[n0 + i] += Math.sin(p + w * i) * Math.exp(-i / SR / d) * Math.min(1, i / 30) * g; }); }
+  // grit: many tiny breaks, thick at first and then scattered
+  function grit(b, o) { for (let k = 0; k < o.n; k++) { const t = (o.at || 0) + o.d * Math.pow(rnd(), o.p || 2), f = o.f0 * Math.pow(o.f1 / o.f0, rnd()), fall = 1 - .75 * (t - (o.at || 0)) / o.d; air(b, { at: t, d: rr(.003, o.len || .012), f0: f * 1.2, f1: f * .8, q: rr(.8, 2.2), g: 1.5 * o.g * fall * rr(.25, 1), k: 5 }); } }
+  const push = (b, k) => { const n = Math.tanh(k); for (let i = 0; i < b.length; i++) b[i] = Math.tanh(b[i] * k) / n; };
+  function whoosh(b, o) { const e = u => bell(u, o.p || 2, o.k || .72); air(b, { d: o.d, at: o.at, q: o.q || 1.3, g: o.g, turb: o.turb === undefined ? .5 : o.turb, env: e, path: u => o.f0 + (o.f1 - o.f0) * bell(u, 1.3, o.k || .72) }); }
+  function reverse(b) { b.reverse(); }
+  const T = {      // name: [seconds, takes, room, recipe]
+    // ---- being hit
+    hit0: [.2, 5, .10, b => { body(b, { f0: 560, f1: 213, gl: .011, d: 0.022, g: 0.85, drive: 1.8 }); air(b, { d: .014, f0: 3400, f1: 1500, q: .7, g: 1.5, k: 5 }); air(b, { d: .05, f0: 900, f1: 320, q: .8, g: 1.5, k: 6 }); body(b, { f0: 230, f1: 72, gl: .014, d: .036, g: .85, drive: 1.8 }); grit(b, { n: 7, d: .035, f0: 700, f1: 2600, g: .5 }); push(b, 1.5); }],
+    hit1: [.34, 5, .14, b => { body(b, { f0: 500, f1: 190, gl: .011, d: 0.032, g: 1.25, drive: 1.8 }); air(b, { d: .018, f0: 3800, f1: 1300, q: .6, g: 1.8, k: 5 }); air(b, { d: .08, f0: 780, f1: 210, q: .7, g: 2, k: 6 }); body(b, { f0: 210, f1: 56, gl: .02, d: .06, g: 1, drive: 2.4 }); grit(b, { n: 16, d: .06, f0: 500, f1: 2800, g: .65 }); air(b, { at: .01, d: .16, f0: 420, f1: 120, q: .7, type: 'lp', g: 1.1, k: 5 }); push(b, 2); }],
+    hit2: [.85, 4, .24, b => { body(b, { f0: 430, f1: 163, gl: .011, d: 0.05, g: 1.7, drive: 1.8 }); air(b, { d: .024, f0: 4200, f1: 1000, q: .55, g: 2.2, k: 4 }); air(b, { d: .12, f0: 700, f1: 150, q: .6, g: 2.6, k: 5 }); body(b, { f0: 190, f1: 46, gl: .03, d: .1, g: 1.25, drive: 3 }); body(b, { at: .012, f0: 74, f1: 34, gl: .09, d: .17, g: .75, drive: 1.6 }); grit(b, { n: 34, d: .11, f0: 380, f1: 3000, g: .85, len: .016 }); air(b, { at: .02, d: .5, f0: 340, f1: 70, q: .7, type: 'lp', g: 1.5, k: 5 }); push(b, 2.6); }],
+    // ---- what hit them
+    greatsword: [.45, 4, .18, b => { body(b, { f0: 390, f1: 148, gl: .011, d: 0.045, g: 1.3, drive: 1.8 }); air(b, { d: .075, f0: 2600, f1: 420, q: .9, g: 1.3, k: 4 }); ring(b, { F: [146, 233, 391, 622, 1010], D: [.075, .06, .045, .035, .02], g: .5 }); body(b, { f0: 150, f1: 44, gl: .03, d: .085, g: .9, drive: 2.4 }); push(b, 1.8); }],
+    cut: [.28, 5, .13, b => { air(b, { d: .075, f0: 5200, f1: 700, q: 1, g: .62, k: 3 }); air(b, { at: .012, d: .05, f0: 1100, f1: 300, q: 1, g: 1, k: 4 }); ring(b, { F: [1870, 2760, 4130], D: [.05, .036, .02], g: .075 }); body(b, { f0: 430, f1: 163, gl: .011, d: 0.025, g: 0.8, drive: 1.8 }); body(b, { f0: 180, f1: 70, gl: .012, d: .035, g: .8 }); }],
+    pierce: [.28, 4, .13, b => { air(b, { d: .02, f0: 4600, f1: 1700, q: .8, g: 1.5, k: 4 }); air(b, { at: .008, d: .05, f0: 1300, f1: 260, q: .9, g: 1.6, k: 5 }); ring(b, { F: [214, 473, 866, 1420], D: [.05, .036, .026, .015], g: .32 }); body(b, { f0: 170, f1: 58, gl: .015, d: .045, g: .8, drive: 2 }); push(b, 1.4); }],
+    bowhit: [.3, 4, .13, b => { air(b, { d: .012, f0: 2900, f1: 1200, q: .8, g: 1.5, k: 4 }); ring(b, { F: [286, 517, 842, 1290], D: [.03, .022, .015, .01], g: .7 }); body(b, { f0: 190, f1: 66, gl: .012, d: .04, g: .8, drive: 2 }); air(b, { at: .012, d: .14, f0: 260, f1: 180, q: 6, g: .5, k: 5 }); push(b, 1.5); }],
+    fist: [.26, 5, .12, b => { body(b, { f0: 470, f1: 179, gl: .011, d: 0.028, g: 1.1, drive: 1.8 }); air(b, { d: .01, f0: 2300, f1: 1100, q: .7, g: 2, k: 3 }); air(b, { at: .003, d: .045, f0: 640, f1: 190, q: .7, g: 2.2, k: 5 }); body(b, { f0: 200, f1: 62, gl: .014, d: .05, g: 1, drive: 2.6 }); push(b, 1.7); }],
+    // ---- air
+    swBig: [.42, 4, .10, b => { whoosh(b, { d: .4, f0: 90, f1: 520, q: 1, g: 2.4, turb: .6 }); whoosh(b, { d: .34, at: .04, f0: 420, f1: 1500, q: 1.6, g: .5, p: 3 }); }],
+    swBlade: [.2, 5, .08, b => { whoosh(b, { d: .16, f0: 700, f1: 2500, q: 1.5, g: 1.2, p: 2.4 }); whoosh(b, { d: .11, at: .025, f0: 2600, f1: 5600, q: 2.2, g: .34, p: 3 }); }],
+    swPole: [.3, 4, .09, b => { whoosh(b, { d: .26, f0: 170, f1: 880, q: 1.4, g: 1.8, turb: .4 }); whoosh(b, { d: .16, at: .06, f0: 900, f1: 2300, q: 2, g: .35, p: 3 }); }],
+    swLimb: [.2, 5, .07, b => { whoosh(b, { d: .15, f0: 240, f1: 1150, q: 1.1, g: 1.5 }); grit(b, { n: 5, d: .08, at: .04, f0: 300, f1: 900, g: .25, p: 1 }); }],
+    swHeavy: [.5, 3, .16, b => { whoosh(b, { d: .46, f0: 70, f1: 620, q: .8, g: 2.8, turb: .65, k: .9 }); whoosh(b, { d: .3, at: .12, f0: 500, f1: 2300, q: 1.4, g: .6, p: 3 }); push(b, 1.2); }],
+    string: [.34, 4, .12, b => { const N = 330, L = new Float32Array(N); for (let i = 0; i < N; i++) L[i] = L[Math.max(0, i - 1)] * .6 + (rnd() * 2 - 1) * .5; let k = 0, s = 0; for (let i = 0; i < b.length; i++) { const y = .5 * (L[k] + L[(k + 1) % N]) * .972; b[i] += L[k] * 1.1 * Math.exp(-i / SR / .07); L[k] = y; k = (k + 1) % N; } air(b, { d: .012, f0: 1900, f1: 800, q: .8, g: .6, k: 4 }); body(b, { f0: 170, f1: 78, gl: .012, d: .035, g: .7, drive: 1.6 }); whoosh(b, { d: .14, at: .01, f0: 900, f1: 1900, q: 1.6, g: .25 }); }],
+    fly: [.3, 3, .10, b => { air(b, { d: .28, f0: 2100, f1: 620, q: 2.4, g: 1, env: u => bell(u, 1.4, .5) * (.7 + .3 * Math.sin(u * 150)) }); }],
+    // ---- stone
+    quake: [1.5, 3, .34, b => { body(b, { f0: 330, f1: 125, gl: .011, d: 0.09, g: 1.7, drive: 1.8 }); air(b, { d: .03, f0: 3200, f1: 700, q: .5, g: 2.4, k: 3 }); body(b, { f0: 128, f1: 33, gl: .05, d: .24, g: 1.5, drive: 3 }); air(b, { d: .22, f0: 620, f1: 110, q: .6, g: 3, k: 4 }); grit(b, { n: 110, d: .34, f0: 200, f1: 1500, g: 1.5, len: .024 }); grit(b, { n: 70, d: 1.15, at: .08, f0: 420, f1: 2900, g: .36, len: .014, p: 1.7 }); air(b, { at: .03, d: 1.3, f0: 190, f1: 52, q: .7, type: 'lp', g: 2.4, k: 4.5, turb: .5 }); push(b, 2.4); }],
+    boom: [1, 3, .3, b => { body(b, { f0: 340, f1: 129, gl: .011, d: 0.07, g: 1.4, drive: 1.8 }); air(b, { d: .02, f0: 2500, f1: 700, q: .6, g: 1.8, k: 3 }); body(b, { f0: 118, f1: 34, gl: .05, d: .17, g: 1.4, drive: 2.6 }); air(b, { d: .8, f0: 520, f1: 60, q: .7, type: 'lp', g: 2.4, k: 5.5, turb: .4 }); grit(b, { n: 26, d: .2, f0: 300, f1: 1700, g: .6, len: .02 }); push(b, 2.2); }],
+    sub: [.7, 1, .05, b => { body(b, { f0: 96, f1: 32, gl: .07, d: .15, g: 1, drive: 1.6, a: .003 }); }],
+    shatter: [1.1, 2, .32, b => { body(b, { f0: 480, f1: 182, gl: .011, d: 0.05, g: 1.2, drive: 1.8 }); air(b, { d: .03, f0: 5200, f1: 1500, q: .6, g: 2, k: 3 }); body(b, { f0: 140, f1: 38, gl: .04, d: .14, g: 1.1, drive: 2.4 }); grit(b, { n: 80, d: .7, f0: 1300, f1: 5200, g: .55, len: .016, p: 2.2 }); for (let i = 0; i < 9; i++) ring(b, { at: .4 * rnd() * rnd(), F: [rr(900, 2600), rr(2600, 4200)], D: [.03, .016], g: .13 }); push(b, 1.6); }],
+    // ---- the end of somebody
+    ko: [2.2, 2, .42, b => { body(b, { f0: 380, f1: 144, gl: .011, d: 0.09, g: 1.8, drive: 1.8 }); air(b, { d: .035, f0: 5000, f1: 700, q: .5, g: 2.6, k: 3 }); body(b, { f0: 150, f1: 28, gl: .09, d: .36, g: 1.6, drive: 3.4 }); air(b, { d: .4, f0: 900, f1: 120, q: .5, g: 3, k: 4 }); air(b, { at: .05, d: 1.9, f0: 1500, f1: 70, q: .6, type: 'lp', g: 1.5, k: 4.6, turb: .6 }); grit(b, { n: 70, d: .5, f0: 240, f1: 2600, g: .8, len: .024 }); push(b, 2.8); }],
+    lethal: [2, 1, .45, b => { body(b, { f0: 360, f1: 137, gl: .011, d: 0.1, g: 1.8, drive: 1.8 }); air(b, { d: .02, f0: 6000, f1: 1200, q: .5, g: 2.4, k: 3 }); body(b, { f0: 132, f1: 25, gl: .14, d: .42, g: 1.7, drive: 5 }); body(b, { f0: 66, f1: 24, gl: .2, d: .5, g: .9, drive: 2 }); ring(b, { F: [97, 163, 271, 449, 733], D: [.6, .45, .3, .2, .12], g: .24 }); air(b, { d: 1.6, f0: 800, f1: 60, q: .6, type: 'lp', g: 1.6, k: 4.5, turb: .5 }); push(b, 2.4); }],
+    // ---- steel on steel, and on a guard
+    clang: [.8, 3, .3, b => { air(b, { d: .016, f0: 4600, f1: 1800, q: .7, g: 1.8, k: 3 }); ring(b, { F: [187, 331, 547, 913, 1487, 2210], D: [.13, .11, .085, .06, .04, .025], g: .46 }); body(b, { f0: 165, f1: 48, gl: .025, d: .1, g: 1.1, drive: 2.6 }); grit(b, { n: 18, d: .09, f0: 1500, f1: 4200, g: .4 }); push(b, 1.9); }],
+    parry: [.9, 2, .34, b => { air(b, { d: .012, f0: 5600, f1: 2600, q: .8, g: 1.8, k: 3 }); ring(b, { F: [342, 587, 1013, 1711, 2690], D: [.24, .2, .15, .09, .05], g: .3 }); body(b, { f0: 180, f1: 50, gl: .02, d: .1, g: 1.1, drive: 2.4 }); air(b, { d: .3, f0: 1100, f1: 240, q: .8, g: .8, k: 5 }); push(b, 1.6); }],
+    block: [.3, 4, .14, b => { body(b, { f0: 420, f1: 160, gl: .011, d: 0.03, g: 0.8, drive: 1.8 }); air(b, { d: .012, f0: 1900, f1: 700, q: .8, g: 1.4, k: 4 }); ring(b, { F: [132, 247, 402, 655], D: [.05, .036, .022, .014], g: .6 }); body(b, { f0: 150, f1: 62, gl: .015, d: .045, g: .9, drive: 2 }); push(b, 1.6); }],
+    tick: [.09, 5, .06, b => { air(b, { d: .008, f0: 4200, f1: 2100, q: .8, g: 1.2, k: 3 }); ring(b, { F: [517, 1190, 2240], D: [.014, .01, .006], g: .4 }); body(b, { f0: 260, f1: 120, gl: .006, d: .012, g: .7, drive: 1.6 }); }],
+    chain: [.42, 3, .14, b => { for (let i = 0; i < 9; i++) { const at = .34 * i / 9 + rnd() * .02; ring(b, { at, F: [rr(620, 900), rr(1300, 1900), rr(2400, 3300)], D: [.018, .012, .008], g: rr(.14, .32) }); air(b, { at, d: .008, f0: 3600, f1: 2000, q: 1, g: .5, k: 4 }); } }],
+    // ---- moving about
+    step: [.09, 6, .05, b => { body(b, { f0: 380, f1: 144, gl: .011, d: 0.01, g: 0.5, drive: 1.8 }); body(b, { f0: 120, f1: 58, gl: .008, d: .016, g: .8 }); air(b, { d: .03, f0: 900, f1: 340, q: .8, g: .8, k: 5 }); grit(b, { n: 4, d: .05, f0: 900, f1: 2300, g: .3, p: 1.2 }); }],
+    land: [.22, 4, .10, b => { body(b, { f0: 330, f1: 125, gl: .011, d: 0.02, g: 0.5, drive: 1.8 }); body(b, { f0: 135, f1: 48, gl: .014, d: .04, g: 1, drive: 1.8 }); air(b, { d: .07, f0: 700, f1: 190, q: .7, g: 1.4, k: 5 }); grit(b, { n: 9, d: .11, f0: 700, f1: 2400, g: .4 }); }],
+    jump: [.2, 4, .06, b => { body(b, { f0: 110, f1: 64, gl: .01, d: .018, g: .5 }); whoosh(b, { d: .17, f0: 260, f1: 980, q: .9, g: 1, k: .55 }); grit(b, { n: 5, d: .04, f0: 700, f1: 1800, g: .35 }); }],
+    flap: [.24, 4, .08, b => { whoosh(b, { d: .1, f0: 220, f1: 900, q: .9, g: 1.5, k: .6 }); whoosh(b, { d: .13, at: .075, f0: 300, f1: 1300, q: 1, g: 1, k: .6 }); }],
+    dash: [.26, 4, .09, b => { body(b, { f0: 120, f1: 50, gl: .014, d: .03, g: .6 }); whoosh(b, { d: .24, f0: 190, f1: 1250, q: .9, g: 1.8, k: .5, turb: .6 }); grit(b, { n: 8, d: .08, f0: 800, f1: 2400, g: .3 }); }],
+    vanish: [.42, 3, .2, b => { air(b, { d: .2, f0: 260, f1: 2300, q: 1, g: 1.6, env: u => u * u * u * (1 - Math.pow(u, 14)) }); air(b, { at: .19, d: .2, f0: 900, f1: 130, q: .8, g: 1.6, k: 5 }); body(b, { at: .19, f0: 140, f1: 44, gl: .02, d: .05, g: 1, drive: 1.8 }); }],
+    gust: [.8, 2, .22, b => { whoosh(b, { d: .76, f0: 130, f1: 850, q: .8, g: 2.4, turb: .7, k: .6 }); whoosh(b, { d: .5, at: .06, f0: 700, f1: 2400, q: 1.4, g: .5, k: .6 }); }],
+    // ---- gathering, tearing, letting go
+    load: [.42, 3, .12, b => { air(b, { d: .4, f0: 110, f1: 640, q: .9, g: 1.8, turb: .4, env: u => Math.pow(u, 1.8) * Math.min(1, (1 - u) * 14) }); body(b, { f0: 40, f1: 58, gl: .2, d: .22, g: .3, a: .22 }); }],
+    tear: [.6, 2, .22, b => { const w = [55, 82.7, 110.9]; for (let i = 0; i < b.length; i++) { const t = i / SR, e = Math.min(1, t / .006) * Math.exp(-t / .16); let v = 0; for (const f of w) v += ((t * f * (1 + .25 * Math.exp(-t / .05))) % 1) * 2 - 1; b[i] += v * .3 * e * (.7 + .3 * Math.sin(t * 380)); } air(b, { d: .45, f0: 3200, f1: 600, q: .8, g: 1.5, k: 4.5, turb: .7 }); body(b, { f0: 150, f1: 42, gl: .03, d: .1, g: 1, drive: 2.4 }); push(b, 2.2); let z = 0; for (let i = 0; i < b.length; i++) { z += (b[i] - z) * .42; b[i] = z; } }],
+    burst: [.9, 2, .3, b => { air(b, { d: .02, f0: 3600, f1: 900, q: .6, g: 1.8, k: 3 }); body(b, { f0: 160, f1: 36, gl: .05, d: .17, g: 1.3, drive: 2.8 }); whoosh(b, { d: .7, f0: 130, f1: 760, q: .9, g: .8, k: .32, turb: .5 }); push(b, 2); }],
+    // ---- drums for the big moments, a click for the menus
+    drum: [.8, 3, .3, b => { body(b, { f0: 300, f1: 114, gl: .011, d: 0.05, g: 0.8, drive: 1.8 }); body(b, { f0: 122, f1: 61, gl: .02, d: .13, g: 1.2, drive: 1.9 }); ring(b, { F: [98, 156, 208], D: [.12, .08, .05], g: .3 }); air(b, { d: .03, f0: 1400, f1: 500, q: .7, g: 1.4, k: 4 }); }],
+    drumBig: [1.6, 2, .4, b => { body(b, { f0: 260, f1: 99, gl: .011, d: 0.08, g: 1.1, drive: 1.8 }); body(b, { f0: 104, f1: 41, gl: .035, d: .26, g: 1.5, drive: 2.4 }); ring(b, { F: [66, 104, 151, 213], D: [.24, .17, .11, .07], g: .34 }); air(b, { d: .04, f0: 1800, f1: 420, q: .6, g: 1.8, k: 4 }); air(b, { d: 1, f0: 420, f1: 60, q: .7, type: 'lp', g: 1, k: 5 }); push(b, 1.7); }],
+    brass: [1.2, 2, .38, b => { let z = 0, y = 0; for (let i = 0; i < b.length; i++) { const t = i / SR, e = Math.min(1, t / .02) * Math.exp(-t / .3); let v = 0; for (const f of [41.2, 61.9, 82.1, 82.9, 123.4]) v += ((t * f) % 1) * 2 - 1; const c = .02 + .12 * Math.exp(-t / .14); z += (Math.tanh(v * .8) - z) * c; y += (z - y) * c; b[i] += y * e; } body(b, { f0: 96, f1: 41, gl: .03, d: .16, g: .7, drive: 2 }); push(b, 1.8); }],
+    ui: [.06, 3, .03, b => { air(b, { d: .006, f0: 2600, f1: 1300, q: .9, g: .8, k: 3 }); body(b, { f0: 210, f1: 105, gl: .006, d: .011, g: .7 }); }]
+  };
+  const done = {}, names = Object.keys(T);
+  function make(n) { if (done[n]) return done[n]; const [d, k, , fn] = T[n], out = []; for (let i = 0; i < k; i++) { sd = 7919 * (names.indexOf(n) + 1) + i * 131; const b = mk(d); fn(b); let hp = 0, lx = 0, pk = 1e-6; for (let j = 0; j < b.length; j++) { const x = b[j]; hp = .9965 * (hp + x - lx); lx = x; b[j] = hp * Math.min(1, (b.length - j) / 900); pk = Math.max(pk, Math.abs(b[j])); } for (let j = 0; j < b.length; j++) b[j] *= .92 / pk; out.push(b); } return done[n] = out; }
+  { let i = 0; const go = () => { const t = performance.now(); while (i < names.length && performance.now() - t < 12) make(names[i++]); if (i < names.length) setTimeout(go, 30); }; setTimeout(go, 200); }      // built a few at a time while the menu is up
+  return { T, make, names, SR };
+})();
+Object.assign(SFX, { bank: BANK,
+  // v loudness · r speed · at delay · send how much of the room
+  play(n, v = 1, r = 1, at = 0, send) {
+    if (this.log) this.log.push([n, v, r, at, this.pn || 0, send]);
+    if (!this.ok()) return; const ac = this.ac, t = ac.currentTime + at, L = this.last || (this.last = {}); if (Math.abs((L[n] || -1) - t) < .016) return; L[n] = t;
+    const B = this.bufs || (this.bufs = {}), set = B[n] || (B[n] = BANK.make(n).map(d => { const b = ac.createBuffer(1, d.length, BANK.SR); b.getChannelData(0).set(d); return b; }));
+    const U = this.used || (this.used = {}); let i = Math.random() * set.length | 0; if (set.length > 1 && i === U[n]) i = (i + 1) % set.length; U[n] = i;      // never the same take twice running
+    const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = set[i]; s.playbackRate.value = r * (.955 + Math.random() * .09); g.gain.value = .36 * v * (.92 + Math.random() * .16); s.connect(g); let out = g;
+    if (this.pn && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = this.pn; g.connect(p); out = p; } out.connect(this.master);
+    const w = send === undefined ? BANK.T[n][2] : send; if (w > .02) { const e = ac.createGain(); e.gain.value = w; out.connect(e); e.connect(this.room()); } s.start(t);
   },
-  // filtered-noise layer whose filter frequency sweeps f0 → f1 (air slices, whooshes, transients)
-  nzS(f0, f1, q, peak, dur, type = 'bandpass', at = 0) {
-    if (type === 'highpass') return; const cap = type === 'lowpass' ? 900 : 1200; f0 = Math.min(f0, cap); f1 = Math.min(f1, cap); if (type === 'bandpass') q = Math.max(q, 2.5);
-    if (!this.ok()) return; const ac = this.ac, t = ac.currentTime + at;
-    const s = ac.createBufferSource(); s.buffer = this.noise;
-    const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-    // a narrow band of noise carries only a sliver of the energy: give it back so the slice is audible, not a faint hiss
-    const fm = Math.sqrt(f0 * Math.max(20, f1)), bw = type === 'bandpass' ? fm / q : type === 'lowpass' ? fm : 24000;
-    const g = ac.createGain(); this.env(g, t, 0.002, peak * clamp(Math.sqrt(24000 / bw) * 0.7, 1, 8), dur);
-    s.connect(f); f.connect(g); g.connect(this.master); s.start(t, R() * 0.5); s.stop(t + dur + 0.06);
-  },
-  // the impact punch under every melee hit: sine body 130 → 42 Hz in 75 ms + an 18 ms high-passed 1.8 kHz crack
-  // the impact punch under every melee hit: warm sine body 130 → 42 Hz + a damped triangle knock 210 → 70 Hz (no click)
-  // CRACK — the transient that makes a hit "land": 22 ms of bright noise (band ~2.4 kHz, under the 5.5 kHz master
-  // low-pass) + a 9 ms mid slap; layered with the punch body below
-  crack(w = 0.5) {
-    if (!this.ok()) return; const ac = this.ac, t = ac.currentTime;
-    for (const [fq, q, pk, d] of [[2400, 0.9, 0.16 + 0.12 * w, 0.022], [620, 1.4, 0.22 + 0.16 * w, 0.03]]) {
-      const s = ac.createBufferSource(); s.buffer = this.noise; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fq; f.Q.value = q;
-      const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk * 2.2, t + 0.0015); g.gain.exponentialRampToValueAtTime(0.0008, t + d);
-      s.connect(f); f.connect(g); g.connect(this.master); s.start(t, R() * 0.5); s.stop(t + d + 0.03);
-    }
-  },
-  punch(w = 0.5) {
-    this.osc('sine', 130, 42, 0.32 + 0.4 * w, 0.08, { a: 0.002 });
-    this.osc('triangle', 210, 70, 0.08 + 0.08 * w, 0.06, { a: 0.002, filter: ['lowpass', 1200, 0.7] });
-  },
-  // sub-bass drop through a subtle warm WaveShaper saturation (chest-punch weight)
-  subWarm(f0, f1, peak, dur, at = 0) {
-    if (!this.ok()) return; const ac = this.ac, t = ac.currentTime + at, o = ac.createOscillator(); o.type = 'sine';
-    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    const pre = ac.createGain(); pre.gain.value = 1.6; const ws = ac.createWaveShaper(); ws.curve = this.warmCurve; ws.oversample = '2x';
-    const g = ac.createGain(); this.env(g, t, 0.003, peak, dur); o.connect(pre); pre.connect(ws); ws.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.08);
-  },
-  // short FM transient: a clean steel bite with no noise (carrier fc, modulator fc·ratio, index in Hz)
-  fm(fc, ratio, index, peak, dur, at = 0) {
-    if (!this.ok()) return; const ac = this.ac, t = ac.currentTime + at, c = ac.createOscillator(), m = ac.createOscillator(), mg = ac.createGain();
-    c.type = 'sine'; m.type = 'sine'; c.frequency.value = fc; m.frequency.value = fc * ratio;
-    mg.gain.setValueAtTime(index, t); mg.gain.exponentialRampToValueAtTime(Math.max(1, index * 0.05), t + dur);
-    m.connect(mg); mg.connect(c.frequency); const g = ac.createGain(); this.env(g, t, 0.0015, peak, dur);
-    c.connect(g); g.connect(this.master); c.start(t); m.start(t); c.stop(t + dur + 0.05); m.stop(t + dur + 0.05);
-  },
-  // heavy dark-iron body: damped triangle partials, low-passed at 1.2 kHz, rapid ~110 ms decay
-  ironBody(freqs, peak, dur = 0.11, at = 0) { freqs.forEach((fq, i) => this.osc('triangle', fq, fq * 0.9, peak / (1 + i * 0.45), dur, { a: 0.0015, at, filter: ['lowpass', 1200, 0.8], detune: i ? 6 : 0 })); },
-  bell(freqs, peak, dur, at = 0, gap = 0) { freqs.forEach((fq, i) => { this.osc('sine', fq, fq * 0.998, peak / (1 + i * 0.35), dur * (1 - i * 0.12), { a: 0.004, at: at + i * gap, vib: [5.5, fq * 0.0025] }); this.osc('sine', fq * 2.756, fq * 2.75, peak * 0.12, dur * 0.4, { a: 0.002, at: at + i * gap }); }); },
-  steel(freqs, peak, dur, at = 0) { freqs.forEach((fq, i) => this.osc('sine', fq, fq * 1.012, peak / (1 + i * 0.5), dur, { a: 0.0015, at, glint: 0.93, detune: i ? 7 : 0 })); },
-  // ---- generic effects, rebuilt as layered sounds ----
-  hit(p) { this.punch(p); },
-  swing(p = 0.5) { this.nzS(700, 2400, 3.5, 0.05 + 0.07 * p, 0.12); this.nzS(2600, 1400, 6, 0.025 + 0.02 * p, 0.09, 'bandpass', 0.02); },
-  land() { this.osc('sine', 95, 45, 0.16, 0.07); this.nzS(1500, 900, 2.5, 0.035, 0.035); },
-  dash() { this.nzS(260, 720, 3, 0.07, 0.1); this.osc('sine', 200, 110, 0.06, 0.07); },          // low air-burst, no hiss
-  jump() { this.osc('sine', 330, 560, 0.035, 0.08); this.osc('triangle', 495, 840, 0.015, 0.07, { detune: 6 }); this.nzS(900, 2200, 4, 0.03, 0.08); },
-  airJump() { this.osc('sine', 520, 980, 0.04, 0.09); this.osc('sine', 780, 1470, 0.02, 0.08, { detune: -6 }); this.nzS(1400, 3400, 5, 0.04, 0.1); },
-  block() { this.punch(0.3); this.ironBody([220, 330], 0.06, 0.09); },
-  ledge() { this.osc('triangle', 520, 400, 0.035, 0.06, { filter: ['lowpass', 1200, 0.7] }); },
-  tele() { this.osc('sine', 760, 190, 0.07, 0.2, { detune: 8 }); this.osc('triangle', 520, 130, 0.04, 0.18, { detune: -8, filter: ['lowpass', 1200, 0.7] }); this.nzS(900, 300, 5, 0.05, 0.2); },
-  fizzle() { this.osc('sine', 520, 260, 0.03, 0.1); this.osc('sine', 780, 390, 0.015, 0.09, { detune: 5 }); },
-  ui() { this.osc('triangle', 660, 700, 0.03, 0.06, { filter: ['lowpass', 1800, 0.7] }); },
-  beep(hi) { const b = hi ? 784 : 523; this.osc('triangle', b, b, hi ? 0.05 : 0.04, hi ? 0.3 : 0.12, { a: 0.005, filter: ['lowpass', 2600, 0.7] }); this.osc('sine', b * 1.5, b * 1.5, 0.025, hi ? 0.28 : 0.1, { a: 0.005 }); if (hi) this.punch(0.3); },
-  spark() { this.osc('sine', 340, 120, 0.06, 0.12); this.nzS(260, 900, 3, 0.05, 0.12); },           // chase-dodge: a low air burst
-  parry() { this.punch(0.5); this.osc('triangle', 660, 520, 0.07, 0.28, { filter: ['lowpass', 1600, 0.7] }); this.osc('sine', 440, 430, 0.06, 0.32); },
-  dashSlide() { this.nzS(260, 720, 3, 0.07, 0.1); },
-  wind() { this.nzS(600, 1800, 3, 0.12, 0.42); this.nzS(1800, 900, 5, 0.06, 0.3, 'bandpass', 0.05); this.osc('sine', 300, 700, 0.03, 0.3); },
-  beam() { this.osc('sawtooth', 300, 1400, 0.07, 0.18, { filter: ['lowpass', 2400, 1] }); this.osc('sine', 660, 990, 0.04, 0.2, { detune: 6 }); this.nzS(5000, 2500, 6, 0.06, 0.18); },
-  windup() { this.osc('sawtooth', 90, 420, 0.07, 0.32, { a: 0.02, filter: ['lowpass', 900, 2] }); this.osc('sine', 60, 110, 0.12, 0.32, { a: 0.02 }); },
-  subThump() { this.osc('sine', 80, 32, 0.55, 0.12, { a: 0.002 }); this.nzS(2000, 2600, 0.9, 0.12, 0.015, 'highpass'); },
-  shatter() { this.punch(1); this.subWarm(110, 32, 0.6, 0.35); this.ironBody([180, 270, 360], 0.12, 0.2); this.nzS(900, 300, 3, 0.1, 0.35); },
-  burst() { this.osc('sawtooth', 180, 960, 0.12, 0.25, { filter: ['lowpass', 2400, 1.5] }); this.osc('sine', 90, 480, 0.12, 0.25); this.nzS(800, 3200, 3, 0.14, 0.3); },
-  ko() { this.subBass(); this.punch(1); this.osc('sawtooth', 320, 40, 0.1, 0.75, { filter: ['lowpass', 900, 1] }); this.nzS(900, 200, 2, 0.22, 0.6); },
-  koLite() { this.punch(0.8); this.osc('triangle', 900, 300, 0.04, 0.4, { filter: ['lowpass', 2000, 1] }); this.nzS(800, 250, 2, 0.16, 0.45); },
-  chain(bite) { if (bite) { this.steel([1700, 2550], 0.05, 0.1); this.punch(0.3); } else SND.chainClink(); }
+  room() { if (this.rm) return this.rm; const ac = this.ac, N = ac.sampleRate * .95 | 0, ir = ac.createBuffer(2, N, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let z = 0; for (let i = 0; i < N; i++) { const t = i / ac.sampleRate; z += (Math.random() * 2 - 1 - z) * (.05 + .4 * Math.exp(-t / .09)); d[i] = t < .009 ? 0 : z * Math.exp(-t / .17); } } const cv = ac.createConvolver(); cv.buffer = ir; const g = ac.createGain(); g.gain.value = 1.5; cv.connect(g); g.connect(this.master); return this.rm = cv; },
+  from(x) { this.pn = x === undefined ? 0 : clamp((x - cam.x) / (cam.hh * 2.4), -.55, .55); },
+  impact(w = .5) { if (w < .34) this.play('hit0', .62 + .5 * w); else if (w < .86) this.play('hit1', .6 + .3 * w); else { this.play('hit2', .95); if (w > 1) this.play('sub', .6); } },
+  hit(p) { this.impact(p); }, punch(w = .5) { this.play(w > .7 ? 'hit1' : 'hit0', .4 + .35 * w); }, crack(w = .5) { this.play('hit0', .4 + .4 * w); },
+  swing(p = .5) { this.play(p > .8 ? 'swHeavy' : p > .45 ? 'swPole' : 'swLimb', .28 + .3 * p); },
+  boom() { this.play('boom', .85); }, quake() { this.play('quake', 1); this.play('sub', .5); }, subBass() { this.play('sub', .8); }, subWarm(f0, f1, v) { this.play('sub', .9 * v); }, subThump() { this.play('sub', .5, 1.15); },
+  clang() { this.play('clang', .75); }, shatter() { this.play('shatter', .8); }, crumble() { this.play('shatter', .4, .7); },
+  ko() { this.play('ko', 1); this.play('sub', .8); }, koLite() { this.play('ko', .7, 1.1); },
+  land(v = .3) { this.play('land', v); }, step(v = .1, r = 1) { this.play('step', v, r); }, jump() { this.play('jump', .24); }, airJump() { this.play('flap', .28); }, ledge() { this.play('land', .22, 1.3); },
+  dash() { this.play('dash', .34); }, spark() { this.play('dash', .4, 1.12); }, dashSlide() { this.play('dash', .28, .9); }, tele() { this.play('vanish', .5); }, wind() { this.play('gust', .55); }, wingFlutter() { this.play('flap', .4); this.play('flap', .34, .85, .13); },
+  block() { this.play('block', .55); }, parry() { this.play('parry', .8); this.play('sub', .5); }, fizzle() { this.play('block', .2, .7); },
+  windup() { this.play('load', .36); }, burst() { this.play('burst', .85); }, beam() { this.play('tear', .6, 1.1); }, eyeLaser() { this.play('tear', .5); },
+  chain(bite) { if (bite) { this.play('clang', .4, 1.15); this.play('hit0', .5); } else this.play('chain', .32); }, chainRattle() { this.play('chain', .3); },
+  arrowWhistle() { this.play('fly', .28); }, kunaiZip() { this.play('swBlade', .26, 1.2); }, recallChime() { this.play('vanish', .3, 1.3); this.play('block', .26, 1.25, .16); }, bombCrackle() { this.play('chain', .12, .5); },
+  flick(v = .3) { this.play('tick', v); this.play('swBlade', v * .5, 1.25); }, ready(big) { if (big) { this.play('load', .4); this.play('drumBig', .55, 1, .3); } else this.play('drum', .24, 1.25); },
+  ui() { this.play('ui', .3); }, beep(go) { this.play(go ? 'drumBig' : 'drum', go ? .9 : .6); if (go) this.play('gust', .35, 1.2); },
+  // a combo does not play a tune: every hit just lands tighter, brighter and heavier than the last
+  comboNote(n, tier) { const k = Math.min(n, 16); this.play('tick', .12 + .016 * k, .85 + .04 * k); if (k > 3) this.play('sub', .1 + .022 * k, 1.35 - .02 * k); },
+  comboChord(n, tier) { this.play('brass', .3 + .06 * tier); }, tierUp(t) { this.play('drum', .42 + .05 * t, 1.1); this.play('drumBig', .4 + .07 * t, 1, .11); }, comboBank(t) { this.play('drumBig', .34 + .06 * t); this.play('gust', .24); },
+  // the world goes silent for a breath, and then it arrives
+  crimsonMoon() { if (this.log) this.log.push(['lethal', 1.1, 1, .08, 0]); if (!this.ac || this.ac.state !== 'running') return; const ac = this.ac, t = ac.currentTime, g = this.master.gain, v = this.muted ? 0 : this.vol, t0 = t + .08, lg = this.log; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .005); g.setValueAtTime(0, t0 - .002); g.linearRampToValueAtTime(v, t0); this.log = null; this.play('lethal', 1.1, 1, .08); this.log = lg; }
 });
-// ---- per-character signature designs ----
+// ---- each fighter's weapon has its own voice
 const SND = {
-  // REND — massive low-end iron: the swing is air pressure (triangle/sine 210 → 55 Hz over 180 ms + a warm 180–480 Hz Q3 wind
-  // sweep), the hit an anvil-and-slab thud (125 → 32 Hz saturated sub drop + 160/240/330 Hz damped iron partials, LP 1.2 kHz)
-  rendCleave(p) {
-    SFX.osc('triangle', 210, 55, 0.16 + 0.08 * p, 0.18, { a: 0.006, filter: ['lowpass', 700, 0.8] });
-    SFX.osc('sine', 212, 56, 0.12 + 0.06 * p, 0.18, { a: 0.006, detune: 9 });
-    SFX.nzS(180, 480, 3, 0.07 + 0.05 * p, 0.2);
-  },
-  rendSlam(w) { SFX.subWarm(125, 32, 0.5 + 0.35 * w, 0.24 + 0.08 * w); SFX.ironBody([160, 240, 330], 0.14 + 0.1 * w, 0.11); },
-  // NINJA — razor-fast katana wind-whip (sine 520 → 160 Hz) + a tight steel slice (640 + 960 Hz, 55 ms FM transient)
-  ninjaWhip(p) { SFX.osc('sine', 520, 160, 0.07 + 0.05 * p, 0.1, { a: 0.003 }); SFX.nzS(520, 220, 4, 0.04 + 0.03 * p, 0.1); },
-  ninjaShing(p) { SFX.fm(640, 1.5, 260, 0.05 + 0.03 * p, 0.055); SFX.fm(960, 1.5, 300, 0.035 + 0.02 * p, 0.055); },
-  // SARISSAE — clean aerodynamic spear whoosh (380 → 120 Hz) + solid lance thud (135 → 40 Hz sub + a 420 Hz steel bite)
-  poleWhoosh(p) { SFX.osc('triangle', 380, 120, 0.07 + 0.05 * p, 0.16, { filter: ['lowpass', 900, 0.8] }); SFX.nzS(380, 140, 3, 0.06 + 0.05 * p, 0.18); },
-  lancePierce(w) { SFX.subWarm(135, 40, 0.38 + 0.25 * w, 0.18); SFX.fm(420, 1.41, 180, 0.06 + 0.03 * w, 0.06); },
-  // KNOCKT — taut bowstring snap (triangle pluck 280 → 140 Hz) + crisp impact thump
-  bowSnap(p) { SFX.osc('triangle', 280, 140, 0.1 + 0.05 * p, 0.09, { a: 0.0015, filter: ['lowpass', 1400, 1.2] }); SFX.osc('sine', 140, 90, 0.05, 0.08, { a: 0.0015 }); },
-  bowThump(w) { SFX.osc('sine', 150, 48, 0.32 + 0.2 * w, 0.1, { a: 0.002 }); SFX.osc('triangle', 230, 90, 0.07, 0.06, { filter: ['lowpass', 1200, 0.7] }); },
-  // EUREKA — snappy martial air-crack (320 → 95 Hz) + deep palm/kick thud (145 → 38 Hz) + a subtle crystalline 580 Hz shimmer
-  whipCrack(p) { SFX.osc('triangle', 320, 95, 0.09 + 0.05 * p, 0.07, { a: 0.0015, filter: ['lowpass', 1200, 0.8] }); SFX.nzS(320, 120, 4, 0.04 + 0.03 * p, 0.07); },
-  palmThud(w) { SFX.subWarm(145, 38, 0.4 + 0.25 * w, 0.15); SFX.osc('sine', 580, 575, 0.03 + 0.02 * w, 0.22, { a: 0.004, vib: [6, 3] }); },
-  chainClink() { [620, 760, 700, 840].forEach((fq, i) => SFX.osc('triangle', fq, fq * 0.96, 0.03, 0.05, { a: 0.001, at: i * 0.032, filter: ['lowpass', 1400, 0.8] })); },
-  arrowZip() { SFX.nzS(900, 400, 5, 0.07, 0.2); SFX.osc('sine', 700, 380, 0.025, 0.18); },
-  goldChime() { SFX.bell([392, 523.25, 659.25, 784], 0.04, 0.5, 0, 0.02); },
-  eyeLaser() {
-    for (const fq of [580, 870]) { SFX.osc('sine', fq * 0.94, fq * 1.02, 0.045, 0.3, { a: 0.01, vib: [6, fq * 0.012], detune: -6 }); SFX.osc('triangle', fq * 0.94, fq * 1.02, 0.02, 0.3, { a: 0.01, vib: [6.6, fq * 0.012], detune: 6, filter: ['lowpass', 1400, 0.7] }); }
-    SFX.osc('sawtooth', 220, 600, 0.04, 0.1, { filter: ['lowpass', 1200, 1] });
-  },
-  recallBell() { SFX.bell([440, 660, 880], 0.05, 0.8, 0, 0.03); }
+  rendCleave(p) { SFX.play(p > .8 ? 'swHeavy' : 'swBig', .34 + .3 * p); }, rendSlam(w) { SFX.play('greatsword', .4 + .4 * w); },
+  ninjaWhip(p) { SFX.play('swBlade', .3 + .22 * p); if (p > .8) SFX.play('swPole', .3); }, ninjaShing(p) { SFX.play('cut', .55 + .45 * p); },
+  poleWhoosh(p) { SFX.play('swPole', .34 + .26 * p); if (p > .8) SFX.play('swHeavy', .3, 1.15); }, lancePierce(w) { SFX.play('pierce', .4 + .35 * w); },
+  bowSnap(p) { SFX.play('string', .28 + .26 * p); }, bowSwing(p) { SFX.play('swPole', .28 + .26 * p, 1.15); }, bowThump(w) { SFX.play('bowhit', .4 + .35 * w); },
+  whipCrack(p) { SFX.play('swLimb', .34 + .28 * p); if (p > .8) SFX.play('swPole', .32); }, palmThud(w) { SFX.play('fist', .42 + .35 * w); },
+  chainClink() { SFX.play('chain', .28); }, arrowZip() { SFX.play('fly', .28); }, goldChime() { SFX.play('flap', .4); SFX.play('fly', .24, .9, .05); }, eyeLaser() { SFX.eyeLaser(); }, recallBell() { SFX.recallChime(); }
 };
 // =====================================================================
 //  SIGNATURE KITS — per-character procedural Web Audio + pooled particles
 //  (every sound goes through SFX.master, so the Master Volume slider and mute apply)
 // =====================================================================
-const chime = (freqs, pk, dur, gap = 0.045) => SFX.bell(freqs, pk, dur, 0, gap);
 const embersFX = (x, y, n, lx = 0) => { n = Math.ceil(n * 0.4); for (let i = 0; i < n; i++) P({ type: 'flame', x: x + (R() - .5) * 16, y: y + (R() - .5) * 16, vx: (R() - .5) * 180 + lx * 140, vy: -60 - R() * 220, g: -90, size: 3 + R() * 4, col: R() < .5 ? '#ff3a1a' : '#ffb03a', life: 20 + R() * 16 | 0, add: true, drag: 0.95 }); };
 const featherFX = (x, y, n, col = '#ffd86a') => { n = Math.ceil(n * 0.45); for (let i = 0; i < n; i++) P({ type: 'feather', x: x + (R() - .5) * 20, y: y + (R() - .5) * 20, vx: (R() - .5) * 220, vy: -110 - R() * 130, g: 170, drag: 0.93, size: 7 + R() * 4, col, ang: R() * TAU, spin: (R() - .5) * 0.25, life: 34 + R() * 20 | 0 }); };
 const petalFX = (x, y, n) => { n = Math.ceil(n * 0.45); for (let i = 0; i < n; i++) P({ type: 'feather', x: x + (R() - .5) * 26, y: y + (R() - .5) * 26, vx: (R() - .5) * 160, vy: -60 - R() * 100, g: 90, drag: 0.95, size: 5 + R() * 3, col: R() < .5 ? '#b07aff' : '#e2c2ff', ang: R() * TAU, spin: (R() - .5) * 0.3, life: 32 + R() * 22 | 0 }); };
@@ -533,7 +465,7 @@ const KIT = {
     trail(f, t) { embersFX(t[0], t[1], 2); }
   },
   KNOCKT: {      // bow-blade: elastic string snap, arrow zips, warm gold chimes + feathers
-    swing(p) { SND.bowSnap(p); },
+    swing(p, f) { if (f && f.move && f.move.shot) SND.bowSnap(p); else SND.bowSwing(p); },
     hit(w) { SND.bowThump(w); },
     fx(x, y, lx, ly, n) { featherFX(x, y, 2 + (n >> 1)); sparkFX(x, y, 3 + n, '#ffe27a', 420, 10, lx, ly, 1.4); },
     trail(f, t) { if (R() < 0.6) featherFX(t[0], t[1], 1); }
@@ -561,24 +493,15 @@ const KIT = {
 function charSwing(f, m) {
   const k = KIT[f.key], p = m.smash ? 0.9 : m.air ? 0.5 : 0.35;
   if (!k) { SFX.swing(p); return; }
-  k.swing(p, f);
+  SFX.from(f.x); k.swing(p, f); SFX.from();
   if (f.J && m.trailSrc) { const tb = trailPts(f, f.J, m.trailSrc); k.trail(f, tb[0]); }
 }
 // every melee hit: the shared punch layer (body thump + transient crack, scaled by weight) + the fighter's signature layer
 function charHit(att, dmg, px, py, lx, ly, sound, pw) {
   const k = att && KIT[att.key], w = clamp(dmg / 16, 0, 1);
-  if (sound) { SFX.impact(pw === undefined ? w : pw); if (k) k.hit(Math.max(w, pw ? pw * 0.4 : 0), att); }
+  if (sound) { SFX.from(px); SFX.impact(pw === undefined ? w : pw); if (k) k.hit(Math.max(w, pw ? pw * 0.4 : 0), att); SFX.from(); }
   if (k) k.fx(px, py, lx, ly, Math.min(8, dmg | 0));
 }
-// themed extras for specials
-SFX.chainRattle = () => SND.chainClink();
-SFX.arrowWhistle = () => SND.arrowZip();
-SFX.wingFlutter = () => { SND.goldChime(); SFX.nzS(800, 2000, 4, 0.05, 0.16); SFX.nzS(900, 2200, 4, 0.04, 0.14, 'bandpass', 0.09); };
-SFX.bombCrackle = () => { for (let i = 0; i < 6; i++) SFX.osc('sine', 170 + R() * 60, 60, 0.08, 0.05, { at: 0.04 + i * 0.045 * (0.5 + R()) }); };   // low fuse pops, not static
-SFX.eyeLaser = () => SND.eyeLaser();
-SFX.kunaiZip = () => { SFX.fm(640, 1.5, 200, 0.03, 0.05); SFX.nzS(700, 380, 5, 0.04, 0.08); };
-SFX.recallChime = () => SND.recallBell();
-
 // =====================================================================
 //  INPUT
 // =====================================================================
@@ -668,10 +591,10 @@ const dirY = inp => (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
 //  FIGHTERS — roster data
 // =====================================================================
 const CHARS = {
-  REND: { name: 'BRAMM', title: 'Cinder Vanguard', scale: 1.1, weight: 108, grav: 2750, fall: 780, airAccel: 1900, airMax: 320, airJump: -720,
+  REND: { name: 'BRAMM', title: 'Cinder Vanguard', scale: 1.1, weight: 100, grav: 2750, fall: 780, airAccel: 1900, airMax: 320, airJump: -720,
     col: { main: '#343b52', dark: '#141722', trim: '#8f9ab6', steel2: '#434b66', hi: '#eef2ff', skin: '#8f9ab6', skin2: '#434b66', accent: '#ff6a13', accent2: '#8f2f08', glow: '#ff8a2b', rim: '#7886ad', boot: '#2a3046', hand: '#2a3046', hair: '#ff6a13', eye: '#ff8a2b' },
     alt: { main: '#3b3a2e', dark: '#17160f', trim: '#bfae7c', steel2: '#6b5a30', hi: '#fff6d8', skin: '#d8c690', skin2: '#806b36', accent: '#3fd08a', accent2: '#12633f', glow: '#7dffbb', rim: '#8d8a66', boot: '#2c2b21', hand: '#2c2b21', hair: '#3fd08a', eye: '#7dffbb' },
-    weapon: 'greatsword', set: 'W', reach: 1.3, dmg: 1.2, spd: 1.12, wlen: 114, torsoW: 1.25,
+    weapon: 'greatsword', set: 'W', reach: 1.2, dmg: 1.05, spd: 1.15, wlen: 114, torsoW: 1.25,
     stance: { lean: 4, crouch: .2, fa1: 20, fa2: 55, ba1: 30, ba2: 45, fl1: 26, fl2: -26, bl1: -24, bl2: -10, wpn: -15, rot: 0 } },
   KNOCKT: { name: 'SORREL', title: 'Sunwing Archer', scale: 0.98, weight: 86, grav: 2450, fall: 640, airAccel: 2300, airMax: 380, airJump: -760,
     col: { main: '#453a4c', dark: '#15101a', scarf: '#c4213f', scarf2: '#5f0c20', trim: '#d9ccd2', steel2: '#7a6875', skin: '#d9a07a', skin2: '#96573f', accent: '#f5ae1e', accent2: '#8a5a10', glow: '#ffd766', rim: '#9a86a6', boot: '#241a2a', hand: '#241a2a', hair: '#f5ae1e', eye: '#ffffff' },
@@ -683,15 +606,15 @@ const CHARS = {
     alt: { main: '#4a2f78', dark: '#1a0f30', trim: '#efe6ff', steel2: '#9a86bd', skin: '#b87750', skin2: '#74402a', top: '#2a2338', top2: '#15101f', accent: '#ff5fa0', accent2: '#8f1f50', glow: '#ffa3cb', rim: '#8a62d0', boot: '#22153a', hand: '#b87750', hair: '#1f1830', hair2: '#0e0a18', eye: '#ffa3cb' },
     weapon: null, set: 'M', reach: 1.0, dmg: 1.0, spd: 0.92, wlen: 0, torsoW: 0.9,
     stance: { lean: 6, crouch: .12, fa1: 55, fa2: 100, ba1: 35, ba2: 105, fl1: 20, fl2: -22, bl1: -16, bl2: -12, wpn: 0, rot: 0 } },
-  NINJA: { name: 'VESPER', title: 'Dusk Duelist', scale: 0.97, weight: 94, grav: 2900, fall: 860, airAccel: 2400, airMax: 390, airJump: -780,
+  NINJA: { name: 'VESPER', title: 'Dusk Duelist', scale: 0.97, weight: 100, grav: 2900, fall: 860, airAccel: 2400, airMax: 390, airJump: -780,
     col: { main: '#3a2f5c', dark: '#130d24', trim: '#8678b8', steel2: '#453a6e', skin: '#3a2f5c', skin2: '#130d24', accent: '#b44dff', accent2: '#5a1c94', glow: '#c67dff', rim: '#7a5fc4', gold: '#e0b45a', gold2: '#7a5a1c', boot: '#1d1535', hand: '#1d1535', hair: '#130d24', eye: '#ffffff', scarf: '#b44dff', hat: '#2b2342', hat2: '#120c20' },
     alt: { main: '#c4cadb', dark: '#4a5372', trim: '#8f9bbd', steel2: '#5b678c', skin: '#c4cadb', skin2: '#4a5372', accent: '#ff3d57', accent2: '#8f1226', glow: '#ff8090', rim: '#ffffff', boot: '#3a4260', hand: '#3a4260', hair: '#4a5372', eye: '#ffffff', scarf: '#ff3d57', hat: '#e4e8f2', hat2: '#98a2c0' },
     weapon: 'katana', set: 'W', reach: 0.85, dmg: 0.88, spd: 0.8, wlen: 62, torsoW: 0.92,
     stance: { lean: 22, crouch: .38, fa1: 55, fa2: 55, ba1: -40, ba2: 70, fl1: 30, fl2: -30, bl1: -20, bl2: -15, wpn: -25, rot: 0 } },
-  SARISSAE: { name: 'MARISOL', title: 'Tidelance', scale: 1.02, weight: 108, grav: 2650, fall: 740, airAccel: 2050, airMax: 350, airJump: -740,
+  SARISSAE: { name: 'MARISOL', title: 'Tidelance', scale: 1.02, weight: 112, grav: 2650, fall: 740, airAccel: 2050, airMax: 350, airJump: -740,
     col: { main: '#1f4aa0', dark: '#0a1a42', trim: '#e3eaf8', steel2: '#7d8fb8', skin: '#a5683f', skin2: '#653822', accent: '#ff5a4a', accent2: '#8f1f1a', glow: '#6fb4ff', rim: '#5c93f0', gold: '#ffcb5c', gold2: '#a8690f', boot: '#dfe7f7', hand: '#a5683f', hair: '#ff5a4a', eye: '#6fb4ff' },
     alt: { main: '#7a1f33', dark: '#270811', trim: '#f0ddb8', steel2: '#a3854f', skin: '#a5683f', skin2: '#653822', accent: '#1fc4a0', accent2: '#0b5a4a', glow: '#8dffe0', rim: '#d05570', boot: '#f0ddb8', hand: '#a5683f', hair: '#1fc4a0', eye: '#8dffe0' },
-    weapon: 'spear', set: 'W', reach: 1.5, dmg: 1.0, spd: 1.04, wlen: 130, torsoW: 1.0,
+    weapon: 'spear', set: 'W', reach: 1.5, dmg: 1.04, spd: 0.94, wlen: 130, torsoW: 1.0,
     stance: { lean: 5, crouch: .14, fa1: 40, fa2: 55, ba1: -15, ba2: 50, fl1: 22, fl2: -22, bl1: -18, bl2: -12, wpn: 25, rot: 0 } },
 };
 const ROSTER = ['REND', 'KNOCKT', 'EUREKA', 'NINJA', 'SARISSAE'];
@@ -2488,7 +2411,7 @@ function grappleTick(f) {
   if (game.frame % 2 === 0) pushGhost(f, f.col.glow, 10);
 }
 function catchSword(f) { const s = f.swordProj; if (s) s.alive = false; f.swordProj = null; f.swordOut = false; ringFX(f.x, f.y - f.h * .6, 6, 40, f.col.glow, 3, 12); SFX.ledge(); }
-function catchSpear(f) { const s = f.spearProj; if (s) s.alive = false; f.spearProj = null; f.spearHeld = true; removeSpearPlat(); ringFX(f.x, f.y - f.h * .6, 6, 40, f.col.glow, 3, 12); SFX.ledge(); chime([2093, 3136], 0.04, 0.35); twinkleFX(f.x, f.y - f.h * .6, 4); }
+function catchSpear(f) { const s = f.spearProj; if (s) s.alive = false; f.spearProj = null; f.spearHeld = true; removeSpearPlat(); ringFX(f.x, f.y - f.h * .6, 6, 40, f.col.glow, 3, 12); SFX.ledge(); SFX.recallChime(); twinkleFX(f.x, f.y - f.h * .6, 4); }
 function removeSpearPlat() { dynPlats = dynPlats.filter(p => !p.spear); for (const f of fighters) if (f.plat && f.plat.spear) { f.plat = null; f.grounded = false; if (f.state === 'IDLE' || f.state === 'RUN' || f.state === 'CROUCH') setState(f, 'AIR'); } }
 function recallSpear(f) {
   const sp = f.spearProj; if (!sp || !sp.alive) { f.spearHeld = true; return; }
@@ -2589,18 +2512,18 @@ const SPECIALS = {
   KNOCKT: {
     neutral(f) {
       startMove(f, mkMove(f, { key: 'arrow', t: 22, landLag: 6, bRev: true,
-        kf: [[0, { fa1: 85, fa2: 0, ba1: 80, ba2: 40, wpn: 95, lean: 2 }], [5, { fa1: 90, fa2: 0, ba1: 70, ba2: 120, wpn: 90, lean: -4 }], [8, { fa1: 90, fa2: 0, ba1: 30, ba2: 40, wpn: 90, lean: 4 }], [22, {}]],
+        kf: [LK(0, { h: [-2, 39], f: [16], b: [-19], L: 4, t: .5, a: 74, e: 16, w: 178, A: 70, E: 60 }), LK(5, { h: [-8, 33], f: [24], b: [-25], L: -9, t: 1.05, a: 88, e: 2, w: 180, A: 64, E: 130 }), LK(7.4, { h: [-9, 32], f: [24], b: [-25], L: -11, t: 1.15, a: 88, e: 2, w: 180, A: 62, E: 134 }), LK(9, { h: [-1, 34], f: [26], b: [-24], L: 0, t: .8, a: 95, e: 0, w: 188, A: 6, E: 60 }), LK(13, { h: [3, 36], f: [25], b: [-22], L: 5, t: .5, a: 92, e: 6, w: 176, A: -26, E: 50 }), [22, {}]],
         onFrame(f, fr) { if (fr === 8) { spawnProj({ type: 'arrow', owner: f, x: f.x + f.facing * 26 * f.ch.scale, y: f.y - f.h * 0.64, vx: f.facing * 1350, vy: 0, r: 8, life: 55, grav: 240, dmg: 5, ang: 30, bkb: 240, kbg: 2.6 }); SND.bowSnap(0.6); } } }));
     },
     side(f) {
       if (f.bird && f.bird.alive) return;
       startMove(f, mkMove(f, { key: 'bird', t: 26, landLag: 8,
-        kf: [[0, { fa1: 150, fa2: 20, lean: -4 }], [8, { fa1: 100, fa2: 0, lean: 12 }], [26, {}]],
+        kf: [LK(0, { h: [-2, 38], f: [16], b: [-20], L: 4, t: .5, a: 50, e: 60, w: 190, A: 50, E: 70 }), LK(5, { h: [-9, 31], f: [19], b: [-27], L: -4, t: 1.1, a: 14, e: 96, w: 216, A: 84, E: 84 }), LK(8, { h: [10, 42], f: [32], b: [-21, 4], L: 22, t: -.8, a: 124, e: 4, w: 206, A: -54, E: 30 }), LK(13, { h: [11, 41], f: [32], b: [-20, 3], L: 18, t: -.9, a: 140, e: 4, w: 224, A: -60, E: 34 }), [26, {}]],
         onFrame(f, fr) { if (fr === 8) { f.bird = spawnProj({ type: 'bird', owner: f, x: f.x + f.facing * 30, y: f.y - f.h * 0.75, vx: f.facing * 520, vy: -80, r: 14, life: 150, dmg: 7, ang: 55, bkb: 330, kbg: 3.4 }); SND.goldChime(); } } }));
     },
     down(f) {
       if (f.bomb && f.bomb.alive) { startMove(f, mkMove(f, { key: 'detonate', t: 14, kf: [[0, { fa1: 120, fa2: -20 }], [3, { fa1: 90, fa2: 0 }], [14, {}]], onFrame(f, fr) { if (fr === 3) explodeBomb(f.bomb); } })); return; }
-      startMove(f, mkMove(f, { key: 'bombThrow', t: 24, landLag: 8, kf: [[0, { fa1: -60, fa2: 30 }], [8, { fa1: 120, fa2: 0, lean: 10 }], [24, {}]],
+      startMove(f, mkMove(f, { key: 'bombThrow', t: 24, landLag: 8, kf: [LK(0, { h: [-2, 38], f: [16], b: [-20], L: 4, t: .4, a: 60, e: 40, w: 178, A: -20, E: 50 }), LK(5, { h: [-10, 33], f: [17], b: [-29], L: -16, t: 1.15, a: 82, e: 24, w: 188, A: -84, E: 44 }), LK(8, { h: [10, 38], f: [33], b: [-22, 4], L: 26, t: -.8, a: 20, e: 70, w: 160, A: 124, E: 4 }), LK(12, { h: [13, 35], f: [34], b: [-22, 3], L: 34, t: -1, a: 6, e: 80, w: 150, A: 62, E: 16 }), [24, {}]],
         onFrame(f, fr) { if (fr === 8) { f.bomb = spawnProj({ type: 'bomb', owner: f, x: f.x + f.facing * 20, y: f.y - f.h * 0.75, vx: f.facing * 440 + f.vx * 0.3, vy: -420, r: 9, life: 420, grav: 1500, stuck: null, noHit: true }); SFX.swing(.3); } } }));
     }
   },
@@ -2609,7 +2532,7 @@ const SPECIALS = {
       if (f.beamCD > 0) { const o = f.orb; ringFX(o.x, o.y, 22, 8, '#7a8a96', 2, 8); SFX.fizzle(); return; }   // still recharging
       f.beamCD = BEAM_CD;
       startMove(f, mkMove(f, { key: 'beam', t: 20, landLag: 6, bRev: true,               // half the old startup: fires on frame 4
-        kf: [[0, { fa1: 60, fa2: 100 }], [3, { fa1: 95, fa2: 0, ba1: 80, ba2: 20, lean: -6 }], [20, {}]],
+        kf: [LK(0, { h: [-3, 38], f: [17], b: [-20], L: 6, t: .7, a: 30, e: 112, A: 20, E: 116 }), LK(3, { h: [-7, 33], f: [20], b: [-25], L: 2, t: 1, a: 10, e: 120, A: 6, E: 122 }), LK(4.6, { h: [10, 32], f: [33], b: [-28], L: 22, t: -.7, a: 88, e: 2, A: -58, E: 44 }), LK(9, { h: [7, 34], f: [33], b: [-26], L: 11, t: -.75, a: 98, e: 4, A: -66, E: 50 }), [20, {}]],
         onFrame(f, fr) {
           const o = f.orb;
           if (fr === 1) ringFX(o.x, o.y, 30, 4, f.col.glow, 3, 8);
@@ -2636,7 +2559,7 @@ const SPECIALS = {
           if (fr === 6) {
             if (o.state === 'placed' || o.state === 'moving') { o.state = 'return'; o.hitSet = new Set(); }
             else { o.state = 'moving'; o.home = 0; o.x = f.x + f.facing * 34 * f.ch.scale; o.y = f.y - f.h * 0.5; o.vx = f.facing * 1080; o.vy = 0; o.hitSet = new Set(); ringFX(o.x, o.y, 4, 30, '#ffffff', 3, 8); }
-            SFX.bell([880, 1320], 0.035, 0.14); SFX.nzS(1200, 3000, 6, 0.05, 0.1);
+            SFX.flick(.28);
           }
         } }));
     },
@@ -2648,15 +2571,15 @@ const SPECIALS = {
   },
   NINJA: {
     neutral(f) {      // 3-shuriken fan
-      startMove(f, mkMove(f, { key: 'shuriken', t: 22, landLag: 6, bRev: true, kf: [[0, { fa1: -20, fa2: 60, lean: 4 }], [6, { fa1: 95, fa2: 0, lean: 16, wpn: 0 }], [22, {}]],
-        onFrame(f, fr) { if (fr === 6) { for (const a of [-14, 0, 14]) { const r = a * D2R; spawnProj({ type: 'shuriken', owner: f, x: f.x + f.facing * 24 * f.ch.scale, y: f.y - f.h * 0.6, vx: Math.cos(r) * 1150 * f.facing, vy: Math.sin(r) * 1150, r: 9, life: 34, dmg: 3, ang: 30, bkb: 200, kbg: 1.6 }); } SFX.swing(.4); SFX.steel([2400, 3600], 0.03, 0.08); } } }));
+      startMove(f, mkMove(f, { key: 'shuriken', t: 22, landLag: 6, bRev: true, kf: [LK(0, { h: [-1, 33], f: [18], b: [-19], L: 18, t: .4, a: 10, e: 50, w: 20, A: 70, E: 80 }), LK(4, { h: [-8, 27], f: [18], b: [-29], L: 14, t: -.9, a: -46, e: 34, w: -84, A: 58, E: 128 }), LK(6, { h: [13, 29], f: [38], b: [-28], L: 28, t: .9, a: -64, e: 20, w: -112, A: 90, E: 2, W: 250 }), LK(10, { h: [14, 30], f: [38], b: [-27], L: 26, t: 1.1, a: -70, e: 24, w: -118, A: 128, E: 4, W: 270 }), [22, {}]],
+        onFrame(f, fr) { if (fr === 6) { for (const a of [-14, 0, 14]) { const r = a * D2R; spawnProj({ type: 'shuriken', owner: f, x: f.x + f.facing * 24 * f.ch.scale, y: f.y - f.h * 0.6, vx: Math.cos(r) * 1150 * f.facing, vy: Math.sin(r) * 1150, r: 9, life: 34, dmg: 3, ang: 30, bkb: 200, kbg: 1.6 }); } SFX.swing(.4); SFX.flick(.24); } } }));
     },
     side(f) {         // Genji Swift Strike: dash through in a violet streak; cooldown resets on hit
       if (f.swiftCD > 0) return;
       if (!f.grounded) { if (!f.sideB) return; f.sideB = false; }
       f.swiftCD = SWIFT_CD;
       startMove(f, mkMove(f, { key: 'swiftStrike', t: 24, landLag: 6, noFric: 14, noDrift: true, trail: 'w',
-        kf: [[0, { crouch: .55, lean: 34, fa1: -50, fa2: 40, wpn: 0 }], [3, { crouch: .55, lean: 34, fa1: -60, fa2: 40 }], [4, { fa1: 88, fa2: 0, wpn: 0, lean: 40, crouch: .3, fl1: 50, fl2: -60, bl1: -50, bl2: -20 }], [12, { fa1: 88, fa2: 0, lean: 38, crouch: .3, fl1: 50, fl2: -60, bl1: -50, bl2: -20 }], [24, {}]],
+        kf: [LK(0, { h: [-5, 28], f: [18], b: [-28], L: 30, t: .8, a: -40, e: 50, w: -78, A: 40, E: 70 }), LK(3, { h: [-11, 23], f: [16], b: [-35], L: 36, t: 1.15, a: -52, e: 40, w: -98, A: 54, E: 70 }), LK(4.6, { h: [16, 24], f: [44, 2], b: [-44, 7], L: 46, t: -.7, a: 86, e: 2, w: 86, A: -72, E: 20, W: -96 }), LK(12, { h: [16, 25], f: [44, 2], b: [-44, 8], L: 44, t: -.9, a: 98, e: 2, w: 104, A: -76, E: 20, W: -100 }), LK(17, { h: [9, 28], f: [36], b: [-31], L: 24, t: -1, a: 146, e: 24, w: 200, A: -40, E: 40 }), [24, {}]],
         hb: [HB(f, 4, 12, 10, -42, 34, 7, 40, 300, 3.2)],
         onFrame(f, fr) {
           if (fr === 4) { f.swiftX = f.x; f.swiftY = f.y - f.h * 0.5; f.vx = f.facing * 1650; f.vy = 0; f.gravityDisabledTimer = 0.17; f.invuln = Math.max(f.invuln, 6); SND.ninjaShing(1); SFX.subThump(); }
@@ -2671,8 +2594,7 @@ const SPECIALS = {
       if (f.wallCD > 0) return;
       f.wallCD = 70;
       startMove(f, mkMove(f, { key: 'razorGale', t: 30, landLag: 8, trail: 'w', trailAlways: true,
-        kf: [[0, { crouch: .5, lean: 18, fa1: -30, fa2: 50, wpn: -20, twist: -0.6 }], [4, { crouch: .7, lean: 24, fa1: 90, fa2: 0, wpn: 0, twist: 0.6, fl1: 60, fl2: -60, bl1: -56, bl2: -14 }],
-          [16, { crouch: .7, lean: 24, fa1: 90 + 720, fa2: 0, wpn: 0, twist: 0.6, fl1: 60, fl2: -60, bl1: -56, bl2: -14 }], [30, { fa1: 90 + 760 }]],
+        kf: [LK(0, { h: [-7, 28], f: [17], b: [-27], L: 20, t: 1, a: -34, e: 44, w: -70, A: 30, E: 70 }), LK(4, { h: [8, 23], f: [34], b: [-32], L: 30, t: -.7, a: 88, e: 0, w: 90, A: -60, E: 30, W: -90 }), LK(8, { h: [2, 25], f: [31], b: [-30], L: 12, t: -1.4, a: 172, e: 40, w: 246, A: -30, E: 60 }), LK(12, { h: [9, 23], f: [35], b: [-31], L: 32, t: .3, a: 84, e: 0, w: 82, A: -50, E: 40 }), LK(17, { h: [-1, 26], f: [28], b: [-29], L: 12, t: 1.3, a: -20, e: 10, w: -46, A: 60, E: 50 }), [30, {}]],
         hb: [HB(f, 4, 15, 0, -34, 74, 10, 78, 520, 1.3, 0, { away: true })],
         onFrame(f, fr) {
           const s = f.ch.scale;
@@ -2692,13 +2614,13 @@ const SPECIALS = {
     neutral(f) {
       if (!f.spearHeld) return recallSpear(f);
       startMove(f, mkMove(f, { key: 'spearThrow', t: 28, landLag: 8, bRev: true,
-        kf: [[0, { fa1: 200, fa2: -30, wpn: -60, lean: -12 }], [9, { fa1: 200, fa2: -30, wpn: -70, lean: -14 }], [11, { fa1: 95, fa2: 0, wpn: 0, lean: 24 }], [28, {}]],
+        kf: [LK(0, { h: [0, 41], f: [16], b: [-17], L: 6, a: 60, e: 60, w: 118 }), LK(6, { h: [-12, 34], f: [15, 4], b: [-30], L: -20, t: 1.25, a: 236, e: -50, w: 96 }), LK(9, { h: [-15, 32], f: [17, 6], b: [-31], L: -26, t: 1.4, a: 240, e: -54, w: 95 }), LK(11, { h: [17, 33], f: [42], b: [-28, 5], L: 38, t: -.9, a: 92, e: 2, w: 92, A: -56, E: 30 }), LK(15, { h: [20, 31], f: [43], b: [-24, 8], L: 48, t: -1.2, a: 34, e: 12, w: 60, A: -86, E: 24 }), [28, {}]],
         onFrame(f, fr) { if (fr === 10) { f.spearHeld = false; f.spearProj = spawnProj({ type: 'spear', owner: f, x: f.x + f.facing * 30 * f.ch.scale, y: f.y - f.h * 0.7, vx: f.facing * 1250, vy: 0, r: 13, life: 99999, mode: 'fly', dmg: 10, ang: 35, bkb: 360, kbg: 4.6, dir: f.facing }); SFX.swing(.9); } } }));
     },
     side(f) {
       if (!f.grounded) { if (!f.sideB) return; f.sideB = false; }
       if (f.spearHeld) startMove(f, mkMove(f, { key: 'lanceCharge', t: 36, landLag: 10, noFric: 22, noDrift: true, trail: 'w',
-        kf: [[0, { fa1: 40, fa2: 60, lean: -8, crouch: .3 }], [5, { fa1: 90, fa2: 0, lean: 28, crouch: .25, fl1: 50, fl2: -55, bl1: -50, bl2: -10 }], [22, { fa1: 90, fa2: 0, lean: 28, crouch: .25, fl1: 50, fl2: -55, bl1: -50, bl2: -10 }], [36, {}]],
+        kf: [LK(0, { h: [-3, 38], f: [16], b: [-20], L: 8, t: .4, a: 40, e: 60, w: 104 }), LK(3.6, { h: [-13, 27], f: [15], b: [-35], L: 12, t: 1.1, a: -26, e: 96, w: 88 }), LK(6, { h: [17, 26], f: [45], b: [-45, 4], L: 38, t: -.6, a: 80, e: 10, w: 90 }), LK(10, { h: [16, 31], f: [-16, 12], b: [38, 2], L: 36, t: -.6, a: 80, e: 12, w: 90 }), LK(14, { h: [17, 27], f: [45, 2], b: [-43, 7], L: 38, t: -.65, a: 80, e: 10, w: 90 }), LK(18, { h: [16, 31], f: [-16, 12], b: [38, 2], L: 34, t: -.6, a: 82, e: 12, w: 90 }), LK(23, { h: [2, 28], f: [42], b: [-24], L: 2, t: -.5, a: 94, e: 10, w: 94 }), [36, {}]],
         hb: [HB(f, 6, 9, 70, -44, 22, 3, 40, 140, 0, 0), HB(f, 10, 13, 70, -44, 22, 3, 40, 140, 0, 1), HB(f, 14, 19, 74, -44, 26, 7, 38, 400, 5.2, 2)],
         onFrame(f, fr) { if (fr === 5) { f.vx = f.facing * 850; f.vy = 0; f.gravityDisabledTimer = 0.25; SFX.swing(.8); } if (fr > 5 && fr < 20 && fr % 2 === 0) pushGhost(f, f.col.glow, 10); if (fr > 22) f.vx *= 0.8; } }));
       else startMove(f, mkMove(f, { key: 'dashKick', set: 'M', t: 30, landLag: 8, noFric: 16, noDrift: true, trail: 'ff',
@@ -2737,7 +2659,7 @@ const UPB = {
   KNOCKT(f, ix) { // Golden Wing Flight
     f.flightFuel = FLIGHT_TIME; if (f.key === 'KNOCKT') { SFX.wingFlutter(); featherFX(f.x, f.y - f.h * 0.6, 5); }
     for (let i = 0; i < 10; i++) P({ type: 'feather', x: f.x + (R() - .5) * 30, y: f.y - f.h * .6, vx: (R() - .5) * 260, vy: (R() - .5) * 200, size: 5, col: f.col.glow, life: 40, g: 200, drag: 0.94, spin: (R() - .5) * 0.3 });
-    ringFX(f.x, f.y - f.h * .55, 10, 80, f.col.glow, 4, 16); SFX.osc('sine', 500, 1500, 0.06, 0.25, { vib: [6, 20] }); SFX.osc('triangle', 750, 2250, 0.03, 0.22, { detune: 8 }); SFX.nzS(800, 3000, 4, 0.05, 0.25);
+    ringFX(f.x, f.y - f.h * .55, 10, 80, f.col.glow, 4, 16); SFX.wind();
     // launch: Golden Wing-Gust shockwave around him + a downward feather-blade burst beneath — one 9% pop-up hit
     return mkMove(f, { key: 'wings', t: 9999, flight: true, isUpB: true, hb: [HB(f, 1, 8, 0, -50, 64, 9, 80, 420, 1.2, 0, { radial: true }), HB(f, 1, 8, 0, 18, 54, 9, 80, 420, 1.2, 0)],
       onFrame(f, fr) {
@@ -2839,7 +2761,7 @@ function quakeFX(f, x, y, big = 1) {
   for (const d of [1, -1]) { const X = clamp(x + d * (34 + n * st) * s, x1, x2); P({ type: 'line', x, y: y - 2, x2: X, y2: y - 2, col: '#ffffff', w: 7, life: 7, add: true }); P({ type: 'dust', x: clamp(X, x1, x2), y: y - 4, vx: d * 190, vy: -46, size: 11, life: 24, drag: .9, col: 'rgba(226,214,240,1)' }); }
   crackFX(x, y, col); crackFX(x, y, '#ffffff'); shardsFX(x, y, 14, '#cfc6de'); shardsFX(x, y, 8, col); dustFX(x, y, 12, 2.6);
   if (f.key === 'KNOCKT') featherFX(x, y - 20, 7); if (f.key === 'NINJA') petalFX(x, y - 20, 8);
-  camKick(0, 1, 15); game.shake = Math.max(game.shake, 11); SFX.boom(); SFX.subThump();
+  camKick(0, 1, 15); game.shake = Math.max(game.shake, 11); SFX.quake();
 }
 function pound(f, o, cx = 46, extra) {      // cx: where it lands, in front of the feet
   const S = o.sig, user = o.onFrame, X = extra || {};
@@ -3044,11 +2966,11 @@ const SIGS = {
         hb: [HB(f, 10, 13, 0, -74, 64, 6, 90, 300, 0, 0, { carry: [0, 120] })],
         onFrame(f, fr) {
           if (fr >= 6 && fr <= 30) f.wingFlare = 1;
-          if (fr === 10) { ringFX(f.x, f.y - f.h * .6, 10, 110, f.col.glow, 6, 16); for (let i = 0; i < 14; i++) P({ type: 'feather', x: f.x + (R() - .5) * 60, y: f.y - f.h * .6, vx: (R() - .5) * 300, vy: -200 - R() * 300, size: 5, col: f.col.glow, life: 36, g: 300, spin: 0.25, drag: 0.94 }); dustFX(f.x, f.y, 10, 2); SFX.nz(900, 0.5, 0.25, 0.25); }
+          if (fr === 10) { ringFX(f.x, f.y - f.h * .6, 10, 110, f.col.glow, 6, 16); for (let i = 0; i < 14; i++) P({ type: 'feather', x: f.x + (R() - .5) * 60, y: f.y - f.h * .6, vx: (R() - .5) * 300, vy: -200 - R() * 300, size: 5, col: f.col.glow, life: 36, g: 300, spin: 0.25, drag: 0.94 }); dustFX(f.x, f.y, 10, 2); SFX.wind(); }
           if (fr === 18) {
             const s = f.ch.scale, x = f.x, y = f.y - f.h * 1.15;
             for (let k = -2; k <= 2; k++) { const a = (-90 + k * 7) * D2R; const p = spawnProj({ type: 'arrow', owner: f, x: x + k * 6, y, vx: Math.cos(a) * 1400, vy: Math.sin(a) * 1400, r: 10, life: 40, grav: 0, dmg: k === 0 ? 8 : 3, ang: 90, bkb: k === 0 ? 440 : 300, kbg: k === 0 ? 9 : 2.5, gold: true }); if (k === 0) p.smash = true; }
-            ringFX(x, y, 4, 50, '#ffffff', 4, 12); SFX.punch(0.5); SFX.steel([900, 1350], 0.05, 0.12);
+            ringFX(x, y, 4, 50, '#ffffff', 4, 12); SFX.punch(0.5); SFX.play('bowhit', .4);
           }
         } });
     },
@@ -3071,10 +2993,11 @@ const SIGS = {
         kf: armed ? [K(0, {}), K(10, { crouch: .42, lean: 10, fa1: -30, fa2: 90, wpn: 30, twist: -0.8, hip: -0.6, fl1: 40, fl2: -50, bl1: -50, bl2: 10 }), K(12, { crouch: .46, lean: 12, fa1: -34, fa2: 92, wpn: 32, twist: -0.8, hip: -0.6, fl1: 40, fl2: -50, bl1: -50, bl2: 10 }),
           K(14, { crouch: .3, lean: 36, fa1: 92, fa2: 0, wpn: -2, twist: 0.9, hip: 0.75, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }), K(26, { crouch: .3, lean: 34, fa1: 92, fa2: 0, wpn: -2, twist: 0.9, hip: 0.75, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }), K(52, {})]
           : [K(0, {}), K(10, { crouch: .5, fl1: 60, fl2: -110, lean: 10 }), K(12, { crouch: .55, fl1: 62, fl2: -112, lean: 12 }), K(14, { fl1: 95, fl2: 0, lean: -14, bl1: -20, bl2: -60, fa1: -40, ba1: -60 }), K(26, { fl1: 95, fl2: 0, lean: -14, bl1: -20, bl2: -60, fa1: -40, ba1: -60 }), K(52, {})],
-        hb: [0, 1, 2].flatMap(g => [HB(f, 14 + g * 3, 16 + g * 3, reach, -44, 34, 2, 12, 700, 0, g, { hs: 0.7 }), HB(f, 14 + g * 3, 16 + g * 3, reach * 0.45, -44, 30, 2, 12, 700, 0, g, { hs: 0.7 })]).concat([HB(f, 23, 26, reach + 6, -44, 44, 11, 32, 500, 12.6, 3, SM), HB(f, 23, 26, reach * 0.45, -44, 34, 11, 32, 500, 12.6, 3, SM)]),
+        hb: [0, 1, 2].flatMap(g => [HB(f, 14 + g * 3, 16 + g * 3, 2, -44, 34, 2, 12, 700, 0, g, { hs: 0.7, carry: [58, 5] }), HB(f, 14 + g * 3, 16 + g * 3, reach, -44, 34, 2, 12, 700, 0, g, { hs: 0.7, carry: [58, 5] }), HB(f, 14 + g * 3, 16 + g * 3, reach * 0.45, -44, 30, 2, 12, 700, 0, g, { hs: 0.7, carry: [58, 5] })]).concat([HB(f, 23, 26, reach + 6, -44, 44, 11, 32, 500, 12.6, 3, SM), HB(f, 23, 26, reach * 0.45, -44, 34, 11, 32, 500, 12.6, 3, SM), HB(f, 22, 26, 0, -44, 40, 11, 32, 500, 12.6, 3, SM)]),
         onFrame(f, fr) {
           const s = f.ch.scale;
           if (fr === 13) { f.vx = f.facing * 1000; f.vy = 0; f.gravityDisabledTimer = 0.3; dustFX(f.x, f.y, 8, 1.6, undefined, f.facing); }
+          if (fr > 13 && fr < 23) f.vx = f.facing * 1000;
           if (fr >= 14 && fr <= 26) {
             const tx = xF(f, reach), ty = yU(f, 44), ph = fr * 1.1;
             P({ type: 'ellipse', x: tx - f.facing * 10, y: ty, r0: 6 * s, r1: (16 + 6 * Math.sin(ph)) * s, sq: 2.6, ang: 0, col: fr % 2 ? '#bfe4ff' : f.col.accent, w: 3, life: 8, add: true });
@@ -3544,7 +3467,7 @@ function dimWorld(col, a, frames) { game.dimC = col; game.dimA = a; game.dimT = 
 function addMeter(f, n) {
   if (!f || f.preview || !(n > 0) || f.state === 'DEAD') return;
   const b0 = Math.floor(f.meter / BAR); f.meter = Math.min(METER_MAX, f.meter + n); const b1 = Math.floor(f.meter / BAR);
-  if (b1 > b0) { if (b1 === 3) { textFX(f.x, f.y - f.h - 46, 'ULTIMATE READY', f.col.glow); SFX.bell([523, 784, 1047], 0.05, 0.5, 0, 0.05); } else SFX.bell([659, 988], 0.025, 0.2); }
+  if (b1 > b0) { if (b1 === 3) { textFX(f.x, f.y - f.h - 46, 'ULTIMATE READY', f.col.glow); SFX.ready(true); } else SFX.ready(false); }
 }
 // ---------- combo maths: fresh moves keep their stun, repeats lose it fast, damage tapers off ----------
 const stunScale = (n, rep) => Math.max(0.3, 1 - 0.045 * Math.max(0, n - 2)) * Math.pow(0.68, rep);
@@ -3729,7 +3652,7 @@ function perfectDodge(v, a) {
   setState(v, v.grounded ? 'IDLE' : 'AIR'); v.invuln = 16; if (a) { a.slowF = Math.max(a.slowF, 46); v.facing = sign(a.x - v.x) || v.facing; }
   addMeter(v, 45); dimWorld('#2b1060', 0.5, 40); textFX(v.x, v.y - v.h - 40, 'PERFECT DODGE!', '#d9a8ff');
   for (let i = 0; i < 9; i++) { const q = i / 9 * TAU; P({ type: 'line', x: v.x + Math.cos(q) * 78, y: v.y - v.h * .5 + Math.sin(q) * 78, rel: [-Math.cos(q) * 40, -Math.sin(q) * 40], col: '#d9a8ff', w: 3, life: 12, add: true }); }
-  SFX.tele(); SFX.bell([988, 1319], 0.04, 0.4);
+  SFX.tele(); SFX.flick(.3);
 }
 
 // ---------- SPARK CLASH ----------
@@ -3750,7 +3673,7 @@ function checkClash() {
 function clashSparks(x, y, n) { sparkFX(x, y, n, '#ffe14d', 700, 20); sparkFX(x, y, n >> 1, '#ffffff', 520, 14); P({ type: 'star4', x, y, size: 26 + n * 2, col: '#ffffff', life: 3, ang: R() * 1.5 }); }
 function lightClash(a, b, x, y, d) {        // both blades bounce; both players may act at once, so the faster read wins
   for (const [f, k, o] of [[a, -d, b], [b, d, a]]) { f.hasHit = true; f.hitF = f.moveF; f.hitList.add(o.slot + ':0'); f.hitList.add(o.slot + ':1'); f.hitList.add(o.slot + ':2'); f.hitList.add(o.slot + ':3'); f.canCancelAttack = f.canJumpCancel = true; f.comboWindowTimer = COMBO_WINDOW; f.canSparkCancel = true; f.sparkWindow = SPARK_WINDOW; f.vx = k * 340; f.carryF = 0; f.jSlide = 0; f.clashCD = 22; f.jLock = 0; addMeter(f, 8); }
-  clashSparks(x, y, 14); textFX(x, y - 60, 'CLASH!', '#ffe14d'); freeze([a, b], 0.13); game.shake = Math.max(game.shake, 6); SFX.clang(); SFX.steel([1700, 2550], 0.05, 0.12);
+  clashSparks(x, y, 14); textFX(x, y - 60, 'CLASH!', '#ffe14d'); freeze([a, b], 0.13); game.shake = Math.max(game.shake, 6); SFX.clang(); SFX.play('sub', .5);
 }
 function startClash(a, b) {
   const cx = clamp((a.x + b.x) / 2, -1000, 1000), d = sign(b.x - a.x) || 1;
@@ -3761,7 +3684,7 @@ function startClash(a, b) {
 function updateClash(f) {
   const o = bySlot(f.clashW); f.vx = f.vy = 0; killKB(f); f.gravityDisabledTimer = dt * 2; f.ultHold = 2;
   if (!o || o.state !== 'CLASH') { setState(f, f.grounded ? 'IDLE' : 'AIR'); return; }
-  if (take(f.inp, 'atk') | take(f.inp, 'smash')) { f.clashN++; const mx = (f.x + o.x) / 2, my = f.y - f.h * 0.62; sparkFX(mx, my, 6, f.col.glow, 560, 16, -f.facing, -0.4, 1.2); SFX.steel([1500 + f.clashN * 60, 2300 + f.clashN * 90], 0.04, 0.07); game.shake = Math.max(game.shake, 4); }
+  if (take(f.inp, 'atk') | take(f.inp, 'smash')) { f.clashN++; const mx = (f.x + o.x) / 2, my = f.y - f.h * 0.62; sparkFX(mx, my, 6, f.col.glow, 560, 16, -f.facing, -0.4, 1.2); SFX.play('clang', .3, .95 + f.clashN * .015); game.shake = Math.max(game.shake, 4); }
   f.clashT--; dimWorld('#1a0f02', 0.55, 6);
   if (f.slot > o.slot) return;                                                    // the lower slot referees
   const mx = (f.x + o.x) / 2, my = Math.min(f.y, o.y) - f.h * 0.62; if (f.clashT % 3 === 0) { sparkFX(mx, my, 5, '#ffe14d', 600, 16); P({ type: 'star4', x: mx, y: my, size: 22 + R() * 18, col: '#ffffff', life: 2, ang: R() * 1.5 }); }
@@ -3787,7 +3710,7 @@ function ultimate(f) {
   if (f.key === 'REND' && f.swordOut) catchSword(f); if (f.key === 'SARISSAE' && !f.spearHeld) catchSpear(f);
   if (foe) { if (Math.abs(foe.x - f.x) > 4) f.facing = sign(foe.x - f.x); if (foe.state === 'HITSTUN' && foe.comboBy === f.slot) { foe.hitstun = Math.max(foe.hitstun, 34); foe.kvx *= 0.25; foe.kvy *= 0.25; foe.vx *= 0.3; foe.vy *= 0.3; foe.gravityDisabledTimer = 0.4; foe.jCarry = foe.carry = null; } }
   startMove(f, ULTS[f.key](f)); f.ultHold = 30; f.ult = null; game.hitstop = 0.8; game.shake = 0; dimWorld('#05030c', 0.78, 60);
-  showCutin(f); SFX.windup(); SFX.subBass(); SFX.bell([262, 392, 523, 784], 0.05, 0.9, 0.1, 0.06);
+  showCutin(f); SFX.windup(); SFX.subBass(); SFX.play('brass', .8);
 }
 function ultMove(f, o) {
   const m = mkMove(f, { key: o.key, t: 400, noDrift: true, kf: o.kf, trail: o.trail, set: o.set, noFric: 999, onFrame(f, F) {
@@ -4005,7 +3928,7 @@ function hypeHit(att, v, px, py, ang, pw, big, col, stop, strong, hb) {
   rumble(att, big ? 0.9 : 0.25 + 0.3 * pw, 0.5, big ? 200 : 70 + 40 * pw); rumble(v, big ? 1 : 0.4 + 0.35 * pw, 0.8, big ? 280 : 100 + 50 * pw);
   // --- on the beat
   if (att.beatOn && !hb.tick) {
-    addMeter(att, 3 + Math.min(5, att.beatN)); SFX.osc('sine', 1976 * Math.pow(2, Math.min(7, att.beatN) / 12), 3951, 0.055, 0.22); SFX.osc('triangle', 2960, 2960, 0.03, 0.3);
+    addMeter(att, 3 + Math.min(5, att.beatN)); SFX.flick(.42); SFX.play('sub', .42, 1.2);
     for (let i = 0; i < 4; i++) P({ type: 'cut', x: px, y: py, ang: i * Math.PI / 4, len: i % 2 ? 56 : 112 + 6 * Math.min(6, att.beatN), w: i % 2 ? 3 : 5, col: '#ffd84a', hold: 1, delay: 0, life: 7 });
     for (const q of parts) if (q.beat === att.slot + 1) q.life = Math.min(q.life, 1);
     P({ type: 'text', beat: att.slot + 1, x: att.x - att.facing * 26, y: att.y - att.h - 34, txt: att.beatN > 1 ? 'PERFECT \u00d7' + att.beatN : 'PERFECT', col: '#ffe27a', life: 30 });
@@ -4044,28 +3967,6 @@ function drawRush() {
   for (let i = 0; i < n; i++) { const h = Math.abs(Math.sin((q * 31 + i * 17.13) * 12.9898) * 43758.5453) % 1, h2 = Math.abs(Math.sin((q * 13 + i * 7.77) * 78.233) * 9631.77) % 1, a = (i + h) / n * TAU, r0 = D * (0.74 + 0.3 * h2), r1 = D * 1.6; dStreak(x + Math.cos(a) * r0, y + Math.sin(a) * r0, x + Math.cos(a) * r1, y + Math.sin(a) * r1, 5 + 13 * h2, i % 3 ? f.col.glow : '#ffffff', 0.9, false); }
 }
 // ---------- sound: a hit you feel in the desk ----------
-Object.assign(SFX, {
-  // slap (what makes it land) + knock (the bone) + driven body (the punch) + low mids (the meat) + on big hits a sub and a rolling tail
-  impact(w = 0.5) {
-    if (!this.ok()) return; const ac = this.ac, t = ac.currentTime, k = 0.95 + R() * 0.1, M = this.master;
-    const noise = (type, f0, f1, q, pk, d) => { const s = ac.createBufferSource(); s.buffer = this.noise; const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0 * k, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.001); g.gain.exponentialRampToValueAtTime(0.0006, t + d); s.connect(f); f.connect(g); g.connect(M); s.start(t, R() * 0.5); s.stop(t + d + 0.03); };
-    const osc = (type, f0, f1, glide, pk, d, drive) => { const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0 * k, t); o.frequency.exponentialRampToValueAtTime(f1, t + glide); const g = ac.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.0015); g.gain.exponentialRampToValueAtTime(0.0006, t + d); if (drive) { const pre = ac.createGain(); pre.gain.value = drive; const ws = ac.createWaveShaper(); ws.curve = this.warmCurve; o.connect(pre); pre.connect(ws); ws.connect(g); } else o.connect(g); g.connect(M); o.start(t); o.stop(t + d + 0.03); };
-    noise('bandpass', 2100, 1100, 0.7, 0.85 + 0.5 * w, 0.028 + 0.016 * w);
-    osc('triangle', 860, 165, 0.03, 0.24 + 0.16 * w, 0.055);
-    osc('sine', 175 + 35 * w, 47, 0.07 + 0.03 * w, 0.3 + 0.24 * w, 0.12 + 0.1 * w, 2.4);
-    noise('lowpass', 700, 240, 0.7, 0.26 + 0.34 * w, 0.07 + 0.05 * w);
-    if (w > 0.85) { osc('sine', 82, 31, 0.34, 0.42, 0.44, 1.6); noise('lowpass', 420, 70, 0.8, 0.4, 0.5); }
-  },
-  comboNote(n, tier) {          // minor pentatonic, one step up per hit
-    const S = [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24], f = 196 * Math.pow(2, S[Math.min(S.length - 1, n - 2)] / 12), p = 0.07 + 0.008 * Math.min(n, 10);
-    this.osc('triangle', f, f, p, 0.22, { a: 0.002 }); this.osc('sine', f / 2, f / 2, p * 0.8, 0.18, { a: 0.002 });
-    if (tier >= 2) this.osc('triangle', f, f, p * 0.45, 0.2, { a: 0.002, at: 0.085, detune: 5 });
-    if (tier >= 3 && f * 1.5 < 900) this.osc('triangle', f * 1.5, f * 1.5, p * 0.5, 0.2, { a: 0.002, detune: -5 });
-  },
-  comboChord(n, tier) { for (const [f, p] of [[98, 0.1], [147, 0.08], [196, 0.08], [294, 0.06], [392, 0.05]].slice(0, 3 + Math.min(2, tier))) for (const d of [-7, 7]) this.osc('sawtooth', f, f, p * 0.6, 0.5 + 0.08 * tier, { a: 0.004, detune: d, filter: ['lowpass', 900 + 260 * tier, 0.8] }); },
-  tierUp(t) { [0, 5, 7, 12].forEach((s, i) => { const f = 220 * Math.pow(2, (s + t * 2) / 12); this.osc('triangle', Math.min(890, f), Math.min(890, f), 0.075, 0.2, { a: 0.002, at: 0.05 + i * 0.05 }); }); this.subWarm(120, 40, 0.4, 0.3, 0.05); },
-  comboBank(t) { [0, 7, 12, 16, 19].slice(0, 2 + t).forEach((s, i) => { const f = 261.6 * Math.pow(2, s / 12); this.osc('triangle', f, f, 0.07, 0.5, { a: 0.003, at: i * 0.055 }); }); }
-});
 // ---------- the big counter ----------
 const hypeEl = document.getElementById('hype'), HY = { f: null, n: 0, t: -1, end: 0, on: false };
 function updateHype() {
@@ -4113,7 +4014,7 @@ function updateFighter(f) {
   }
   if (f.airDodgeCD > 0) f.airDodgeCD--;
   if (f.swiftCD > 0) f.swiftCD--; if (f.wallCD > 0) f.wallCD--;
-  if (f.beamCD > 0 && --f.beamCD === 0) { const o = f.orb; ringFX(o.x, o.y, 4, 34, f.col.glow, 3, 12); SFX.bell([1318.5, 1975.5], 0.03, 0.18); }   // laser recharged
+  if (f.beamCD > 0 && --f.beamCD === 0) { const o = f.orb; ringFX(o.x, o.y, 4, 34, f.col.glow, 3, 12); SFX.flick(.2); }   // laser recharged
   if (f.windWall && ++f.windWall.t > f.windWall.life) f.windWall = null;
   if (f.state !== 'SHIELD') f.shieldHP = Math.min(100, f.shieldHP + 0.14);
   combatTick(f);
@@ -4777,10 +4678,12 @@ const HROUND = {
   crimsonCyclone: [{ at: 0, kd: 'c', x: -2, h: 34, F: [12, 8, 4], B: [-16, -7], L: 22, S: 8, y: 40, c: 80, H: [104, -34, 24], D: [160, -30] }, { at: 4, kd: 'k', x: 4, h: 44, F: [16, 7, 8], B: [-12, -8], L: 14, S: 4, y: 8, c: 8, H: [14, -8, 28], D: [16, -4] }, { at: 9, kd: 'k', x: 5, h: 47, F: [14, 6, 14], B: [-8, -8], L: -6, S: 0, y: -10, c: -20, H: [4, 58, 29], D: [2, 70] }, { at: 20, kd: 'h', x: 4, h: 48, F: [13, 6, 18], B: [-6, -8], L: -10, S: -2, y: -16, c: -32, H: [2, 74, 29.5], D: [0, 92] }, { at: 26, kd: 'h', x: 4, h: 46, F: [15, 6, 14], B: [-9, -8, 4], L: -2, S: -2, y: -14, c: -30, H: [0, 40, 28], D: [0, 120] }],
   // both hands on the pommel, the point straight down, all of him on top of it
   gravePlunge: [{ at: 0, kd: 'c', x: 0, h: 40, F: [16, 7, 10], B: [-8, -7, 6], L: 0, S: 4, y: 20, c: 36, H: [30, 40, 25], D: [30, 40] }, { at: 7, kd: 'w', x: -2, h: 40, F: [18, 7, 20], B: [-6, -7, 16], L: -18, S: 4, y: 24, c: 40, H: [10, 84, 28], D: [4, -40] }, { at: 11, kd: 'k', x: 2, h: 44, F: [13, 7, 20], B: [-12, -7, 6], L: 16, S: 0, y: 4, c: 6, H: [2, -30, 24], D: [2, -86] }, { at: 60, kd: 'h', x: 2, h: 44, F: [13, 7, 20], B: [-12, -7, 6], L: 16, S: 0, y: 4, c: 6, H: [2, -30, 24], D: [2, -86] }, { at: 190, kd: 'h', x: 2, h: 44, F: [13, 7, 20], B: [-12, -7, 6], L: 16, S: 0, y: 4, c: 6, H: [2, -30, 24], D: [2, -86] }],
+  // wound right round, let go with everything, then feet dug in and hauling on the chain
+  chainThrow: [{ at: 0, kd: 'c', x: -5, h: 36, F: [12, 8], B: [-22, -8], L: 8, S: 8, y: 40, c: 76, H: [92, -16, 23], D: [140, -8] }, { at: 3.2, kd: 'w', x: -11, h: 32, F: [12, 9], B: [-29, -8], L: -8, S: 12, y: 62, c: 112, H: [138, 14, 22], D: [196, 12], w: .85 }, { at: 6, kd: 'k', x: 19, h: 27, F: [42, 7], B: [-30, -9], L: 40, S: 0, y: -8, c: -26, H: [2, 8, 29.5], D: [2, 4] }, { at: 10, kd: 'h', x: 16, h: 28, F: [42, 7], B: [-26, -9], L: 28, S: -3, y: -12, c: -34, H: [0, 0, 29], D: [0, 2] }, { at: 20, kd: 'h', x: -4, h: 32, F: [33, 8], B: [-27, -10], L: -10, S: -3, y: -8, c: -22, H: [0, -6, 20], D: [0, 4] }, { at: 34, kd: 'h', x: -6, h: 30, F: [33, 8], B: [-27, -10], L: -15, S: -3, y: -8, c: -22, H: [0, -8, 18], D: [0, 4] }, { at: 88, kd: 'h', x: -6, h: 30, F: [33, 8], B: [-27, -10], L: -15, S: -3, y: -8, c: -22, H: [0, -8, 18], D: [0, 4] }],
   graveSlam: [{ at: 0, kd: 'c', x: -2, h: 36, F: [14, 8], B: [-18, -7], L: 10, S: 8, y: 32, c: 56, H: [74, 10, 23], D: [-60, 160] }, { at: 6.4, kd: 'w', x: -6, h: 44, F: [10, 8, 9], B: [-13, -7], L: -24, S: 8, y: 28, c: 46, H: [40, 112, 21], D: [-14, 212], o: 4 }, { at: 9.2, kd: 'm', x: 4, h: 45, F: [23, 7, 12], B: [-13, -7, 8], L: -12, S: 4, y: 14, c: 22, H: [14, 84, 26], D: [-4, 172], o: 14 }, { at: 10.7, kd: 'm', x: 11, h: 36, F: [35, 7, 5], B: [-18, -8, 4], L: 16, S: 1, y: 2, c: 4, H: [6, 34, 28], D: [0, 96], o: 5 },
     { at: 12, kd: 'k', x: 18, h: 25, F: [41, 7], B: [-21, -9], L: 44, S: 0, y: -6, c: -14, H: [2, -26, 28], D: [2, -13], bu: 1 }, { at: 14.6, kd: 'h', x: 22, h: 18, F: [42, 7], B: [-18, -10, 3], L: 58, S: -2, y: -12, c: -26, H: [-4, -46, 24], D: [-4, -21], bu: 1 }, { at: 19, kd: 'h', x: 21, h: 22, F: [42, 7], B: [-19, -10, 1], L: 49, S: -2, y: -11, c: -24, H: [-4, -38, 25], D: [-4, -16], bu: 1 }, { at: 27, kd: 'h', x: 20, h: 23, F: [42, 7], B: [-19, -10, 1], L: 46, S: -2, y: -10, c: -22, H: [-4, -36, 25], D: [-4, -17], bu: 1 }]
 };
-function heavyRound(f, m) { const s = f.key === 'REND' && !f.swordOut && HROUND[m.key]; if (!s || m.air && m.key !== 'crimsonCyclone' && m.key !== 'gravePlunge' && m.key !== 'earthbreaker') return m; const w = SWF; SWF = f; roundPoses(m, 'REND', { seq: s }, Object.assign({}, ATK_G, MSTYLE.REND.idle, { wl: 1, ox: 0 })); SWF = w; m.swv = false; m.pre = 0; return m; }
+function heavyRound(f, m) { const s = f.key === 'REND' && !f.swordOut && HROUND[m.key]; if (!s || m.air && m.key !== 'crimsonCyclone' && m.key !== 'gravePlunge' && m.key !== 'chainThrow' && m.key !== 'earthbreaker') return m; const w = SWF; SWF = f; roundPoses(m, 'REND', { seq: s }, Object.assign({}, ATK_G, MSTYLE.REND.idle, { wl: 1, ox: 0 })); SWF = w; m.swv = false; m.pre = 0; return m; }
 // ---------- the other blades: the circle each one swings on is leaned over about the line of its own blow ----------
 // Where it lands nothing changes; before and after, the weapon comes past the camera or round behind the back instead of ticking
 // round flat against the screen.
@@ -5048,7 +4951,7 @@ function postUpdate(f) {
   const rate = targetPose(f, f.tgt);
   const pp = f.pp || (f.pp = {}); for (const k of PK) pp[k] = pv(f.pose, k);   // previous pose, for render interpolation
   springPose(f, rate);
-  if (f.state === 'RUN' || f.state === 'DASH') f.runPh += Math.abs(f.vx) * dt * 0.045;
+  if (f.state === 'RUN' || f.state === 'DASH') { const q = Math.floor(f.runPh / Math.PI); f.runPh += Math.abs(f.vx) * dt * 0.045; if (f.state === 'RUN' && f.grounded && Math.floor(f.runPh / Math.PI) !== q) { SFX.from(f.x); SFX.step(f.key === 'REND' ? .26 : f.key === 'NINJA' ? .09 : .16, f.key === 'REND' ? .78 : f.key === 'SARISSAE' ? .95 : 1.1); SFX.from(); } }
   { const w = (f.key === 'REND' && !f.swordOut) || (f.key === 'SARISSAE' && f.spearHeld) || (f.key === 'KNOCKT' && f.state === 'ATTACK' && f.move && f.move.jStrike && !f.move.shot) ? (f.state === 'LEDGE' || f.state === 'HITSTUN' ? 0 : 1) : 0; f.thW = f.thW === undefined ? w : f.thW + clamp(w - f.thW, -0.17, 0.17); }
   if (f.J && f.wasG !== undefined && f.wasG !== f.grounded && f.state !== 'LEDGE') { const y0 = f.J.L.hip[1] / f.J.s; f.hyE = 0; f.hyE = clamp(y0 - computeJoints(f, f.x, f.y, f.pose).L.hip[1] / f.J.s, -15, 15); } else f.hyE = Math.abs(f.hyE || 0) < 0.1 ? 0 : f.hyE * 0.74; f.wasG = f.grounded;
   f.J = computeJoints(f, f.x, f.y, f.pose);
