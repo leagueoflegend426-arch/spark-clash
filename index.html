@@ -2857,7 +2857,7 @@ const LANDFX = {
   },
   // the point finds water
   SARISSAE(f, x, y, B, on, s) {
-    for (const d of [0, 1, -1, 2, -2, 3, -3].concat(B > 1.2 ? [4, -4, 5, -5] : [])) { const X = x + d * 40 * s, a = Math.abs(d); if (on(X)) for (const k of [0, -1, 1]) P({ type: 'spout', x: X + k * 7 * s, y, h: (190 - a * 26) * (k ? .5 + R() * .2 : 1) * B * s, w: (k ? 13 : 20) * s, lean: d * .06 + k * .2, col: k ? '#5aa0ff' : f.col.glow, delay: a * 2 + (k ? 1 : 0), life: 25 + a * 2 }); }
+    for (const d of [0, 1, -1, 2, -2, 3, -3].concat(B > 1.2 ? [4, -4] : [])) { const X = x + d * 21 * s, a = Math.abs(d); if (on(X)) P({ type: 'spout', x: X, y, h: (150 - a * 22) * (.88 + R() * .24) * B * s, w: (24 - a * 2) * s, lean: d * .23, col: a % 2 ? '#5aa0ff' : f.col.glow, delay: a, life: 20 + a * 2 }); }      // a crown: it stands up in the middle and falls outward
     for (let i = 0; i < 22; i++) P({ type: 'drop', x: x + (R() - .5) * 60, y: y - 8, vx: (R() - .5) * 620 * B, vy: -260 - R() * 420, g: 1500, size: 5 + R() * 5, col: i % 3 ? '#a9dcff' : '#ffffff', life: 34 });
     dustFX(x, y, 8, 2);
   }
@@ -3912,7 +3912,7 @@ function ultMove(f, o) {
     if (t === o.fin) { let kp = null; for (const e of u.vs) { const v = e.v; v.ultHold = 0; v.gravityDisabledTimer = 0; v.gb = 0; applyHit(f, v, Object.assign({ smash: true, ult: true, ultN: e.n, noStale: true }, o.hit), v.x, v.y - v.h * 0.5, o.face ? o.face(f, v) : f.facing, false); if (kp) [f.lastVic, f.cHits, f.cVar, f.cTick, f.cDmg] = kp; else kp = [f.lastVic, f.cHits, f.cVar, f.cTick, f.cDmg]; } game.shake = Math.max(game.shake, 18); }
     if (t >= o.len) { f.ult = null; f.ultHold = 0; f.invuln = 12; f.vanish = 0; refresh(f); if (o.done) o.done(f); setState(f, f.grounded ? 'IDLE' : 'AIR'); }
   } });
-  m.lock = true; m.ult = true; m.air = false; m.trailW = o.trailW || null; return m;
+  m.lock = true; m.ult = true; m.fin = C0 + o.fin; m.wide = o.wide || 0; m.air = false; m.trailW = o.trailW || null; return m;
 }
 function ultPin(f, e, x, y) {
   const v = e.v; if (v.state !== 'HITSTUN') { setState(v, 'HITSTUN'); v.combo = e.n; }
@@ -3925,6 +3925,7 @@ function ultTick(f, e, dmg, ang) {
   P({ type: 'star4', x: px, y: py, size: 44, col, life: 3, ang }); P({ type: 'star4', x: px, y: py, size: 26, col: '#ffffff', life: 3, ang: ang + 0.8 }); sparkFX(px, py, 8, col, 620, 18, lx, ly, 1.2); camKick(lx, ly, 7); game.shake = Math.max(game.shake, 5); freeze([f, v], 0.034);
   charHit(f, 6, px, py, lx, ly, true);
 }
+const v0 = u => u.bx2 === undefined ? u.bx : u.bx2;      // where the blow landed, once they have been thrown clear of it
 const cineLine = (x, y, ang, len, col, w, life) => { const c = Math.cos(ang) * len / 2, s = Math.sin(ang) * len / 2; P({ type: 'beam', x: x - c, y: y - s, x2: x + c, y2: y + s, col, w, life, add: true }); };
 const pillarFX = (x, y, col, w, H = 760) => { const k = H / 760; P({ type: 'beam', x, y: y + 6, x2: x, y2: y - H, col, w, life: 10 + 14 * k, add: true }); P({ type: 'beam', x, y: y + 6, x2: x, y2: y - H, col: '#ffffff', w: w * 0.35, life: 8 + 8 * k, add: true }); crackFX(x, y, col); crackFX(x, y - 2, '#ffffff'); shardsFX(x, y, 10 + 14 * k | 0, col); dustFX(x, y, 8 + 10 * k | 0, 2 + 2 * k); for (const d of [-1, 1]) for (let i = 0; i < 4; i++) P({ type: 'line', x: x + d * 20, y: y - 4 - i * 9, rel: [d * (140 + R() * 160) * (.2 + .8 * k), -R() * 26], col: i % 2 ? '#ffffff' : col, w: 5, life: 14, add: true }); };
 
@@ -4035,20 +4036,36 @@ const ULTS = {
         if (t === 66) for (const e of u.vs) { const x = e.v.x, y = e.v.y - e.v.h * .5; for (let i = 0; i < 7; i++) cineLine(x, y, i / 7 * Math.PI + 0.2, 260 - (i % 3) * 50, i % 3 ? '#b84dff' : '#ffffff', i % 3 ? 8 : 5, 18); P({ type: 'slashcut', x, y, ang: 0.7, len: 330, life: 18 }); P({ type: 'slashcut', x, y, ang: -0.7, len: 330, life: 18 }); petalFX(x, y, 18); impactFrame(3); SFX.shatter(); }
       } });
   },
-  // she vaults them skyward, a ring of spears closes in, and she rides Gungnir back down
+  // she scoops them up on the tide; the water stands up as six spears, holds its breath, and closes; then hers comes down through the middle
   SARISSAE(f) {
-    return ultMove(f, { key: 'ultSarissae', reach: 80, trail: 'w', c0: 6, c1: 20, fin: 64, len: 92, hit: { dmg: 17, ang: 76, bkb: 560, kbg: 6.6 }, trailW: [[40, 45]],
-      kf: [[0, { crouch: .4, lean: 8, fa1: -30, fa2: 90, wpn: 30, twist: -0.8 }], [4, { crouch: .46, lean: 12, fa1: -34, fa2: 92, wpn: 32, twist: -0.8, fl1: 40, fl2: -50, bl1: -50, bl2: 10 }], [7, { crouch: .3, lean: 36, fa1: 92, fa2: 0, wpn: -2, twist: 0.9, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }], [40, { crouch: .4, lean: 20, fa1: 60, fa2: 0, wpn: 0, twist: -0.4 }], [45, { crouch: 0, lean: -14, fa1: 190, fa2: 0, wpn: 0, twist: 0.8, fl1: 20, fl2: -20, bl1: -20, bl2: -20 }], [56, { crouch: .3, lean: 10, fa1: 150, fa2: 20, wpn: 0 }], [72, { crouch: 0, lean: -10, fa1: 160, fa2: 0, wpn: 10, fl1: 70, fl2: -110, bl1: 40, bl2: -100 }], [92, { crouch: 0, lean: 6, fa1: 60, fa2: 40, ba1: 40, ba2: 50, wpn: -100, fl1: 80, fl2: -120, bl1: 50, bl2: -110 }], [104, { crouch: .6, lean: 24, fa1: 50, fa2: 40, ba1: 40, ba2: 50, wpn: -90, fl1: 60, fl2: -70, bl1: -50, bl2: -20 }], [124, { crouch: .6, lean: 24, fa1: 50, fa2: 40, ba1: 40, ba2: 50, wpn: -90, fl1: 60, fl2: -70, bl1: -50, bl2: -20 }], [132, {}]],
+    const air = { h: [0, 50], fl1: 64, fl2: -98, bl1: -14, bl2: -46 }, call = (A, o) => ({ ...air, L: 6, t: .25, a: 112, e: 14, w: 146, A, E: 16, ...o });
+    const kf = [LK(41, { h: [2, 33], f: [30], b: [-26], L: 36, t: -.6, a: 34, e: 18, w: 56, A: -40, E: 40 }), LK(44.5, { h: [8, 50], f: [22], b: [-18, 4], L: -14, t: .8, a: 160, e: 6, w: 172, A: 40, E: 30 }), LK(49, { h: [6, 51], f: [20], b: [-16, 5], L: -20, t: .9, a: 172, e: 4, w: 186, A: 30, E: 40 }),
+      LK(53, { h: [0, 30], f: [22], b: [-20], L: 28, t: 0, a: 66, e: 40, w: 158, A: -56, E: 16 }), LK(56, { h: [0, 54], L: -4, t: .2, a: 128, e: 10, w: 160, A: -30, E: 10, fl1: 28, fl2: -20, bl1: -26, bl2: -14 }), LK(62, call(150, { L: -8 }))];
+    RING_H.forEach((H, i) => kf.push(LK(C0 + H - 2.5, call(i % 2 ? 128 : 146, { L: -6 })), LK(C0 + H, call(i % 2 ? 58 : 76, { L: 12, t: .4 }))));      // each one goes in on her hand
+    kf.push(LK(92, { ...air, L: -22, t: .5, a: 168, e: 34, w: 14, A: 150, E: 50, fl1: 74, fl2: -112, bl1: 4, bl2: -96 }), LK(97.5, { ...air, L: -28, t: .55, a: 176, e: 34, w: 10, A: 158, E: 50, fl1: 80, fl2: -118, bl1: 8, bl2: -104 }),
+      LK(99.5, { ...air, L: 30, t: -.2, a: 64, e: 10, w: 3, A: 54, E: 20, fl1: 40, fl2: -112, bl1: -30, bl2: -84 }), LK(103, { ...air, L: 34, t: -.25, a: 56, e: 10, w: 3, A: 46, E: 20, fl1: 40, fl2: -112, bl1: -36, bl2: -80 }),
+      LK(104, { h: [6, 17], f: [32], b: [-20], L: 42, t: -.45, a: 52, e: 34, w: 6, bu: 1 }), LK(108, { h: [6, 20], f: [32], b: [-20], L: 34, t: -.4, a: 58, e: 34, w: 7, bu: 1 }), LK(121, { h: [6, 21], f: [32], b: [-20], L: 30, t: -.35, a: 62, e: 34, w: 7, bu: 1 }), LK(127, { h: [0, 36], f: [24], b: [-18], L: 4, t: 0, a: 88, e: 30, w: 24, bu: .6 }), LK(133, { h: [0, 42], f: [16], b: [-16], L: 6, a: 42, e: 50, w: 118 }));
+    return ultMove(f, { key: 'ultSarissae', wide: 19, reach: 80, trail: 'w', c0: 6, c1: 20, fin: 64, len: 92, hit: { dmg: 17, ang: 76, bkb: 560, kbg: 6.6, clean: 1 }, trailW: [[41, 48]],
+      kf: [[0, { crouch: .4, lean: 8, fa1: -30, fa2: 90, wpn: 30, twist: -0.8 }], [4, { crouch: .46, lean: 12, fa1: -34, fa2: 92, wpn: 32, twist: -0.8, fl1: 40, fl2: -50, bl1: -50, bl2: 10 }], [7, { crouch: .3, lean: 36, fa1: 92, fa2: 0, wpn: -2, twist: 0.9, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }], [39, { crouch: .3, lean: 34, fa1: 88, fa2: 0, wpn: -2, twist: 0.8, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }], ...kf],
       approach(f, F) { if (F === 6) { SFX.dash(); SND.poleWhoosh(1); } if (F >= 6) { f.vx = f.facing * 1500; f.vy = 0; f.gravityDisabledTimer = 0.1; jNoOvershoot(f); if (F % 2) pushGhost(f, '#3a8cff', 12, 0.5); } },
       zone(f) { const s = f.ch.scale, x = f.x + f.facing * 66 * s; return [x - 82 * s, x + 82 * s, f.y - 116 * s, f.y + 22]; },
       cine(f, t, u) {
-        const e = u.vs[0]; if (!e) return; const v = e.v, top = u.by - 210;
-        if (t === 4) { u.vs.forEach((q, i) => { ultTick(f, q, 2.4, -Math.PI / 2); q.y = top; q.x = e.x + (i % 2 ? 1 : -1) * 40 * Math.ceil(i / 2); }); SND.poleWhoosh(1); SND.lancePierce(0.8); crescentFX(v.x, v.y - 60, -Math.PI / 2, 180, 46, 22, '#3a8cff', 'rgba(80,160,255,0)', 14); dustFX(v.x, u.by, 10, 2); }
-        if (t >= 12 && t <= 37 && t % 5 === 2) { const q = (t - 12) / 5 * 1.05 * 2.2, x0 = v.x + Math.cos(q) * 210, y0 = v.y - 40 + Math.sin(q) * 210; P({ type: 'beam', x: x0, y: y0, x2: v.x - Math.cos(q) * 60, y2: v.y - 40 - Math.sin(q) * 60, col: '#3a8cff', w: 8, life: 12, add: true }); P({ type: 'cone', x: x0, y: y0, ang: q + Math.PI, len: 200, w: 10, col: '#bfe4ff', life: 12 }); for (const k of u.vs) ultTick(f, k, 1.7, q + Math.PI); SND.lancePierce(0.5); }
-        if (t >= 14 && t < 58) { f.grounded = false; f.plat = null; f.x = lerp(f.x, e.x, 0.16); f.y = lerp(f.y, top - 130, 0.16); if (t % 3 === 0) pushGhost(f, '#3a8cff', 10, 0.4); }
-        if (t === 50) { SFX.windup(); P({ type: 'star4', x: f.x, y: f.y - 30, size: 60, col: '#bfe4ff', life: 9, ang: 0 }); }
-        if (t >= 58 && t < 64) { const k = (t - 57) / 6; f.x = e.x; f.y = lerp(top - 130, u.by, k); for (const q of u.vs) { q.y = lerp(top, u.by, k); q.v.y = q.y; q.v.grounded = false; } P({ type: 'beam', x: f.x, y: f.y - 200, x2: f.x, y2: f.y, col: '#3a8cff', w: 24, life: 12, add: true }); if (t === 58) SFX.swing(1); }
-        if (t === 64) { f.y = u.by; if (inStage(f.x, f.y + 4) || (f.y >= STAGE.top - 2 && f.y <= STAGE.top + 2 && Math.abs(f.x) < STAGE.right)) { f.y = STAGE.top; f.grounded = true; f.plat = null; } pillarFX(v.x, u.by, '#3a8cff', 28, 330); if (f.grounded) quakeFX(f, v.x, u.by, .72); ultSplash(f, u, inBox(v.x, u.by, 120, 120), { dmg: 9, ang: 74, bkb: 440, kbg: 4.4 }); impactFrame(3); SFX.boom(); SFX.shatter(); game.punch = 0.2; game.pX = v.x; game.pY = v.y; }
+        const e = u.vs[0]; if (!e) return; const v = e.v, top = u.by - 210, wet = (x, y, n, sp, up) => { for (let i = 0; i < n; i++) P({ type: 'drop', x, y, vx: (R() - .5) * sp, vy: -up * (.4 + R() * .6), g: 1500, size: 4 + R() * 4, col: i % 3 ? '#a9dcff' : '#ffffff', life: 24 }); };
+        if (t === 4) { u.vs.forEach((q, i) => { ultTick(f, q, 2.4, -Math.PI / 2); q.y = top; q.x = e.x + (i % 2 ? 1 : -1) * 40 * Math.ceil(i / 2); }); SND.poleWhoosh(1); for (let i = 0; i < 3; i++) P({ type: 'spout', x: v.x + (i - 1) * 15, y: u.by, h: i === 1 ? 120 : 74, w: i === 1 ? 20 : 13, lean: (i - 1) * .22, col: i === 1 ? '#3a8cff' : '#5aa0ff', delay: i === 1 ? 0 : 2, life: 22 }); wet(v.x, u.by - 12, 10, 380, 560); }
+        if (t === 9) P({ type: 'spears', slot: f.slot, x: v.x, y: v.y, life: 200 });
+        if (t === 15) { SND.poleWhoosh(.6); dustFX(f.x, u.by, 6, 1.4); }
+        if (t >= 15 && t < 58) { f.grounded = false; f.plat = null; f.x = lerp(f.x, e.x, .15); f.y = lerp(f.y, top - 128 - (t > 46 ? 16 * easeOut(clamp((t - 46) / 10, 0, 1)) : 0), .17); }
+        const j = RING_H.indexOf(t); if (j >= 0) { const a = RING_A[j] + Math.PI; for (const k of u.vs) ultTick(f, k, 1.7, a); for (const q of u.vs) { q.v.x += Math.cos(a) * 9; q.v.y += Math.sin(a) * 6; } for (let i = 0; i < 4; i++) P({ type: 'drop', x: v.x + Math.cos(a) * 30, y: v.y - v.h * .5 + Math.sin(a) * 30, vx: Math.cos(a + (R() - .5) * .7) * (320 + R() * 260), vy: Math.sin(a + (R() - .5) * .7) * (320 + R() * 260) - 60, g: 1300, size: 5 + R() * 3, col: i % 2 ? '#a9dcff' : '#ffffff', life: 18 }); }
+        if (t === RING_OUT) for (let i = 0; i < 6; i++) { const q = ringAt(f, u, i, t - 1); if (q) for (let k = 0; k < 6; k++) P({ type: 'drop', x: q.x - Math.cos(q.ang) * k * 26, y: q.y - Math.sin(q.ang) * k * 26, vx: (R() - .5) * 90, vy: -30 - R() * 60, g: 1500, size: 6 + R() * 4, col: k % 3 ? '#a9dcff' : '#ffffff', life: 24 }); }      // and they are water again
+        if (t === 48) SFX.windup();
+        if (t >= 58 && t < 64) { const k = Math.pow((t - 57) / 6, 1.5); f.x = e.x; f.y = lerp(top - 144, u.by, k); for (const q of u.vs) { q.y = lerp(top, u.by, Math.max(0, k * 1.25 - .25)); q.v.y = q.y; q.v.grounded = false; } if (t === 58) SND.poleWhoosh(1); for (const d of [-1, 1]) P({ type: 'line', x: f.x + d * (16 + R() * 16), y: f.y - 150 - R() * 40, rel: [0, 120], col: d > 0 ? '#ffffff' : '#a9dcff', w: 3, life: 6, add: false }); }
+        if (t === 64) {
+          u.bx2 = v.x; f.y = u.by; if (inStage(f.x, f.y + 4) || (f.y >= STAGE.top - 2 && f.y <= STAGE.top + 2 && Math.abs(f.x) < STAGE.right)) { f.y = STAGE.top; f.grounded = true; f.plat = null; }
+          ultSplash(f, u, inBox(v.x, u.by, 120, 120), { dmg: 9, ang: 74, bkb: 440, kbg: 4.4 }); impactFrame(2); SFX.quake(.8, f.key); SFX.play('boom', .5); camKick(0, 1, 14); dimWorld('#05030c', 0.74, 34); freeze([f, ...u.vs.map(q => q.v)], .24); crackFX(v.x, u.by, '#bfe4ff'); for (const d of [-1, 1]) P({ type: 'line', x: v.x + d * 14, y: u.by - 3, x2: v.x + d * 150, y2: u.by - 3, col: '#ffffff', w: 5, life: 8, add: false });
+        }
+        if (t === 65) {      // contact first, on its own; the sea answers a moment later
+          if (f.grounded) LANDFX.SARISSAE(f, v0(u), u.by, .72, X => X > STAGE.left && X < STAGE.right, f.ch.scale); const x = v0(u); P({ type: 'spout', x, y: u.by, h: 215, w: 30, lean: 0, col: '#3a8cff', life: 28 }); for (const d of [-1, 1]) P({ type: 'spout', x: x + d * 14, y: u.by, h: 165, w: 20, lean: d * .13, col: '#5aa0ff', delay: 2, life: 26 }); wet(x, u.by - 150, 16, 420, 520);
+        }
       } });
   }
 };
@@ -4119,12 +4136,14 @@ function hypeHit(att, v, px, py, ang, pw, big, col, stop, strong, hb) {
   if (v.rig && v.rig.hitLight) v.rig.hitLight(px - v.x, py - (v.y - v.h * 0.5), col, 0.35 + 0.65 * pw + (big ? 0.3 : 0)); if (att.rig && att.rig.hitLight) att.rig.hitLight(px - att.x, py - (att.y - att.h * 0.5), col, 0.2 + 0.4 * pw + (big ? 0.2 : 0));
   const n = att.cHits, tier = comboTier(att), up = tier > att.hypeT, c = Math.cos(ang), s = Math.sin(ang); att.hypeT = n < 2 ? 0 : tier;
   // --- burst: opens on contact, holds for the first half of the freeze, then gets sucked away so the recoil reads
-  CUTK = big ? 1 : 0.5; sigHit(att, v, px, py, ang, pw, big, strong, col, stop, hb); CUTK = 1;
+  if (!hb.clean) { CUTK = big ? 1 : 0.5; sigHit(att, v, px, py, ang, pw, big, strong, col, stop, hb); CUTK = 1; } else { P({ type: 'star4', x: px, y: py, size: 120, col, life: 6, ang: 0 }); P({ type: 'star4', x: px, y: py, size: 74, col: '#ffffff', life: 7, ang: 0 }); }
   // --- the force goes THROUGH them: needles out of the far side, a few back past the attacker
+  if (!hb.clean) {
   const k = 1 + Math.round(2 * pw);
   for (let i = 0; i < k; i++) { const a = ang + (R() - 0.5) * (big ? 1.3 : 0.85), q = 1 - Math.abs(a - ang) * 0.6, r0 = 26 + R() * 10; P({ type: 'spark', x: px + Math.cos(a) * r0, y: py + Math.sin(a) * r0, vx: Math.cos(a) * (700 + 900 * pw) * q, vy: Math.sin(a) * (700 + 900 * pw) * q, size: 30 + 46 * pw * q, col: i % 3 ? col : '#ffffff', life: 9 + R() * 6 | 0, drag: 0.8, add: false }); }
   if (big) for (let i = 0; i < 2; i++) { const a = ang + (i ? 1 : -1) * (1.3 + R() * 0.7); P({ type: 'spark', x: px, y: py, vx: Math.cos(a) * 620 * pw, vy: Math.sin(a) * 620 * pw, size: 20 + 22 * pw, col: '#ffffff', life: 8, drag: 0.82, add: false }); }
   if (big) { for (const d of [0, Math.PI]) P({ type: 'line', x: px + Math.cos(ang + d) * 20, y: py + Math.sin(ang + d) * 20, x2: px + Math.cos(ang + d) * (d ? 90 : 240), y2: py + Math.sin(ang + d) * (d ? 90 : 240), col: '#ffffff', w: 13, life: 9, add: false }); }
+  }
   if (v.grounded && big) { const f = sign(c) || 1; for (let i = 0; i < 4; i++) P({ type: 'dust', x: v.x - f * 8 + (R() - .5) * 20, y: v.y - 3, vx: f * (90 + R() * 260 * pw), vy: -20 - R() * 110 * pw, size: 6 + R() * 7, col: 'rgba(226,214,240,1)', life: 16 + R() * 10 | 0, drag: 0.88 }); }
   // --- camera: in towards the blow, and a tilt with the swing on the big ones
   zoomPunch(px, py, (big ? 0.15 : 0.03 + 0.04 * pw) + tier * 0.008);
@@ -4139,7 +4158,7 @@ function hypeHit(att, v, px, py, ang, pw, big, col, stop, strong, hb) {
   }
   // --- the combo sings
   if (n >= 2) SFX.comboNote(Math.round(n - att.cTick * 0.5), tier); if (big && n >= 3) SFX.comboChord(n, tier);
-  if (up && tier >= 2) {
+  if (up && tier >= 2 && !hb.clean) {
     SFX.tierUp(tier); zoomPunch(px, py, 0.1 + tier * 0.012);
     for (let i = 0; i < 6 + tier * 2; i++) { const a = i / (6 + tier * 2) * TAU + R() * 0.3; P({ type: 'inkline', x: px, y: py, ang: a, r0: 46, r1: 130 + tier * 22, w: 5 + tier, col: i % 2 ? '#ffffff' : TIER_COL[tier], life: 11 }); }
   }
@@ -6782,6 +6801,19 @@ function drawProjs3D() {
   }
   ppHideFrom(cnt);
 }
+function spearTex() {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d'), C = CHARS.SARISSAE.col;
+  g.lineJoin = 'round'; paintWeapon(g, 'spear', [330, 80], [1, 0], 5, Object.assign({}, C, { gold: '#e8b23a' }), { pw: 0 });
+  const t = new THREE.CanvasTexture(c); t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+PL.spr = new IPool(new THREE.PlaneGeometry(1, 1), spearTex(), false, 40);
+function dSpear(x, y, ang, L, z = .37, col = '#ffffff', a = 1) { PL.spr.add(X(x - Math.cos(ang) * L * .49), Y(y - Math.sin(ang) * L * .49), z, L * U, L * .156 * U * (Math.cos(ang) < 0 ? -1 : 1), -ang, col, a); }      // (x, y) is the point
+// the ring: six spears come up out of the water around whoever she has thrown, wait, and go in one after another, quicker each time
+const RING_A = [.1, Math.PI - .1, .78, Math.PI - .78, -.62, Math.PI + .62], RING_H = [27, 32, 36, 39, 41, 43], RING_Y = [-14, 12, 22, -4, -20, 4], RING_OUT = 50, ringAt = (f, u, i, t) => {
+  const v = u.vs[0].v, a = RING_A[i], b = t - 9 - i * 2, H = RING_H[i], cx = v.x, cy = v.y - v.h * .5 + RING_Y[i]; if (b < 0) return null;
+  const pull = clamp((t - (H - 6)) / 5, 0, 1), k = t >= H ? 0 : t === H - 1 ? .45 : 1, r = k * (92 + 22 * pull * pull) - (1 - k) * 66, q = t >= H ? Math.sin((t - H) * 2.1) * .07 * Math.exp(-(t - H) * .3) : Math.sin(t * .16 + i) * .012;
+  return { x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, ang: a + Math.PI + q, g: easeOut(clamp(b / 7, 0, 1)), fly: k < 1 && t <= H, H };
+};
 function dArrow(x, y, ang, L, z = .35, col = '#ffffff', stuck, a = 1) { (stuck ? PL.arrS : PL.arr).add(X(x - Math.cos(ang) * L / 2), Y(y - Math.sin(ang) * L / 2), z, L * U, L * .25 * U * (Math.cos(ang) < 0 ? -1 : 1), -ang, col, a); }      // (x, y) is the point
 function dWake(x, y, ang, L, w = 3) { const c = Math.cos(ang), n = Math.sin(ang); dLens(x - c * L * .5, y - n * L * .5, L, w * .8, ang, '#fff4d6', .33, .5); }      // the air closing up behind it
 function dLens(x, y, len, w, ang, col, z, a = 1) { PL.lens.add(X(x), Y(y), z, len * U, w * U, -ang, col, a); }
@@ -6793,14 +6825,16 @@ function drawSig(p, t) {
       const q = age <= p.hold ? 0 : clamp((age - p.hold) / (L - p.hold), 0, 1), len = p.len * (age < 1 ? 0.7 : 1 + 0.16 * easeOut(q)), w = p.w * 1.25 * (age < 1 ? 1.5 : Math.pow(1 - q, 1.7)); if (w < 0.5) return true;
       dLens(x, y, len * 1.03, w + (p.fine ? 1 : Math.min(5, w * 0.7)), p.ang, p.fine ? '#4a2a86' : '#07040f', 0.36); dLens(x, y, len, w, p.ang, p.col, 0.361); dLens(x, y, len * 0.95, w * (p.fine ? .85 : 0.6), p.ang, '#ffffff', 0.362); return true; }
     case 'shard': { const s = p.size * (1 - k * k) * 1.25; PL.shard.add(X(p.x), Y(p.y), 0.35, (s + 5) * U, (s + 5) * U, p.ang, '#07040f', 1); PL.shard.add(X(p.x), Y(p.y), 0.351, s * U, s * U, p.ang, p.col, 1); return true; }
+    case 'spears': { const f = bySlot(p.slot), u = f && f.ult; if (!u || !u.vs[0]) return true; const t = f.moveF - C0; if (t >= RING_OUT) return true;
+      for (let i = 0; i < 6; i++) { const q = ringAt(f, u, i, t); if (!q) continue; const L = 158, c = Math.cos(q.ang), n = Math.sin(q.ang); if (q.fly) dLens(q.x - c * 120, q.y - n * 120, 190, 5, q.ang, '#cfeaff', .36, .7); if (q.g < 1) { const w = 15 * (1 - q.g) + 3; dLens(q.x - c * L * .5, q.y - n * L * .5, L * (.3 + .7 * q.g), w, q.ang, '#8fd0ff', .368, .9); } dSpear(q.x, q.y, q.ang, L * (.45 + .55 * q.g), .37, '#ffffff', q.g * q.g); } return true; }
     case 'fly': { const d = age * p.spd, c = Math.cos(p.ang), n = Math.sin(p.ang), x = p.x + c * d, y = p.y + n * d; if (p.wake) dWake(x - c * p.len * .8, y - n * p.len * .8, p.ang, Math.min(p.wake, d + 20), p.w || 3); dArrow(x, y, p.ang, p.len, .36, p.col.length === 7 ? p.col : '#ffffff'); return true; }
     case 'shaft': { let x = p.x, y = p.y; if (p.fol !== undefined) { const v = bySlot(p.fol); if (!v || v.state === 'DEAD') return true; x += v.x; y += v.y; } const c = Math.cos(p.ang), n = Math.sin(p.ang), b = age - p.th;
       if (b < 0) { x += c * b * p.spd; y += n * b * p.spd; dWake(x - c * p.len * .8, y - n * p.len * .8, p.ang, p.len * 1.5, 2.4 * p.len / 80); dArrow(x, y, p.ang, p.len, .35, p.col.length === 7 ? p.col : '#ffffff'); return true; } if (p.pass) return true;
       const left = L - age, q = p.ang + Math.sin(b * 2.3) * .16 * Math.exp(-b * .22); dArrow(x + c * 5, y + n * 5, q, p.len, .345, p.col.length === 7 ? p.col : '#ffffff', true, left < 5 ? left / 5 : 1); return true; }
     case 'slab': { const g = k < .16 ? easeOut(k / .16) : k < .62 ? 1 : 1 - Math.pow((k - .62) / .38, 2), hh = p.h * g, x = p.x, y = p.y - hh * .5 + 3, a = p.tilt * (.4 + .6 * g), m = PL.sq; if (hh < 2) return true;
       m.add(X(x), Y(y), .33, (p.w + 7) * U, (hh + 7) * U, -a, '#0b0612', 1); m.add(X(x), Y(y), .331, p.w * U, hh * U, -a, p.col.length === 7 ? p.col : '#6b5792', 1); m.add(X(x - Math.sin(-a) * hh * .38), Y(y - Math.cos(a) * hh * .38), .332, p.w * U, hh * .2 * U, -a, '#a48fce', 1); m.add(X(x + Math.cos(a) * p.w * .36), Y(y + Math.sin(a) * p.w * .36), .333, p.w * .16 * U, hh * U, -a, '#3d2d5c', 1); return true; }
-    case 'spout': { const g = k < .2 ? easeOut(k / .2) : Math.pow(1 - (k - .2) / .8, 1.3), h = p.h * g, w = p.w * (.75 + .25 * g) * (1 - k * .35), a = -Math.PI / 2 + p.lean; if (h < 4) return true; const c = Math.cos(a), n = Math.sin(a), T = (q, hh, ww, col, z) => PL.tear.add(X(p.x + c * h * q), Y(p.y + 3 + n * h * q), z, hh * U, ww * U, -a, col, 1);
-      T(.5, h, w * 1.5, p.col, .33); T(.54, h * .84, w * .92, '#bfe6ff', .331); T(.62, h * .62, w * .4, '#ffffff', .332); return true; }      // a jet: narrow at the floor, a heavy head on top
+    case 'spout': { const g = k < .2 ? easeOut(k / .2) : Math.pow(1 - (k - .2) / .8, 1.3), h = p.h * g, w = p.w * (.75 + .25 * g) * (1 - k * .35), a = -Math.PI / 2 + p.lean; if (h < 4) return true; const c = Math.cos(a), n = Math.sin(a), T = (hh, ww, col, z) => PL.tear.add(X(p.x + c * hh * .5), Y(p.y + 5 + n * hh * .5), z, hh * U, ww * U, -a + Math.PI, col, 1);
+      T(h, w * 1.25, p.col, .33); T(h * .8, w * .78, '#bfe6ff', .331); T(h * .56, w * .34, '#ffffff', .332); if (age < 9 && age % 3 === 1) P({ type: 'drop', x: p.x + c * h, y: p.y + n * h, vx: c * 260 + (R() - .5) * 90, vy: n * 380, g: 1500, size: 4 + w * .12, col: p.col === '#3a8cff' ? '#ffffff' : '#a9dcff', life: 20 }); return true; }      // a jet: narrow at the floor, a heavy head on top
     case 'spike': { const g = k < 0.18 ? easeOut(k / 0.18) : Math.pow(1 - (k - 0.18) / 0.82, 0.8), h = p.h * g, c = Math.cos(p.lean), s = Math.sin(p.lean); for (const [m, col, z] of [[1.22, '#07040f', 0.33], [1, p.col, 0.331], [0.5, '#fff0c0', 0.332]]) { const hh = h * m, ww = p.w * m * (0.5 + 0.5 * g); PL.shard.add(X(p.x + s * hh / 2), Y(p.y - c * hh / 2), z, ww * U, hh * U, -p.lean, col, 1); } return true; }
     case 'drop': { const l = Math.hypot(p.vx, p.vy) || 1, s = p.size * (1 - k * k); PL.tear.add(X(p.x), Y(p.y), 0.35, s * (2.4 + l * 0.003) * U, s * 1.5 * U, -Math.atan2(p.vy, p.vx), p.col, 1); return true; }
     case 'feather': { const a = p.ang + Math.sin(age * 0.25 + p.size) * 0.7 , s = p.size * (1 - k * k * k); dLens(p.x, p.y, s * 2.3, s * 0.6, a, '#07040f', 0.35); dLens(p.x, p.y, s * 2, s * 0.48, a, p.col, 0.351); return true; }
@@ -6868,17 +6902,17 @@ function updateCamera3D(list, fdt) {
   const aspect = W / Math.max(1, H), padX = 92, padY = 88;
   const halfH = Math.max((maxY - minY) / 2 + padY, ((maxX - minX) / 2 + padX) / aspect) * U;
   let fov = clamp(2 * Math.atan(halfH / CAM_Z) / D2R, FOV_MIN, FOV_MAX);
-  let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2 + 30, boost = 0, bx = 0, by = 0, cz = 0;
+  let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2 + 30, boost = 0, bx = 0, by = 0, cz = 0, wide = 0;
   for (const f of list) if ((f.state === 'ATTACK' || f.state === 'UP_SPECIAL') && f.move && f.move.sig && f.moveF <= f.move.sig + 2) { const p = clamp((f.moveF + (f.chargeHeld ? f.charge * 0.5 : 0)) / f.move.sig, 0, 1); if (p > boost) { boost = p; bx = f.x; by = f.y - f.h * 0.6; } }
   for (const f of list) if (f.state === 'ATTACK' && f.move && f.move.jStrike && f.comboType && f.hasHit && f.maxSteps > 1) {   // a string in progress: the camera leans in a little more each hit
     const b = 0.35 + 0.22 * f.comboStep; if (b > boost && !(f.cHits > 1)) { boost = b; bx = f.x + f.facing * 40; by = f.y - f.h * 0.6; } }
   if (game.mode === 'fight') { let alive = 0; for (const f of list) if (f.state !== 'DEAD') alive++;         // combo camera: once two hits link it stays with the pair and creeps closer, instead of letting go between moves
     for (const f of list) { const v = f.cHits > 1 ? vicOf(f) : null; if (!v) continue; const b = Math.min(1.45, 0.5 + 0.09 * f.cHits) * (alive > 2 ? 0.55 : 1); if (b > boost) { boost = b; bx = (f.x + v.x) / 2; by = (f.y + v.y) / 2 - f.h * 0.55; cz = Math.min(0.38, 0.09 + 0.032 * f.cHits) * (alive > 2 ? 0.4 : 1); } } }
   for (const f of list) {
-    if (f.ult && f.ult.vs[0]) { const v = f.ult.vs[0].v; if (leftOut(list, [f, ...f.ult.vs.map(e => e.v)])) { boost = Math.min(boost, .3); cz = 0; continue; } boost = 2.1; bx = (f.x + v.x * 2) / 3; by = (f.y + v.y * 2) / 3 - f.h * 0.6; }
+    if (f.ult && f.ult.vs[0]) { const v = f.ult.vs[0].v; if (leftOut(list, [f, ...f.ult.vs.map(e => e.v)])) { boost = Math.min(boost, .3); cz = 0; continue; } boost = 2.1; if (f.move) wide = f.moveF > f.move.fin ? 18 : f.move.wide || 0; if (f.move && f.moveF > f.move.fin) { const q = clamp(v.x - f.x, -260, 260), w = clamp(v.y - f.y, -230, 60); bx = f.x + q * .4; by = f.y + w * .22 - 78; } else { bx = (f.x + v.x * 2) / 3; by = (f.y + v.y * 2) / 3 - f.h * 0.6 + (f.move && f.move.wide ? 26 : 0); } }
     else if (f.state === 'CLASH' && boost < 2 && !leftOut(list, [f, bySlot(f.clashW)])) { boost = 1.9; bx = f.x + f.facing * 46; by = f.y - f.h * 0.6; }
   }
-  if (boost > 1.5) { fov = Math.min(fov, 15.5); cx = bx; cy = by; }                          // ultimates and clashes: tight close-up
+  if (boost > 1.5) { fov = Math.min(fov, wide || 15.5); cx = bx; cy = by; }                          // ultimates and clashes: tight close-up
   else if (cz && boost < 1.5) { fov *= 1 - cz; const q = Math.min(0.85, cz * 2.6); cx = lerp(cx, bx, q); cy = lerp(cy, by, q); }      // the longer the combo, the closer we get
   else if (boost) { fov *= 1 - 0.13 * boost; cx = lerp(cx, bx, 0.3 * boost); cy = lerp(cy, by, 0.2 * boost); }
   const k = 1 - Math.exp(-fdt * (boost ? 9 : 5.5));
