@@ -230,7 +230,7 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
     <h2>Controls</h2>
     <p>Click any key to rebind it, then press the new key or mouse button. Esc cancels. Bindings are saved in this browser.</p>
     <div class="scroll"><table><thead><tr><th>Action</th><th>Keyboard 1</th><th>alt</th><th>Keyboard 2</th><th>alt</th></tr></thead><tbody id="bindRows"></tbody></table></div>
-    <div class="pad"><span><b>Gamepad</b> (Xbox / PlayStation)</span><span>Left stick / D-pad — move</span><span>A / ✕ or Y / △ — jump</span><span>X / □ — melee</span><span>B / ○ — special</span><span>RT / R2 — heavy</span><span>RB / R1 — dash &amp; dodge</span><span>LB / LT — guard &amp; parry</span><span>Start — pause</span><span><b>Guard + melee</b> — grab</span><span><b>Guard + heavy</b> — Spark Drive</span><span><b>Guard + special</b> — ultimate</span></div>
+    <div class="pad"><span><b>Gamepad</b> (Xbox / PlayStation)</span><span>Left stick / D-pad — move</span><span>A / ✕ or Y / △ — jump</span><span>X / □ — light</span><span>B / ○ — heavy</span><span>RT / R2 — smash</span><span>RB / R1 — dash &amp; dodge</span><span>LB / LT — guard &amp; parry</span><span>Start — pause</span><span><b>Guard + light</b> — grab</span><span><b>Guard + smash</b> — Spark Drive</span><span><b>Guard + heavy</b> — ultimate</span></div>
     <div class="bar"><button class="btn" id="bindReset">Reset defaults</button><button class="btn main" id="bindBack">Done</button></div>
   </div>
 </div>
@@ -242,17 +242,17 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
       <b>Space</b><span>jump: tap for a short hop, hold for a full hop · 3 air jumps · next to the stage wall it wall-jumps (infinite)</span>
       <b>S</b><span>fast-fall past the apex · drop through platforms</span>
       <b>Z / Shift</b><span>neutral: spot-dodge · A/D: ground dash · in the air: 8-way air-dodge · right after a hit: chase-dodge</span>
-      <b>I / Ctrl</b><span>hold to guard (shield shrinks under pressure) · tap just before a hit to parry · heavy attacks shatter shields</span>
-      <b>J</b><span>one snappy strike per press: J, A/D+J, W+J, S+J and aerials</span>
-      <b>K</b><span>signature specials · W+K guaranteed up-special recovery</span>
-      <b>L</b><span>heavy signature finisher: A/D+L, W+L, S+L (hold to charge)</span>
+      <b>I / Ctrl</b><span>hold to guard (shield shrinks under pressure) · tap just before a hit to parry · smash attacks shatter shields</span>
+      <b>J</b><span>light attacks, one snappy strike per press: J, A/D+J, W+J, S+J and aerials</span>
+      <b>K</b><span>heavy attacks: K, A/D+K, S+K · W+K flies you back to the stage · S+K in the air is the ground pound</span>
+      <b>L</b><span>smash attacks, your finishers: A/D+L, W+L, S+L (hold to charge)</span>
       <b>J routes</b><span>after a hit, J + a direction you have not used yet in this combo branches there: W+J launches, S+J pops them up, then up to four linked aerials</span>
       <b>Launch chase</b><span>Space (or J again) out of a launcher leaps straight to them</span>
       <b>Guard + J</b><span>grab, beats shields: A/D, W or S picks the throw · J or Guard as you are grabbed techs it</span>
       <b>Guard + L</b><span>Spark Drive, 1 bar: cancels anything into an armoured homing rush and refreshes your routes · while blocking a hit: Reversal</span>
       <b>Guard + K</b><span>ultimate, 3 bars: use it raw or cancel into it on hit</span>
       <b>Perfect dodge</b><span>dodge just before a blow lands: they slow down and your next strike is a critical</span>
-      <b>Spark Clash</b><span>two heavies meeting head-on lock blades: mash J to win</span>
+      <b>Spark Clash</b><span>two smash attacks meeting head-on lock blades: mash J to win</span>
       <b>Guard + Z</b><span>Combo Burst while in hitstun: free once per stock, then 2 bars</span>
       <b>Z in hitstun</b><span>tech roll off the ground or a wall</span>
     </div>
@@ -301,7 +301,7 @@ body.touch #tut{top:8px;bottom:auto;width:min(470px,calc(100vw - 250px));padding
 #vArt{display:none}.panel{padding:14px}}
 </style>
 <div id="touch" aria-hidden="true"><div id="stick"><div id="base"><div id="knob"></div></div></div>
-<button data-t="jump" style="--x:.05;--y:.75">JUMP</button><button data-t="atk" class="hit" style="--x:1.15;--y:.12">HIT</button><button data-t="smash" class="hvy" style="--x:1.2;--y:1.25">HEAVY</button><button data-t="spc" class="spc" style="--x:2.28;--y:.3">SKILL</button><button data-t="dodge" style="--x:.05;--y:1.88">DASH</button><button data-t="guard" style="--x:2.4;--y:1.42">BLOCK</button><button data-t="ult" id="tUlt" style="--x:1.25;--y:2.42">ULT!</button></div>
+<button data-t="jump" style="--x:.05;--y:.75">JUMP</button><button data-t="atk" class="hit" style="--x:1.15;--y:.12">LIGHT</button><button data-t="smash" class="hvy" style="--x:1.2;--y:1.25">SMASH</button><button data-t="spc" class="spc" style="--x:2.28;--y:.3">HEAVY</button><button data-t="dodge" style="--x:.05;--y:1.88">DASH</button><button data-t="guard" style="--x:2.4;--y:1.42">BLOCK</button><button data-t="ult" id="tUlt" style="--x:1.25;--y:2.42">ULT!</button></div>
 <div id="tut" class="hidden" role="status"><div id="tDots"></div><h3 id="tTitle"></h3><p id="tSay"></p><div id="tKeys"></div><div class="bar" id="tBar"><button class="btn" id="tSkip">Skip this step</button><button class="btn" id="tQuit">Leave tutorial</button></div></div>
 <div id="rot">Turn your phone sideways to fight</div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
@@ -597,7 +597,7 @@ addEventListener('pointerup', e => keyDown.delete('Mouse' + e.button));
 addEventListener('contextmenu', e => { if (e.target && e.target.id === 'game') e.preventDefault(); });
 
 const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'dodge', 'guard', 'atk', 'spc', 'smash'];
-const ACTION_LABEL = { left: 'Left', right: 'Right', up: 'Up / aim', down: 'Down / fast-fall', jump: 'Jump', dodge: 'Dash / Dodge', guard: 'Guard / Parry', atk: 'Melee (J)', spc: 'Special (K)', smash: 'Heavy (L)' };
+const ACTION_LABEL = { left: 'Left', right: 'Right', up: 'Up / aim', down: 'Down / fast-fall', jump: 'Jump', dodge: 'Dash / Dodge', guard: 'Guard / Parry', atk: 'Light (J)', spc: 'Heavy (K)', smash: 'Smash (L)' };
 const DEFAULT_BINDS = {
   kb1: { left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'], jump: ['Space'], dodge: ['KeyZ', 'ShiftLeft'], guard: ['KeyI', 'ControlLeft'], atk: ['KeyJ'], spc: ['KeyK'], smash: ['KeyL'] },
   kb2: { left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'], jump: ['Enter', 'Numpad0'], dodge: ['ShiftRight', 'NumpadDecimal'], guard: ['ControlRight', 'Numpad5'], atk: ['Comma', 'Numpad1'], spc: ['Period', 'Numpad2'], smash: ['Slash', 'Numpad3'] }
@@ -1983,7 +1983,7 @@ class Fighter {
     this.hitList.clear(); this.ghosts.length = 0;
     this.clones = []; this.ult = null; this.carry = null; this.jCarry = null; this.wingFlare = 0; this.iaido = null;
     this.swordOut = false; this.swordProj = null; this.spearHeld = true; this.spearProj = null; this.bomb = null; this.bird = null;
-    this.orb = { state: 'follow', x, y: y - 90, vx: 0, vy: 0, cd: 0, bob: R() * 6, hitSet: new Set(), look: [1, 0] };
+    this.orb = { state: 'follow', x, y: y - 90, vx: 0, vy: 0, cd: 0, pw: 0, drag: 0, bob: R() * 6, hitSet: new Set(), look: [1, 0] };
     for (const c of this.chains) c.init = false;
   }
 }
@@ -2604,39 +2604,41 @@ const SPECIALS = {
     }
   },
   EUREKA: {
+    // K: HOOK — the comet comes back to his heel, through whoever is in between, and brings them with it. If it is already home he throws it out off the foot first.
     neutral(f) {
-      if (f.beamCD > 0) { const o = f.orb; ringFX(o.x, o.y, 22, 8, '#7a8a96', 2, 8); SFX.fizzle(); return; }   // still recharging
-      f.beamCD = BEAM_CD;
-      startMove(f, mkMove(f, { key: 'beam', t: 20, landLag: 6, bRev: true,               // half the old startup: fires on frame 4
-        kf: [LK(0, { h: [-3, 38], f: [17], b: [-20], L: 6, t: .7, a: 30, e: 112, A: 20, E: 116 }), LK(3, { h: [-7, 33], f: [20], b: [-25], L: 2, t: 1, a: 10, e: 120, A: 6, E: 122 }), LK(4.6, { h: [10, 32], f: [33], b: [-28], L: 22, t: -.7, a: 88, e: 2, A: -58, E: 44 }), LK(9, { h: [7, 34], f: [33], b: [-26], L: 11, t: -.75, a: 98, e: 4, A: -66, E: 50 }), [20, {}]],
+      const o = f.orb, away = (o.state === 'placed' || o.state === 'moving') && Math.hypot(o.x - f.x, o.y - f.y + f.h * .5) > 90, gone = o.state === 'cooldown', D = away ? 8 : 15;      // D: the frame the heel pulls
+      if (away && Math.abs(o.x - f.x) > 30) f.facing = sign(o.x - f.x);
+      startMove(f, mkMove(f, { key: 'cometHook', t: D + 14, landLag: 6, bRev: !away, set: 'M', trail: 'ff',
+        kf: [LK(0, { h: [-3, 40], f: [10], b: [-15], L: 2, t: .4, ...LGD }), LK(D - 11 > 0 ? 4 : 2.5, { h: [-6, 39], b: [-13], L: -10, t: .9, a: 96, e: 40, A: -44, E: 44, fl1: 72, fl2: -112 }), LK(away ? 5 : 7, { h: [9, 44], b: [-6], L: -30, t: -.6, a: -34, e: 44, A: 70, E: 50, fl1: 98, fl2: 0 }), LK(D - 1.5, { h: [10, 44], b: [-6], L: -28, t: -.7, a: -36, e: 44, A: 74, E: 48, fl1: 96, fl2: -4 }),
+          LK(D + 2, { h: [-5, 41], b: [-9], L: 16, t: .8, a: 88, e: 30, A: -62, E: 36, fl1: 38, fl2: -128 }), LK(D + 7, { h: [-4, 40], b: [-10], L: 13, t: .7, a: 84, e: 44, A: -52, E: 46, fl1: 30, fl2: -112 }), LK(D + 11, { h: [0, 38], f: [16], b: [-17], L: 9, t: 0, ...LGD }), LK(D + 14, { h: [0, 40], f: [16], b: [-16], L: 7, t: -.25, ...LGD })],
+        hb: away ? [] : [HB(f, 7, 10, 38, -46, 25, 4, 20, 150, .3, 0, { hs: .9 })],
         onFrame(f, fr) {
-          const o = f.orb;
-          if (fr === 1) ringFX(o.x, o.y, 30, 4, f.col.glow, 3, 8);
-          if (fr === 4) {
-            const s = f.ch.scale;
-            const src = (o.state === 'cooldown') ? { x: f.x + f.facing * 28 * s, y: f.y - f.h * 0.62 } : { x: o.x, y: o.y };
-            let ang = f.facing > 0 ? 0 : Math.PI; const foe = otherOf(f);
-            if (foe && foe.state !== 'DEAD') { const a2 = Math.atan2(foe.y - foe.h * 0.5 - src.y, foe.x - src.x); let d = a2 - ang; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 0.5) ang += d; }
-            const L = 560; const beam = { x1: src.x, y1: src.y, x2: src.x + Math.cos(ang) * L, y2: src.y + Math.sin(ang) * L };
-            const cl = clipByWindWalls(f, beam.x1, beam.y1, beam.x2, beam.y2); beam.x2 = cl[0]; beam.y2 = cl[1];
-            // 9%, low knockback that nudges the victim back toward Eureka (combo extender, never a stage-length push)
-            f.move.hb.push({ f0: 4, f1: 9, seg: beam, r: 14, dmg: 9, ang: 22, bkb: 120, kbg: 0.7, g: 0, toCenter: true, beam: true, hs: 0.8 });
-            P({ type: 'beam', x: beam.x1, y: beam.y1, x2: beam.x2, y2: beam.y2, col: f.col.glow, w: 16, life: 14, add: true });
-            ringFX(src.x, src.y, 4, 40, '#ffffff', 4, 10); SFX.eyeLaser(); twinkleFX(src.x, src.y, 4, ['#8ff8ff', '#e8ffff']);
-          }
+          const s = f.ch.scale;
+          if (fr < 7 && !away && !gone && o.state !== 'return') { cometTo(cometHeld(f), xF(f, 30), yU(f, 46), .5); }
+          if (fr === 6 && !away) swingSay(f, .6, .02);
+          if (fr === 7 && !away && !gone) { cometTo(cometHeld(f), xF(f, 44), yU(f, 48)); cometGo(f, f.facing * 1900, 0, 1); o.drag = 0; for (const v of fighters) o.hitSet.add(v.slot); }
+          if (fr === D && !gone) { swingSay(f, .9, .02); o.state = 'return'; o.pw = 1; o.home = 0; o.drag = 0; o.hitSet = new Set(); P({ type: 'star4', x: o.x, y: o.y, size: 46, col: '#ffffff', life: 5, ang: .4 }); dustFX(f.x, f.y, f.grounded ? 4 : 0, 1.2); }
         } }));
     },
+    // side K: STRIKE — he drops it at his feet, draws the whole leg back and drives it down the stage
     side(f) {
-      const o = f.orb; if (o.state === 'cooldown') return;
-      startMove(f, mkMove(f, { key: 'orbToss', t: 22, landLag: 6, set: 'M', trail: 'ff', kf: o.state === 'placed' || o.state === 'moving' ? [LK(0, { h: [0, 40], L: 4, ...LGD }), LK(5, { h: [-3, 40], f: [16], b: [-18], L: -8, t: .6, a: 110, e: 10, A: 40, E: 110 }), LK(9, { h: [-5, 39], f: [16], b: [-20], L: -12, t: 1, a: 40, e: 110, A: 60, E: 100 }), LK(22, { h: [0, 40], L: 7, t: -.25, ...LGD })]
-          : [LK(0, { h: [-3, 40], f: [10], b: [-16], L: 0, t: .5, ...LGD }), LK(4, { h: [-6, 40], b: [-12], L: -10, t: .9, a: 90, e: 40, A: -40, E: 50, fl1: 14, fl2: -86 }), LK(6, { h: [8, 43], b: [-6], L: -22, t: -.5, a: -20, e: 50, A: 60, E: 60, fl1: 76, fl2: -4 }), LK(10, { h: [10, 44], b: [-5], L: -24, t: -.7, a: -30, e: 50, A: 70, E: 56, fl1: 92, fl2: -8 }), LK(22, { h: [0, 40], L: 7, t: -.25, ...LGD })],
+      const o = f.orb; if (o.state === 'placed' || (o.state === 'moving' && o.home === 0)) return SPECIALS.EUREKA.neutral(f);
+      const gone = o.state === 'cooldown';
+      startMove(f, mkMove(f, { key: 'cometStrike', t: 38, landLag: 8, set: 'M', trail: 'ff', noFric: 16,
+        kf: [LK(0, { h: [-2, 40], f: [12], b: [-15], L: 4, t: .3, ...LGD }), LK(5, { h: [-3, 38], b: [-4], L: 16, t: 1, a: 74, e: 24, A: -50, E: 30, fl1: -52, fl2: -84 }), LK(8, { h: [-4, 37], b: [-4], L: 20, t: 1.2, a: 84, e: 18, A: -60, E: 26, fl1: -64, fl2: -104 }), LK(9.2, { h: [3, 39], b: [-4], L: 8, t: .3, a: 30, e: 30, A: 0, E: 40, fl1: 4, fl2: -58 }),
+          LK(10, { h: [10, 42], b: [-4], L: -12, t: -.5, a: -30, e: 30, A: 66, E: 36, fl1: 62, fl2: -6 }), LK(13, { h: [15, 45], b: [-3], L: -30, t: -1.1, a: -62, e: 22, A: 96, E: 30, fl1: 112, fl2: 0 }), LK(19, { h: [16, 45], b: [-3], L: -26, t: -1, a: -54, e: 30, A: 88, E: 38, fl1: 104, fl2: -10 }), LK(27, { h: [10, 39], f: [28, 3], b: [-10], L: 9, t: -.4, ...LGD }), LK(38, { h: [0, 40], f: [16], b: [-16], L: 7, t: -.25, ...LGD })],
+        hb: [HB(f, 10, 13, 40, -34, 30, 11, 36, 380, 5.2)],
         onFrame(f, fr) {
-          if (fr < 6 && o.state !== 'placed' && o.state !== 'moving' && o.state !== 'return') cometTo(cometHeld(f), xF(f, 26), yU(f, 44 - fr * 2), 0.45);
-          if (fr === 6) {
-            if (o.state === 'placed' || o.state === 'moving') { o.state = 'return'; o.hitSet = new Set(); }
-            else { o.state = 'moving'; o.home = 0; o.x = f.x + f.facing * 34 * f.ch.scale; o.y = f.y - f.h * 0.5; o.vx = f.facing * 1080; o.vy = 0; o.hitSet = new Set(); ringFX(o.x, o.y, 4, 30, '#ffffff', 3, 8); }
-            SFX.flick(.28);
+          const s = f.ch.scale;
+          if (fr < 10 && !gone) { const u = Math.min(1, fr / 6); cometTo(cometHeld(f), xF(f, lerp(-10, 30, u)), yU(f, lerp(80, 15, u * u)), fr < 3 ? .4 : .8); }
+          if (fr === 8) { f.vx = f.facing * 260; swingSay(f, 1, .03); }
+          if (fr === 10) {
+            dustFX(f.x, f.y, f.grounded ? 9 : 0, 1.8, undefined, -f.facing); game.shake = Math.max(game.shake, 6); camKick(f.facing, 0, 9); if (gone) return;
+            cometTo(cometHeld(f), xF(f, 40), yU(f, 26)); cometGo(f, f.facing * 1720, -230, 2);
+            for (const v of fighters) if (isFoe(f, v) && circRect(xF(f, 40), yU(f, 34), 32 * s, hurtRect(v))) o.hitSet.add(v.slot);      // the foot already got them
+            P({ type: 'star4', x: o.x, y: o.y, size: 70, col: '#ffffff', life: 5, ang: .3 }); SFX.play('thump', .5, 1.1);
           }
+          if (fr > 16) f.vx *= .8;
         } }));
     },
     down(f) {
@@ -2825,7 +2827,8 @@ function spawnClone(f, x, face, kf, life) { smokeFX(x, f.y - f.h * 0.5, 6, 'rgba
 const cometTo = (o, x, y, k = 1) => { o.x = lerp(o.x, x, k); o.y = lerp(o.y, y, k); o.vx = o.vy = 0; };
 const LK = (at, o, ez = 'lin') => [at, G(o), ez], LGD = { a: 72, e: 92, A: 44, E: 112 };      // his guard
 function cometHeld(f) { const o = f.orb; if (o.state === 'cooldown') { o.cd = 0; } o.state = 'held'; o.hold = 3; return o; }
-function cometFree(f, vx, vy, st = 'moving') { const o = f.orb; o.state = st; o.vx = vx; o.vy = vy; o.hitSet = new Set(fighters.map(v => v.slot)); o.home = 26; }      // after a heavy it only flies: the kick was the hit
+function cometGo(f, vx, vy, pw) { const o = f.orb; o.state = 'moving'; o.vx = vx; o.vy = vy; o.pw = pw; o.home = 0; o.drag = 0; o.hitSet = new Set(); }      // struck: 1 = off the heel, 2 = driven
+function cometFree(f, vx, vy, st = 'moving') { f.orb.pw = f.orb.drag = 0; const o = f.orb; o.state = st; o.vx = vx; o.vy = vy; o.hitSet = new Set(fighters.map(v => v.slot)); o.home = 26; }      // after a heavy it only flies: the kick was the hit
 // ---------- THE GROUND POUND ----------
 // Everybody's down heavy: gather, leave the floor, and come down on it with everything. The floor answers on both sides.
 // In the air it becomes a dive, and the floor breaks wherever it is met.
@@ -3589,13 +3592,28 @@ function updateOrb(f) {
   const o = f.orb, s = f.ch.scale; o.bob += dt * 3;
   const fx = f.x - f.facing * 26 * s, fy = f.y - f.h * 1.15 + Math.sin(o.bob) * 4;
   const hit = (dmg) => { for (const v of fighters) if (isFoe(f, v) && canBeHit(v) && !o.hitSet.has(v.slot) && circRect(o.x, o.y, 14, hurtRect(v))) { o.hitSet.add(v.slot); applyHit(f, v, { dmg, ang: 45, bkb: 260, kbg: 2.0 }, o.x, o.y, sign(o.vx) || f.facing, true); } };
+  // struck with intent it is bigger, it hurts, and both of them feel it
+  const smack = hb => { for (const v of fighters) if (isFoe(f, v) && canBeHit(v) && !o.hitSet.has(v.slot) && circRect(o.x, o.y, 22, hurtRect(v))) { o.hitSet.add(v.slot); applyHit(f, v, hb, o.x, o.y, sign(o.vx) || f.facing, true); if (v.state !== 'HITSTUN') continue; freeze([v], .1); o.stop = 5; P({ type: 'star4', x: o.x, y: o.y, size: 84, col: f.col.glow, life: 6, ang: 0 }); P({ type: 'star4', x: o.x, y: o.y, size: 50, col: '#ffffff', life: 6, ang: .78 }); game.shake = Math.max(game.shake, 6); camKick(sign(o.vx), 0, 10); if (hb.pull && (v.comboKeys || []).filter(k => k === 'p:comet').length < 3) o.drag |= 1 << v.slot; } };
+  if (o.stop > 0) { o.stop--; return; }
   if (o.state === 'ult' && !(f.move && f.move.ult)) o.state = 'follow';
   switch (o.state) {
     case 'follow': o.x = lerp(o.x, fx, 0.2); o.y = lerp(o.y, fy, 0.2); break;
     case 'held': if (!f.move || --o.hold <= 0) o.state = 'follow'; break;      // on his foot, in the middle of a move
-    case 'moving': for (const w of fighters) { const ww = w.windWall; if (ww && !ww.round && isFoe(w, f) && Math.abs(o.x - ww.x) < ww.w + 14 && o.y > ww.y - ww.h && o.y < ww.y + 10 && sign(o.vx) === -ww.dir) o.vx = -o.vx * 0.5; } o.x += o.vx * dt; o.y += o.vy * dt; o.vx *= 0.9; o.vy *= 0.9; if (o.home > 0 && --o.home === 0) { o.state = 'return'; break; } hit(5); if (inStage(o.x, o.y)) { o.vx = 0; o.vy = 0; o.y = Math.min(o.y, STAGE.top - 14); } if (Math.hypot(o.vx, o.vy) < 40) o.state = 'placed'; break;
+    case 'moving': for (const w of fighters) { const ww = w.windWall; if (ww && !ww.round && isFoe(w, f) && Math.abs(o.x - ww.x) < ww.w + 14 && o.y > ww.y - ww.h && o.y < ww.y + 10 && sign(o.vx) === -ww.dir) o.vx = -o.vx * 0.5; } o.x += o.vx * dt; o.y += o.vy * dt; { const q = o.pw === 2 ? .925 : o.pw === 1 ? .86 : .9; o.vx *= q; o.vy *= q; } if (o.home > 0 && --o.home === 0) { o.state = 'return'; break; } if (o.pw === 2) { if (Math.abs(o.vx) > 260) smack({ dmg: 10, ang: 34, bkb: 380, kbg: 4.6, type: 'comet' }); } else if (!o.pw) hit(5); if (inStage(o.x, o.y)) { o.vx = 0; o.vy = 0; o.y = Math.min(o.y, STAGE.top - 14); } if (Math.hypot(o.vx, o.vy) < 40) o.state = 'placed'; break;
     case 'placed': o.y += Math.sin(o.bob * 1.3) * 0.25; break;
-    case 'return': { const d = nrm(fx - o.x, fy - o.y); o.x += d[0] * 1100 * dt; o.y += d[1] * 1100 * dt; o.vx = d[0] * 1100; hit(4); if (Math.hypot(fx - o.x, fy - o.y) < 22) o.state = 'follow'; break; }
+    case 'return': if (o.pw) {      // hooked home: hard, to his foot, and whoever it catches rides it back
+      const tx = xF(f, 34), ty = yU(f, 44), d = nrm(tx - o.x, ty - o.y), V = 1500, far = Math.hypot(tx - o.x, ty - o.y); o.vx = d[0] * V; o.vy = d[1] * V;
+      smack({ dmg: 8, ang: 40, bkb: 240, kbg: .4, type: 'comet', pull: 1 });
+      if (far <= V * dt + 4) { o.x = tx; o.y = ty; } else { o.x += o.vx * dt; o.y += o.vy * dt; }
+      for (const v of fighters) if (o.drag & 1 << v.slot) {
+        if (v.state !== 'HITSTUN' || v.ultHold > 0) { o.drag &= ~(1 << v.slot); continue; }
+        const gap = v.x - f.x, near = Math.abs(gap) < 74 * s || far <= V * dt + 4; v.vx = v.vy = 0; v.hitstun = Math.max(v.hitstun, near ? 34 - 9 * (v.comboKeys || []).filter(k => k === 'p:comet').length : 8); v.gravityDisabledTimer = Math.max(v.gravityDisabledTimer || 0, dt * 2);
+        if (near) { o.drag &= ~(1 << v.slot); v.kvx = (sign(gap) || f.facing) * 30; v.kvy = -540; v.grounded = false; v.plat = null; dustFX(v.x, v.y, 3, 1); }
+        else { v.kvx = clamp((o.x + d[0] * 6 - v.x) * 30, -1500, 1500); v.kvy = clamp((o.y + v.h * .5 - v.y) * 14, -420, 420); if (v.grounded) v.kvy = Math.min(v.kvy, 0); }
+      }
+      if (far <= V * dt + 4) { o.state = 'follow'; o.pw = 0; o.drag = 0; P({ type: 'star4', x: o.x, y: o.y, size: 34, col: '#ffffff', life: 4, ang: 0 }); SFX.flick(.24); }
+      break; }
+      { const d = nrm(fx - o.x, fy - o.y); o.x += d[0] * 1100 * dt; o.y += d[1] * 1100 * dt; o.vx = d[0] * 1100; hit(4); if (Math.hypot(fx - o.x, fy - o.y) < 22) o.state = 'follow'; break; }
     case 'cooldown': if (--o.cd <= 0) { o.state = 'follow'; o.x = fx; o.y = fy; ringFX(fx, fy, 2, 26, f.col.glow, 2, 12); } break;
   }
   const B = STAGE.blast; if (o.x < B.l || o.x > B.r || o.y > B.b || o.y < B.t) { o.state = 'return'; o.hitSet = new Set(); }
@@ -4484,7 +4502,7 @@ function startClimb(f, mode) {
 function updateClimb(f) {
   const c = f.climb; if (!c) { setState(f, 'AIR'); return; }
   const t = Math.min(1, f.stateT / 12);
-  f.x = lerp(c.sx, c.ex, ease(t)); f.y = lerp(c.sy, c.ey, easeOut(Math.min(1, t * 1.4)));
+  f.x = lerp(c.sx, c.ex, ease(clamp((t - .5) / .5, 0, 1))); f.y = lerp(c.sy, c.ey - 5 * Math.sin(Math.PI * t), easeOut(Math.min(1, t / .56)));
   if (t >= 1) {
     f.grounded = true; f.plat = null; f.y = STAGE.top; f.vx = f.vy = 0; refresh(f); f.facing = -c.L.side;
     if (c.mode === 'attack') { f.invuln = 10; startMove(f, 'getup'); }
@@ -4563,6 +4581,16 @@ function physicsSub(f, h) {
   if (!f.grounded) { detectWall(f); trySnapLedge(f); }
 }
 
+// Anything that sets a position directly (a dash, a drag, a throw, an ultimate) can leave a body in the rock: this puts it back outside by the shortest way.
+function keepOut(f) {
+  const S = STAGE, st = f.state; if (st === 'DEAD' || st === 'RESPAWN' || st === 'LEDGE' || st === 'LEDGE_CLIMB' || f.grounded) return;
+  if (!(f.y > S.top + 1 && f.y - f.h < S.bottom && f.x > S.left && f.x < S.right)) return;
+  const up = f.y - S.top, down = S.bottom - (f.y - f.h), l = f.x - S.left + f.hw, rt = S.right + f.hw - f.x, m = Math.min(up, down, l, rt);
+  if (m === up) { f.y = S.top; if (f.ultHold > 0) { f.vy = 0; return; } const vy = Math.max(0, f.vy + f.kvy); land(f, null, vy); }
+  else if (m === down) { f.y = S.bottom + f.h; f.vy = Math.max(0, f.vy); f.kvy = Math.max(0, f.kvy); }
+  else if (m === l) { f.x = S.left - f.hw; f.vx = Math.min(0, f.vx); f.kvx = Math.min(0, f.kvx); }
+  else { f.x = S.right + f.hw; f.vx = Math.max(0, f.vx); f.kvx = Math.max(0, f.kvx); }
+}
 function moveAndCollide(f, h) {
   const S = STAGE, hw = f.hw, hh = f.h;
   const tvx = f.vx + f.kvx, tvy = f.vy + f.kvy;
@@ -4588,10 +4616,17 @@ function moveAndCollide(f, h) {
   else if (tvy >= 0 && f.dropT <= 0 && !(f.inp.down && f.state !== 'HITSTUN')) {
     for (const p of allPlats()) if (f.y <= p.y + 0.5 && ny >= p.y && nx >= p.x1 && nx <= p.x2) { ny = p.y; landed = 1; plat = p; break; }
   }
-  // stage side walls
-  if (ny > S.top + 1 && ny - hh < S.bottom) {
-    if (f.x - hw >= S.right - 0.5 && nx - hw < S.right) { nx = S.right + hw; if (f.state === 'HITSTUN' && f.techBuf > 0) { wallTech(f, 1); } else if (f.state === 'HITSTUN' && Math.abs(tvx) > 300) { f.kvx = Math.abs(f.kvx) * 0.5; f.vx = 0; sparkFX(S.right, ny - hh * .5, 8, '#fff', 300, 10, 1, 0, 1.2); } else { f.vx = Math.max(0, f.vx); f.kvx = Math.max(0, f.kvx); } }
-    if (f.x + hw <= S.left + 0.5 && nx + hw > S.left) { nx = S.left - hw; if (f.state === 'HITSTUN' && f.techBuf > 0) { wallTech(f, -1); } else if (f.state === 'HITSTUN' && Math.abs(tvx) > 300) { f.kvx = -Math.abs(f.kvx) * 0.5; f.vx = 0; sparkFX(S.left, ny - hh * .5, 8, '#fff', 300, 10, -1, 0, 1.2); } else { f.vx = Math.min(0, f.vx); f.kvx = Math.min(0, f.kvx); } }
+  // the island is solid from every side. (The old test only stopped a body that had been fully clear of the wall the step before,
+  // so anyone hanging half over the lip could drift straight into the rock.)
+  if (ny > S.top + 1 && ny - hh < S.bottom && nx + hw > S.left && nx - hw < S.right) {
+    const clear = f.x - hw >= S.right - .5 ? 1 : f.x + hw <= S.left + .5 ? -1 : 0, side = clear || (f.x >= S.right ? 1 : f.x <= S.left ? -1 : 0);
+    if (side) {
+      const w = side > 0 ? S.right : S.left, edge = w + side * hw;
+      if (clear) nx = edge; else { const out = f.x + side * 900 * h; nx = side > 0 ? Math.max(nx, Math.min(edge, out)) : Math.min(nx, Math.max(edge, out)); }      // half over the lip: slide off it, no snap
+      if (clear && f.state === 'HITSTUN' && f.techBuf > 0) wallTech(f, side);
+      else if (clear && f.state === 'HITSTUN' && Math.abs(tvx) > 300) { f.kvx = side * Math.abs(f.kvx) * 0.5; f.vx = 0; sparkFX(w, ny - hh * .5, 8, '#fff', 300, 10, side, 0, 1.2); }
+      else if (side > 0) { f.vx = Math.max(0, f.vx); f.kvx = Math.max(0, f.kvx); } else { f.vx = Math.min(0, f.vx); f.kvx = Math.min(0, f.kvx); }
+    } else { f.x = nx; f.y = ny; keepOut(f); return; }
   }
   f.x = nx; f.y = ny;
   if (landed) land(f, plat, tvy);
@@ -5330,6 +5365,7 @@ class AI {
         this.wait = 6 + (3 - lv) * 7; return;
       }
       if (dy < -70 && adx < 150) { this.tap('jump', 10); this.q.push({ w: 10, fn: () => { this.dir(0, -1, 4); this.tap('atk'); } }); this.wait = 22; return; }
+      if (f.key === 'EUREKA' && f.orb.state === 'placed' && (f.orb.x - foe.x) * (f.orb.x - f.x) > 0 && (foe.x - f.x) * (f.orb.x - f.x) > 0 && Math.abs(f.orb.y - foe.y + foe.h * .5) < 60 && R() < .12 * lv) { this.dir(0, 0, 2); this.tap('spc'); this.wait = 16; return; }
       if (adx > 300 && R() < 0.3) { this.dir(sx, 0, 2); this.q.push({ w: 3, fn: () => { this.dir(0, 0, 3); this.tap('spc'); } }); this.wait = 28; return; }
       if (adx < 240 && R() < 0.22) {
         this.dir(sx, 0, 14); this.tap('jump', 1);
@@ -6758,14 +6794,13 @@ function drawFighter3D(f, a) {
   if (f.state === 'RESPAWN' && (game.frame & 3) === 0) dStreak(rx - 44, ry + 4, rx + 44, ry + 4, 3, f.col.glow, 1, false, 0.22);   // respawn: a flat ink streak, no ring
   if (f.state === 'DIZZY') for (let i = 0; i < 3; i++) { const t = game.time * 4 + i * 2.1; PL.star.add(X(rx + Math.cos(t) * 22), Y(J.head[1] - 16 + Math.sin(t) * 4), 0.36, 0.09, 0.09, t, '#ffe27a', 0.95); }
   // Eureka's Eye Orb
+  if (f.key === 'EUREKA' && f.orb.pw && (f.orb.state === 'moving' || f.orb.state === 'return')) { const o = f.orb, v = Math.hypot(o.vx, o.vy); if (v > 300) { const a = Math.atan2(o.vy, o.vx), L = Math.min(120, v * .075), c = Math.cos(a), n = Math.sin(a), T = (k, w, col, z) => PL.tear.add(X(o.x - c * L * k * .42), Y(o.y - n * L * k * .42), z, L * k * U, w * U, -a, col, 1); T(1, 34, f.col.glow, .34); T(.72, 22, '#c9fbff', .341); T(.5, 13, '#ffffff', .342); } }
   if (f.orbMesh) { const o = f.orb; f.orbMesh.visible = o.state !== 'cooldown'; if (f.orbMesh.visible) { f.orbMesh.position.set(o.x * U, -o.y * U, 0.18); const u = f.orbMesh.userData; u.ir.position.set(o.look[0] * 0.03, -o.look[1] * 0.03, 0.092); u.pu.position.set(o.look[0] * 0.04, -o.look[1] * 0.04, 0.094); u.ring.rotation.set(1.2, game.time, 0.4); } }
   // Knockt's starburst arrow charge glow
   if (f.key === 'KNOCKT' && f.move && f.move.key === 'starburst' && f.moveF < 18) { const e = Math.min(1, f.moveF / 16) + f.charge / 45; const sz = (16 + e * 50) * J.s * U; PL.star4.add(X(J.fHand[0] + f.facing * 10), Y(J.fHand[1]), 0.25, sz, sz, game.time * 6, rgbHex('#ffbe0b'), 1); PL.star4.add(X(J.fHand[0] + f.facing * 10), Y(J.fHand[1]), 0.251, sz * 0.55, sz * 0.55, -game.time * 6, rgbHex('#ffffff'), 1); }   // charging: spinning hard star, no glow disc
   const sp = f.swordProj;
   if (f.key === 'REND' && sp && sp.alive && (sp.mode === 'chain' || sp.mode === 'anchor' || sp.mode === 'recoil')) drawChain(J.fHand[0], J.fHand[1], sp.mode === 'recoil' ? sp.x : sp.x - (sp.spinDir || 1) * f.ch.wlen * f.ch.scale * 0.52, sp.y, f.col);   // chain runs to the hilt
   else if (f.move && f.move.grapple && f.move.grapple.target) { const t = f.move.grapple.target; dStreak(J.fHand[0], J.fHand[1], t.x, t.y, 3, '#dfe9ff', 0.8, true); }
-  // Eureka: laser recharge ring around the Eye Orb
-  if (f.key === 'EUREKA' && f.beamCD > 0 && f.orb.state !== 'cooldown') { const o = f.orb, n = 18, lit = Math.floor((1 - f.beamCD / BEAM_CD) * n); const w = 44, x0 = o.x - w / 2, y0 = o.y + 26; for (let i = 0; i < n; i++) { const on = i < lit, xa = x0 + i / n * w, xb = xa + w / n * 0.7; dStreak(xa, y0, xb, y0, on ? 3.2 : 2, on ? f.col.glow : '#55636e', 1, false, 0.2); } }   // laser cooldown: a straight segmented bar, not a ring
   if (f.heavyCD > 0 && f.state !== 'DEAD') { const n = 14, lit = Math.floor((1 - f.heavyCD / f.heavyCDMax) * n), w = 40, x0 = f.x - w / 2, y0 = f.y + 9; for (let i = 0; i < n; i++) { const on = i < lit, xa = x0 + i / n * w, xb = xa + w / n * 0.7; dStreak(xa, y0, xb, y0, on ? 3 : 2, on ? f.col.glow : '#55636e', 0.9, false, 0.2); } }   // Heavy L cooldown bar
   // Ninja: translucent violet Wind-Wall
   if (f.windWall && f.windWall.round) { }   // Razor-Gale field: drawn by its crescent slashes only (no ring)
@@ -7201,9 +7236,10 @@ function simCore() {
   // local hitstop: only the attacker and victim of a hit freeze, everyone else keeps moving
   for (const f of fighters) { f.px = f.x; f.py = f.y; if (f.hsF > 0) { f.frozen = true; f.hsF--; if (f.hitFlash > 2) f.hitFlash--; } else { f.frozen = f.slowF > 0 && (f.slowF-- & 1) === 1; if (!f.frozen) updateFighter(f); } }   // slowF: this fighter runs every other frame
   for (let i = 0; i < SUBSTEPS; i++) for (const f of fighters) if (!f.frozen) physicsSub(f, subDt);
-  for (const f of fighters) if (!f.frozen) postUpdate(f);
+  for (const f of fighters) { keepOut(f); if (!f.frozen) postUpdate(f); }
   updateProjs();
   checkHits();
+  for (const f of fighters) keepOut(f);
   for (const f of fighters) if (f.snapHit) { f.snapHit = 0; if (f.state === 'HITSTUN') { f.preHit = Object.assign(f.preHit || {}, f.pose); targetPose(f, f.tgt); const vel = f.poseV || (f.poseV = {}); for (const k of PK) { let a = pv(f.pose, k); const b = pv(f.tgt, k); if (ANGLE_KEYS.has(k)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } f.pose[k] = lerp(a, b, 0.85); vel[k] = 0; } f.J = computeJoints(f, f.x, f.y, f.pose); } }   // recoil shows during the freeze, not after it
   updateParticles();
   for (const f of fighters) beatTick(f);
@@ -7322,13 +7358,13 @@ for (const id of ['volume', 'pVolume']) $(id).addEventListener('input', e => { a
 for (const id of ['muteBtn', 'pMuteBtn']) $(id).onclick = () => { audioKick(); SFX.muted = !SFX.muted; syncVol(); };
 syncVol();
 // ---------- what to press, in the words of whatever the player is holding ----------
-const PAD_NAME = { move: 'Stick', left: 'Stick', up: 'Up', down: 'Down', jump: 'A', dodge: 'RB', guard: 'LB', atk: 'X', spc: 'B', smash: 'RT' }, TOUCH_NAME = { move: 'Left stick', up: 'Stick up', down: 'Stick down', jump: 'JUMP', dodge: 'DASH', guard: 'BLOCK', atk: 'HIT', spc: 'SKILL', smash: 'HEAVY' };
+const PAD_NAME = { move: 'Stick', left: 'Stick', up: 'Up', down: 'Down', jump: 'A', dodge: 'RB', guard: 'LB', atk: 'X', spc: 'B', smash: 'RT' }, TOUCH_NAME = { move: 'Left stick', up: 'Stick up', down: 'Stick down', jump: 'JUMP', dodge: 'DASH', guard: 'BLOCK', atk: 'LIGHT', spc: 'HEAVY', smash: 'SMASH' };
 function keyName(a) {
   if (TOUCH.on) return TOUCH_NAME[a]; const src = NET.role === 'client' ? NET.localInput : (slots.find(s => s.type === 'human') || { input: 'kb1' }).input; if (src.startsWith('pad')) return PAD_NAME[a];
   const b = BINDS[src] || BINDS.kb1, n = k => b[k][0] ? KEY_NICE(b[k][0]) : '?'; return a === 'move' ? n('left') + ' ' + n('right') : n(a);
 }
 const kbd = a => (a === 'move' && / /.test(keyName(a)) && !TOUCH.on ? keyName(a).split(' ') : [keyName(a)]).map(k => `<kbd>${esc(k)}</kbd>`).join('');
-function setHint() { $('hint').innerHTML = [['move', 'run'], ['jump', 'jump'], ['atk', 'hit'], ['smash', 'heavy'], ['spc', 'special'], ['dodge', 'dash'], ['guard', 'block']].map(q => `<span>${kbd(q[0])}${q[1]}</span>`).join('') + '<span>Add a direction to any attack</span>'; if (TUT.starting) game.hintT = 0; }
+function setHint() { $('hint').innerHTML = [['move', 'run'], ['jump', 'jump'], ['atk', 'light'], ['spc', 'heavy'], ['smash', 'smash'], ['dodge', 'dash'], ['guard', 'block']].map(q => `<span>${kbd(q[0])}${q[1]}</span>`).join('') + '<span>Add a direction to any attack</span>'; if (TUT.starting) game.hintT = 0; }
 // ---------- phones and tablets ----------
 function goFull() { if (!TOUCH.on || document.fullscreenElement) return; try { const q = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (q && q.then) q.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } catch (e) { } }
 function touchOn() { if (TOUCH.on) return; TOUCH.on = true; document.body.classList.add('touch'); if (NET.localInput !== 'kb1') NET.localInput = 'kb1'; if (PXCAP > 1.25) { PXCAP = 1.25; onResize(); } if (SPR_K > 2) setArtRes(2); if (game.mode === 'select' && screenOpen('select')) renderSelect(); }      // a phone screen is small: finer art than this is only heat
@@ -7351,11 +7387,11 @@ const inAct = (f, q) => f.state === 'ATTACK' && f.move && q(f.move);
 const TUT_STEPS = [
   ['Run', 'Run left and right.', () => [[kbd('move'), 'run']], (m, d, s) => (s.d = (s.d || 0) + Math.abs(m.vx) / 60) > 300],
   ['Jump', 'Jump, then jump again while you are in the air. You get 3 air jumps.', () => [[kbd('jump') + kbd('jump'), 'double jump']], m => !m.grounded && m.jumps < AIR_JUMPS],
-  ['Hit', 'Get close and keep tapping. Each hit you land leads into the next one.', () => [[kbd('atk') + kbd('atk') + kbd('atk'), 'combo']], m => m.cHits >= 3],
+  ['Light attacks', 'Get close and keep tapping. Each hit you land leads into the next one.', () => [[kbd('atk') + kbd('atk') + kbd('atk'), 'combo']], m => m.cHits >= 3],
   ['Launch them', 'Send them up, then jump after them and hit them in the air.', () => [[kbd('up') + kbd('atk'), 'launch'], [kbd('jump') + kbd('atk'), 'chase']], (m, d, s) => { if (inAct(m, v => v.key.startsWith('uj')) && m.hasHit) s.up = 1; return s.up && inAct(m, v => v.air && v.jStrike) && m.hasHit; }],
-  ['Heavy', 'Slow but huge. The higher their %, the further they fly. This is how you win.', () => [[kbd('smash'), 'heavy, hold it to charge']], (m, d) => { if (d.state !== 'HITSTUN') d.damage = Math.max(d.damage, 110); return inAct(m, v => v.sig) && m.hasHit; }],
-  ['Special', 'Every fighter has their own. A direction gives you a different one.', () => [[kbd('spc'), 'special'], [kbd('left') + kbd('spc'), 'side special']], m => inAct(m, v => v.special && !v.sig)],
-  ['Ground pound', 'Jump, then press down and special. You drop straight onto them, weapon first.', () => [[kbd('jump'), 'jump'], [kbd('down') + kbd('spc'), 'slam, hold it to charge']], m => inAct(m, v => v.plunge)],
+  ['Smash attacks', 'Slow but huge. The higher their %, the further they fly. This is how you win.', () => [[kbd('smash'), 'smash, hold it to charge']], (m, d) => { if (d.state !== 'HITSTUN') d.damage = Math.max(d.damage, 110); return inAct(m, v => v.sig) && m.hasHit; }],
+  ['Heavy attacks', 'Every fighter has their own. A direction gives you a different one.', () => [[kbd('spc'), 'heavy'], [kbd('left') + kbd('spc'), 'side heavy']], m => inAct(m, v => v.special && !v.sig)],
+  ['Ground pound', 'Jump, then press down and heavy. You drop straight onto them, weapon first.', () => [[kbd('jump'), 'jump'], [kbd('down') + kbd('spc'), 'slam, hold it to charge']], m => inAct(m, v => v.plunge)],
   ['Dodge and block', 'Dash away from trouble, then hold block. Tap block just before a hit to parry it.', () => [[kbd('dodge'), 'dash'], [kbd('guard'), 'block']], (m, d, s) => { if (['DASH', 'SPOTDODGE', 'AIRDODGE', 'ROLL'].includes(m.state)) s.a = 1; if (m.state === 'SHIELD' && m.stateT > 8) s.b = 1; return s.a && s.b; }],
   ['Get back up', 'Knocked off the stage? This flies you back.', () => [[kbd('up') + kbd('spc'), 'fly up']], m => m.state === 'UP_SPECIAL' || inAct(m, v => v.flight)],
   ['Ultimate', 'Hitting fills your 3 spark bars. When they are full, let it rip.', () => TOUCH.on ? [['<kbd>ULT!</kbd>', 'ultimate']] : [[kbd('guard') + '+ ' + kbd('spc'), 'ultimate']], (m, d, s) => { if (!s.u) m.meter = METER_MAX; if (inAct(m, v => v.key.startsWith('ult'))) s.u = 1; return s.u && !m.move; }]
@@ -7419,7 +7455,7 @@ function buildHUD() {
   for (const f of fighters) {
     const card = document.createElement('div'); card.className = 'card';
     card.style.setProperty('--c', f.col.glow); card.style.setProperty('--t', f.tagCol);
-    card.innerHTML = `<img alt="" src="${portraitURL(f.key, f.col)}"><div class="info"><div class="top"><span class="name"></span><span class="tag"></span></div><div class="pct">0<small>%</small></div><div class="stocks"></div><div class="sg" title="Spark Gauge"><i></i><i></i><i></i></div><div class="badges"><span class="burst">BURST READY</span>${f.key === 'KNOCKT' ? '<span class="fuel" title="Wing fuel"><i></i></span>' : ''}${f.key === 'EUREKA' ? '<span class="fuel laser" title="Laser charge"><i></i></span>' : ''}</div></div><div class="cmb"><b></b><span></span><em></em></div>`;
+    card.innerHTML = `<img alt="" src="${portraitURL(f.key, f.col)}"><div class="info"><div class="top"><span class="name"></span><span class="tag"></span></div><div class="pct">0<small>%</small></div><div class="stocks"></div><div class="sg" title="Spark Gauge"><i></i><i></i><i></i></div><div class="badges"><span class="burst">BURST READY</span>${f.key === 'KNOCKT' ? '<span class="fuel" title="Wing fuel"><i></i></span>' : ''}</div></div><div class="cmb"><b></b><span></span><em></em></div>`;
     card.querySelector('.name').textContent = f.ch.name; card.querySelector('.tag').textContent = f.tagText;
     hudEl.appendChild(card);
     portraitURL(f.key, f.col, 'cut');                     // paint the ultimate cut-in art up front, so the freeze never hitches
@@ -7679,7 +7715,7 @@ function netState() {
   return {
     g: [game.countdown, game.goT, game.mode === 'end' ? 1 : 0, game.winner ? game.winner.slot : -1, game.winTeam ?? -1, m ? [m.t, m.att ? m.att.slot : -1, m.vic ? m.vic.slot : -1, netR(m.x), netR(m.y), netR(m.ang)] : 0],
     f: fighters.map(f => [ks.map(k => netR(f[k])), f.move ? f.move.key : 0, netPlatIdx(f.plat), LEDGES.indexOf(f.ledge), f.lastHitBy ? f.lastHitBy.slot : -1,
-      f.key === 'EUREKA' ? [f.orb.state, netR(f.orb.x), netR(f.orb.y), netR(f.orb.vx), netR(f.orb.vy), f.orb.cd | 0, f.orb.home | 0, f.orb.hold | 0] : 0]),
+      f.key === 'EUREKA' ? [f.orb.state, netR(f.orb.x), netR(f.orb.y), netR(f.orb.vx), netR(f.orb.vy), f.orb.cd | 0, f.orb.home | 0, f.orb.hold | 0, f.orb.pw | 0, f.orb.drag | 0, f.orb.stop | 0] : 0]),
     p: projs.filter(p => p.alive).map(p => [p.owner ? p.owner.slot : -1, p.type, netR(p.x), netR(p.y), netR(p.vx || 0), netR(p.vy || 0), p.t | 0])
   };
 }
@@ -7831,7 +7867,7 @@ function netApplyState(st) {
     const P0 = pl === 9 ? dynPlats.find(p => p.spear) : STAGE.plats[pl]; f.plat = pl < 0 ? null : (P0 || f.plat);
     const L = LEDGES[ld] || null; if (f.ledge !== L) { if (f.ledge && f.ledge.occ === f) f.ledge.occ = null; f.ledge = L; if (L) L.occ = f; }
     f.lastHitBy = lh >= 0 ? bySlot(lh) : null;
-    if (ob && f.orb) { f.orb.state = ob[0]; f.orb.x = ob[1]; f.orb.y = ob[2]; f.orb.vx = ob[3]; f.orb.vy = ob[4]; f.orb.cd = ob[5]; f.orb.home = ob[6] | 0; f.orb.hold = ob[7] | 0; }
+    if (ob && f.orb) { f.orb.state = ob[0]; f.orb.x = ob[1]; f.orb.y = ob[2]; f.orb.vx = ob[3]; f.orb.vy = ob[4]; f.orb.cd = ob[5]; f.orb.home = ob[6] | 0; f.orb.hold = ob[7] | 0; f.orb.pw = ob[8] | 0; f.orb.drag = ob[9] | 0; f.orb.stop = ob[10] | 0; }
     const ex = ox - f.x, ey = oy - f.y, er = Math.hypot(ex, ey);
     NET.err = Math.max(NET.err || 0, er); NET.snaps = (NET.snaps || 0) + 1;   // debug: worst replay drift seen
     if (er < 180) { f.nEx = clamp((f.nEx || 0) + ex, -90, 90); f.nEy = clamp((f.nEy || 0) + ey, -90, 90); }
