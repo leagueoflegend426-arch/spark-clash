@@ -2570,11 +2570,7 @@ const SPECIALS = {
           kf: [[0, { fa1: 60 }], [9, { fa1: 210, fa2: 5, lean: -12, crouch: .1 }], [12, { fa1: 20, fa2: 0, lean: 30, crouch: .55, fl1: 55, fl2: -60, bl1: -45, bl2: -10 }], [24, { fa1: 15, fa2: 0, lean: 30, crouch: .55, fl1: 55, fl2: -60, bl1: -45, bl2: -10 }], [40, {}]],
           hb: [HB(f, 12, 15, 40, -12, 32, 11, 70, 420, 6)], onFrame(f, fr) { if (fr === 12) shockwaves(f); } }));
       } else {
-        startMove(f, mkMove(f, { key: 'gravePlunge', t: 200, landLag: 16, trail: 'w',
-          kf: [[0, { fa1: 150 }], [8, { fa1: 210, fa2: 0, lean: -10, fl1: 60, fl2: -100, bl1: 30, bl2: -90 }], [11, { fa1: 5, fa2: 0, lean: 12, fl1: 20, fl2: -30, bl1: -10, bl2: -20 }], [200, { fa1: 5, fa2: 0, lean: 12, fl1: 20, fl2: -30, bl1: -10, bl2: -20 }]],
-          hb: [HB(f, 10, 200, 8, 6, 26, 12, -80, 330, 5.2)],
-          onFrame(f, fr) { if (fr === 1) { f.vy = -180; f.vx *= 0.3; f.gravityDisabledTimer = 0.14; } if (fr === 10) { f.vx = 0; swingSay(f, 1, .03); } if (fr >= 10) { f.vy = 1400; if (fr % 2 === 0) pushGhost(f, f.col.glow, 8); } },
-          onLand(f) { shockwaves(f); f.landLag = 16; setState(f, 'LAND'); } }));
+        plunge(f, PLUNGE.REND);
       }
     }
   },
@@ -2591,6 +2587,7 @@ const SPECIALS = {
         onFrame(f, fr) { if (fr === 8) { f.bird = spawnProj({ type: 'bird', owner: f, x: f.x + f.facing * 30, y: f.y - f.h * 0.75, vx: f.facing * 520, vy: -80, r: 14, life: 150, dmg: 7, ang: 55, bkb: 330, kbg: 3.4 }); SND.goldChime(); } } }));
     },
     down(f) {
+      if (!f.grounded) return plunge(f, PLUNGE.KNOCKT);
       if (f.bomb && f.bomb.alive) { startMove(f, mkMove(f, { key: 'detonate', t: 14, kf: [[0, { fa1: 120, fa2: -20 }], [3, { fa1: 90, fa2: 0 }], [14, {}]], onFrame(f, fr) { if (fr === 3) explodeBomb(f.bomb); } })); return; }
       startMove(f, mkMove(f, { key: 'bombThrow', t: 24, landLag: 8, kf: [LK(0, { h: [-2, 38], f: [16], b: [-20], L: 4, t: .4, a: 60, e: 40, w: 178, A: -20, E: 50 }), LK(5, { h: [-10, 33], f: [17], b: [-29], L: -16, t: 1.15, a: 82, e: 24, w: 188, A: -84, E: 44 }), LK(8, { h: [10, 38], f: [33], b: [-22, 4], L: 26, t: -.8, a: 20, e: 70, w: 160, A: 124, E: 4 }), LK(12, { h: [13, 35], f: [34], b: [-22, 3], L: 34, t: -1, a: 6, e: 80, w: 150, A: 62, E: 16 }), [24, {}]],
         onFrame(f, fr) { if (fr === 8) { f.bomb = spawnProj({ type: 'bomb', owner: f, x: f.x + f.facing * 20, y: f.y - f.h * 0.75, vx: f.facing * 440 + f.vx * 0.3, vy: -420, r: 9, life: 420, grav: 1500, stuck: null, noHit: true }); swingSay(f, .3, .03); } } }));
@@ -2633,6 +2630,7 @@ const SPECIALS = {
         } }));
     },
     down(f) {
+      if (!f.grounded) return plunge(f, PLUNGE.EUREKA);
       const o = f.orb;
       startMove(f, mkMove(f, { key: 'orbBlast', t: 26, landLag: 8, set: 'M', kf: [LK(0, { h: [-2, 38], L: 10, t: .6, a: 20, e: 120, A: 20, E: 120 }), LK(5, { h: [6, 36], f: [24], b: [-22], L: 18, t: -.6, a: 92, e: 0, A: -40, E: 60 }), LK(9, { h: [7, 36], f: [24], b: [-22], L: 20, t: -.8, a: 100, e: 0, A: -50, E: 60 }), LK(26, { h: [0, 40], L: 7, t: -.25, ...LGD })],
         onFrame(f, fr) { if (fr === 6 && o.state !== 'cooldown') { explosion(o.x, o.y, 90, { dmg: 13, bkb: 420, kbg: 6.8 }, f, f.col.glow); o.state = 'cooldown'; o.cd = 150; } } }));
@@ -2660,6 +2658,7 @@ const SPECIALS = {
     },
     down(f) {         // Razor-Gale Tornado Slash: spins low in a violet-black cyclone that slashes and pops up everyone close
       // (10%, ~78° combo launch) while the gale reflects incoming projectiles (a round wind field instead of the old wall)
+      if (!f.grounded) return plunge(f, PLUNGE.NINJA);
       if (f.wallCD > 0) return;
       f.wallCD = 70;
       startMove(f, mkMove(f, { key: 'razorGale', t: 30, landLag: 8, trail: 'w', trailAlways: true,
@@ -2698,7 +2697,7 @@ const SPECIALS = {
         onFrame(f, fr) { if (fr === 4) { f.vx = f.facing * 800; f.vy = 0; f.gravityDisabledTimer = 0.2; } if (fr > 16) f.vx *= 0.82; } }));
     },
     down(f) {         // Valkyrie Vault-Sweep
-      if (!f.grounded) { if (f.vaultUsed) return; f.vaultUsed = true; }
+      if (!f.grounded) return plunge(f, f.spearHeld ? PLUNGE.SARISSAE : PLUNGE.FISTS);
       if (f.spearHeld) startMove(f, mkMove(f, { key: 'vaultSweep', t: 30, landLag: 8, noDrift: true, trail: 'w',
         kf: [[0, { fa1: 60, fa2: 10, wpn: 30, crouch: .5, lean: 30 }], [4, { fa1: 40, fa2: 0, wpn: 30, crouch: .72, lean: 40, fl1: 70, fl2: -50, bl1: -60, bl2: -20 }], [6, { fa1: 20, fa2: 0, wpn: 20, crouch: .3, lean: 20, rot: -30 }], [16, { fa1: 10, fa2: 0, wpn: 10, lean: 10, rot: -200, fl1: 80, fl2: -100, bl1: 50, bl2: -90 }], [30, { rot: -360 }]],
         hb: [HB(f, 4, 8, 64, -10, 34, 10, 84, 340, 1.8)],   // 10% sweep
@@ -2823,13 +2822,13 @@ function cometFree(f, vx, vy, st = 'moving') { const o = f.orb; o.state = st; o.
 const NG0 = G({ h: [0, 34], f: [18], b: [-18], L: 22, a: 28, e: 46, w: -26, A: -26, E: 64 }), NAIL = rest => [[0, rest, 'lin'], LK(4, { h: [-4, 22], f: [15], b: [-22], L: 32, t: .6, a: -18, e: 60, w: -34, A: -40, E: 50 }), LK(8, { h: [0, 44], f: [11, 17], b: [-8, 24], L: -16, t: .5, a: 158, e: 34, w: 4, A: 140, E: 40, W: 210, oy: 48 }), LK(9.8, { h: [3, 42], f: [15, 12], b: [-11, 19], L: -4, t: .2, a: 146, e: 26, w: 6, A: 120, E: 50, W: 200, oy: 38 }), LK(12, { h: [6, 23], f: [27], b: [-19], L: 32, t: -.3, a: 62, e: 24, w: 4, A: -40, E: 30, W: -100, bu: 1 }), LK(14.5, { h: [7, 16], f: [28], b: [-18], L: 42, t: -.4, a: 44, e: 34, w: 3, A: -58, E: 24, W: -110, bu: 1 }), LK(27, { h: [7, 18], f: [28], b: [-18], L: 37, t: -.35, a: 48, e: 34, w: 3, A: -50, E: 30, W: -104, bu: 1 }), LK(36, { h: [1, 30], f: [24], b: [-18], L: 20, t: 0, a: 60, e: 50, w: 20, A: -30, E: 50, bu: .3 }), [48, rest, 'lin']];
 const QUAKE = {      // how each one's floor breaks: [spikes a side, step, height, width, lean, falloff, zigzag]
   REND: [7, 25, 104, 30, .2, .62, .1], KNOCKT: [7, 24, 122, 11, .06, .45, 0], EUREKA: [6, 27, 88, 24, .4, .6, .05], NINJA: [8, 21, 112, 12, .1, .5, .42], SARISSAE: [6, 28, 96, 24, .3, .5, .12] };
-function quakeFX(f, x, y, big = 1 + .6 * poundC(f)) {
+function quakeFX(f, x, y, big = 1 + .6 * poundC(f), quiet) {
   const [n0, st, h, w, ln, fo, zz] = QUAKE[f.key], n = n0 + Math.round((big - 1) * 7), s = f.ch.scale, col = f.col.glow, x1 = f.grounded && f.plat ? f.plat.x1 : STAGE.left, x2 = f.grounded && f.plat ? f.plat.x2 : STAGE.right, on = v => v > x1 && v < x2;
   for (const d of [1, -1]) for (let i = 0; i < n; i++) { const X = x + d * (16 + i * st) * s, k = 1 - fo * i / n; if (on(X)) P({ type: 'spike', x: X, y: y + 2, h: h * k * (.86 + R() * .28) * big * s, w: w * (.6 + .4 * k) * s, lean: d * ln + (i % 2 ? zz : -zz), col, delay: i * 1.5 | 0, life: 17 + i * 1.5 | 0 }); }
   for (const d of [1, -1]) { const X = clamp(x + d * (34 + n * st) * s, x1, x2); P({ type: 'line', x, y: y - 2, x2: X, y2: y - 2, col: '#ffffff', w: 7, life: 7, add: true }); P({ type: 'dust', x: clamp(X, x1, x2), y: y - 4, vx: d * 190, vy: -46, size: 11, life: 24, drag: .9, col: 'rgba(226,214,240,1)' }); }
   crackFX(x, y, col); crackFX(x, y, '#ffffff'); shardsFX(x, y, 14, '#cfc6de'); shardsFX(x, y, 8, col); dustFX(x, y, 12, 2.6);
   if (f.key === 'KNOCKT') featherFX(x, y - 20, 7); if (f.key === 'NINJA') petalFX(x, y - 20, 8);
-  camKick(0, 1, 15 * big); game.shake = Math.max(game.shake, 11 * big); SFX.quake(big);
+  camKick(0, 1, 15 * big); game.shake = Math.max(game.shake, 11 * big); if (!quiet) SFX.quake(big);
 }
 function pound(f, o, cx = 46, extra) {      // cx: where it lands, in front of the feet
   const S = o.sig, user = o.onFrame, X = extra || {};
@@ -2854,6 +2853,55 @@ function pound(f, o, cx = 46, extra) {      // cx: where it lands, in front of t
     f.landLag = 20; setState(f, 'LAND');
   };
   const m = sig(f, o); m.pound = true; return m;
+}
+// ---------- GROUND POUND: down + K in the air. A small hop, then straight down on the point of whatever they carry until the
+// floor stops them. Hold K to hang at the top first. The landing is the last half of their down heavy: weapon in the floor, and out.
+const fromHit = (kf, S) => kf.filter(k => k[0] >= S).map(k => { const c = k.slice(); c[0] -= S; return c; });
+const PLUNGE = {
+  REND: { key: 'gravePlunge', at: 10, vy: 1400, steer: 0, trail: 'w', dmg: 12, land: 'gravePlant', S: 12, iasa: 18, boom: 1,
+    kf: [[0, { fa1: 150 }], [8, { fa1: 210, fa2: 0, lean: -10, fl1: 60, fl2: -100, bl1: 30, bl2: -90 }], [11, { fa1: 5, fa2: 0, lean: 12, fl1: 20, fl2: -30, bl1: -10, bl2: -20 }], [200, { fa1: 5, fa2: 0, lean: 12, fl1: 20, fl2: -30, bl1: -10, bl2: -20 }]], hb: [[8, 6, 26]] },
+  // katana turned point-down in the hand, the body folded in behind it; the only one that can cut down at a slant
+  NINJA: { key: 'duskFall', at: 9, vy: 1520, steer: 620, trail: 'w', dmg: 11, S: 12, iasa: 17,
+    kf: [LK(0, { h: [0, 42], f: [16, 10], b: [-12, 12], L: 8, t: .3, a: 40, e: 60, w: 60, A: 20, E: 60 }), LK(5, { h: [-3, 45], f: [14, 20], b: [-8, 24], L: -10, t: .5, a: 120, e: 50, w: 30, A: 110, E: 50 }), LK(8, { h: [-4, 47], f: [13, 26], b: [-6, 30], L: -24, t: .6, a: 164, e: 30, w: 4, A: 150, E: 36 }), LK(10, { h: [4, 47], f: [18, 30], b: [-26, 44], L: 40, t: -.3, a: 40, e: 20, w: 2, A: 26, E: 26 }), LK(14, { h: [5, 47], f: [18, 32], b: [-32, 52], L: 48, t: -.35, a: 34, e: 18, w: 2, A: 20, E: 24 }), LK(200, { h: [5, 47], f: [18, 32], b: [-32, 52], L: 48, t: -.35, a: 34, e: 18, w: 2, A: 20, E: 24 })], hb: [[10, 4, 25], [2, -34, 24]],
+    fx(f, fr) { if (fr % 4 === 0) petalFX(f.x, f.y - f.h * .7, 1); } },
+  // puts one arrow into the ground first, then turns the bow on end and comes down on its lower blade
+  KNOCKT: { key: 'sunDrop', at: 12, vy: 1420, steer: 220, trail: 'w', dmg: 10, S: 12, iasa: 18,
+    kf: [LK(0, { h: [0, 42], f: [16, 8], b: [-14, 10], L: 8, t: .3, a: 50, e: 20, w: 130, A: 40, E: 90 }), LK(5, { h: [-2, 47], f: [16, 24], b: [-14, 28], L: 24, t: .5, a: 14, e: 2, w: 92, A: 40, E: 120 }), LK(8, { h: [-3, 48], f: [15, 27], b: [-14, 31], L: 26, t: .7, a: 12, e: 0, w: 90, A: 48, E: 136 }), LK(9.4, { h: [-2, 49], f: [15, 28], b: [-14, 32], L: 16, t: .3, a: 12, e: 0, w: 92, A: 110, E: 40 }), LK(12, { h: [2, 48], f: [16, 28], b: [-18, 38], L: 14, t: 0, a: 44, e: 40, w: 4, A: 36, E: 44 }), LK(15, { h: [2, 48], f: [16, 30], b: [-22, 42], L: 20, t: 0, a: 38, e: 30, w: 2, A: 30, E: 34 }), LK(200, { h: [2, 48], f: [16, 30], b: [-22, 42], L: 20, t: 0, a: 38, e: 30, w: 2, A: 30, E: 34 })], hb: [[8, 4, 25], [2, -34, 22]],
+    fx(f, fr) { if (fr === 9) { spawnProj({ type: 'arrow', owner: f, x: f.x + f.facing * 8 * f.ch.scale, y: f.y - 14, vx: 0, vy: 1700, r: 9, life: 40, grav: 0, dmg: 3, ang: 84, bkb: 170, kbg: .6 }); SND.bowSnap(.6); featherFX(f.x, f.y - f.h * .6, 3); f.vy = -120; } if (fr > 12 && fr % 5 === 0) featherFX(f.x, f.y - f.h * .8, 1); },
+    end(f) { if (f.bomb && f.bomb.alive) explodeBomb(f.bomb); } },      // the shock still sets off a planted bomb
+  // one leg to the sky, then the comet under a straight heel
+  EUREKA: { key: 'cometDrop', at: 10, vy: 1480, steer: 260, trail: 'ff', set: 'M', dmg: 11, S: 13, iasa: 17,
+    kf: [LK(0, { h: [0, 41], f: [16, 8], b: [-14, 10], L: 6, t: .2, ...LGD }), LK(5, { h: [-3, 46], b: [-9, 16], L: -14, t: .4, a: 60, e: 50, A: -60, E: 50, fl1: 96, fl2: -50 }), LK(8, { h: [-3, 48], b: [-8, 18], L: -28, t: .5, a: 70, e: 40, A: -84, E: 34, fl1: 156, fl2: -8 }), LK(10.5, { h: [2, 47], L: -8, t: -.2, a: 128, e: 30, A: -118, E: 26, fl1: 8, fl2: 0, bl1: 62, bl2: -118 }), LK(14, { h: [2, 47], L: -12, t: -.3, a: 142, e: 22, A: -134, E: 20, fl1: 5, fl2: 0, bl1: 70, bl2: -126 }), LK(200, { h: [2, 47], L: -12, t: -.3, a: 142, e: 22, A: -134, E: 20, fl1: 5, fl2: 0, bl1: 70, bl2: -126 })], hb: [[6, 0, 27], [2, -34, 22]],
+    fx(f, fr) { const s = f.ch.scale, o = cometHeld(f), t = f.J && f.J.fFoot; if (fr < 6 || !t) cometTo(o, xF(f, 12), yU(f, 70 + fr * 6), .4); else cometTo(o, t[0], t[1] + 7 * s, .85); if (fr >= 10) P({ type: 'flame', x: o.x, y: o.y - 6, vx: 0, vy: -260, size: 10, col: f.col.glow, life: 11, add: true, drag: .9 }); },
+    end(f) { cometFree(f, f.facing * 120, -620); } },
+  // hangs off the shaft with both hands, the point a body-length ahead of her
+  SARISSAE: { key: 'tideFall', at: 10, vy: 1450, steer: 160, trail: 'w', dmg: 11, S: 12, iasa: 19,
+    kf: [LK(0, { h: [0, 42], f: [16, 8], b: [-14, 10], L: 6, a: 60, e: 50, w: 90 }), LK(5, { h: [-2, 46], f: [14, 18], b: [-10, 24], L: -8, t: .4, a: 120, e: 40, w: 50 }), LK(8, { h: [-2, 48], f: [13, 24], b: [-9, 30], L: -20, t: .5, a: 152, e: 30, w: 14 }), LK(10.5, { h: [2, 48], f: [12, 20], b: [-16, 30], L: 8, t: 0, a: 74, e: 60, w: 3 }), LK(14, { h: [2, 48], f: [10, 16], b: [-20, 24], L: 12, t: 0, a: 66, e: 64, w: 2 }), LK(200, { h: [2, 48], f: [10, 16], b: [-20, 24], L: 12, t: 0, a: 66, e: 64, w: 2 })], hb: [[14, 10, 24], [6, -30, 22]] },
+  FISTS: { key: 'tideFall', at: 10, vy: 1400, steer: 160, trail: 'fh', set: 'M', dmg: 10, S: 12, iasa: 19,
+    kf: [LK(0, { h: [0, 42], f: [16, 8], b: [-14, 10], L: 6, a: 60, e: 80, A: 40, E: 90 }), LK(8, { h: [-2, 47], f: [13, 22], b: [-9, 26], L: -24, t: .1, a: 170, e: 26, A: 176, E: 28 }), LK(10.5, { h: [4, 46], f: [16, 28], b: [-24, 40], L: 44, a: 24, e: 6, A: 16, E: 8 }), LK(200, { h: [4, 46], f: [16, 30], b: [-28, 46], L: 52, a: 18, e: 6, A: 10, E: 8 })], hb: [[14, 2, 25], [4, -32, 22]] }
+};
+function plunge(f, o) {
+  const m = mkMove(f, { key: o.key, t: 200, landLag: 16, trail: o.trail, trailAlways: true, set: o.set, charge: 8, kf: o.kf,
+    hb: o.hb.map(h => HB(f, o.at, 200, h[0], h[1], h[2], o.dmg, -80, 330, 5.2)),
+    onFrame(f, fr) {
+      if (fr === 1) { f.vy = -180; f.vx *= .3; f.gravityDisabledTimer = .14; ringFX(f.x, f.y - f.h * .5, 46, 8, f.col.glow, 3, 10); }
+      if (fr === o.at) { f.vx = 0; swingSay(f, 1, .03); ringFX(f.x, f.y - f.h * .5, 8, 52, '#ffffff', 4, 9); }
+      if (fr >= o.at) {
+        const off = f.x < STAGE.left || f.x > STAGE.right; if (off && fr > o.at + 4 && f.inp.up && f.upB && take(f.inp, 'spc')) { upSpecial(f); return; }      // missed the stage: up + K still gets them home
+        f.vx = lerp(f.vx, dirX(f.inp) * o.steer, .3); f.vy = o.vy; if (fr % 2 === 0) pushGhost(f, f.col.glow, 8);
+        if (fr % 2) { const d = (R() - .5) * 46 * f.ch.scale; P({ type: 'line', x: f.x + d, y: f.y - f.h * (.5 + R() * .7), rel: [0, -(60 + R() * 60) * f.ch.scale], col: R() < .5 ? '#ffffff' : f.col.glow, w: 3, life: 7, add: true }); }
+      }
+      if (o.fx) o.fx(f, fr);
+    },
+    onLand(f) { plungeLand(f, o); } });
+  m.pound = m.plunge = m.dive = true; startMove(f, m);
+}
+function plungeLand(f, o) {
+  const c = poundC(f), n = f.charge, hit = [...f.hitList], x = xF(f, 16), S = SIGS[f.key].down(f), big = .74 + .6 * c;
+  quakeFX(f, x, f.y, big, o.boom); if (o.boom) shockwaves(f); if (o.end) o.end(f);
+  const hb = []; if (!o.boom || c > .2) for (const [X, on] of [[34, 1], [-34, 1], [92, 1], [-88, 1], [150, c > .35], [-146, c > .35], [208, c > .8], [-204, c > .8]]) if (on) hb.push(HB(f, 1, 4, X, -16, 34, 7, X > 0 ? 74 : 106, 390, 5));
+  const m = mkMove(f, { key: o.land || 'plungeLand', t: 34, iasa: o.iasa, set: o.set, kf: fromHit(S.kf, o.S), hb });
+  m.pound = m.plunge = true; startMove(f, m); if (f.startPose && o.trail === 'w') f.startPose.bu = 1; f.charge = n; f.vx = 0; for (const k of hit) f.hitList.add(k);      // whoever was on the point is not hit again by the floor
 }
 const LUMEN = {
   fwd(f) {      // VOLLEY — the comet drops off his shoulder, he chambers, and puts his whole body through it
@@ -4222,7 +4270,7 @@ function updateMove(f) {
   const m = f.move, inp = f.inp;
   if (!m) { setState(f, f.grounded ? 'IDLE' : 'AIR'); return; }
   if (m.charge && f.chargeHeld && f.moveF === m.charge) {
-    if (m.pound) { if (inp.smash && f.holdN < POUND_HOLD) { poundHold(f, m); return; } }
+    if (m.pound) { if ((m.plunge ? inp.spc : inp.smash) && f.holdN < (m.plunge ? 60 : POUND_HOLD)) { poundHold(f, m); return; } }
     else if (inp.smash && f.charge < 45) { f.charge++; if (f.charge % 4 === 0) sparkFX(f.x + (R() - .5) * 40, f.y - f.h * R(), 1, f.col.glow, 80, 8); return; }
     f.chargeHeld = false;
   }
@@ -4395,7 +4443,7 @@ function physicsSub(f, h) {
     const grav = noGrav ? 0 : ch.grav * (st === 'HITSTUN' ? HITSTUN_GRAV + Math.min(0.3, 0.02 * f.combo) : 1);
     f.vy += grav * h;
     const maxFall = f.fastFall ? FAST_FALL_V : ch.fall;
-    if (grav > 0 && f.vy > maxFall && !(m && (m.key === 'gravePlunge' || m.dive))) f.vy = Math.max(maxFall, f.vy - 4000 * h);
+    if (grav > 0 && f.vy > maxFall && !(m && (m.dive))) f.vy = Math.max(maxFall, f.vy - 4000 * h);
     if (f.wallDir && f.vy > 260 && dx === -f.wallDir && st === 'AIR') f.vy = 260;   // wall slide
     const drift = (st === 'AIR' || st === 'ATTACK' || st === 'SPARK' || st === 'PARRIED' || (st === 'UP_SPECIAL' && f.gravityDisabledTimer <= 0 && m && !m.flight && !m.grapple)) && !(m && m.noDrift && f.moveF < 24);
     if (st === 'HITSTUN') f.vx *= Math.pow(0.986, fr);
@@ -4766,6 +4814,7 @@ const HROUND = {
   graveSlam: [{ at: 0, kd: 'c', x: -2, h: 36, F: [14, 8], B: [-18, -7], L: 10, S: 8, y: 32, c: 56, H: [74, 10, 23], D: [-60, 160] }, { at: 6.4, kd: 'w', x: -6, h: 44, F: [10, 8, 9], B: [-13, -7], L: -24, S: 8, y: 28, c: 46, H: [40, 112, 21], D: [-14, 212], o: 4 }, { at: 9.2, kd: 'm', x: 4, h: 45, F: [23, 7, 12], B: [-13, -7, 8], L: -12, S: 4, y: 14, c: 22, H: [14, 84, 26], D: [-4, 172], o: 14 }, { at: 10.7, kd: 'm', x: 11, h: 36, F: [35, 7, 5], B: [-18, -8, 4], L: 16, S: 1, y: 2, c: 4, H: [6, 34, 28], D: [0, 96], o: 5 },
     { at: 12, kd: 'k', x: 18, h: 25, F: [41, 7], B: [-21, -9], L: 44, S: 0, y: -6, c: -14, H: [2, -26, 28], D: [2, -13], bu: 1 }, { at: 14.6, kd: 'h', x: 22, h: 18, F: [42, 7], B: [-18, -10, 3], L: 58, S: -2, y: -12, c: -26, H: [-4, -46, 24], D: [-4, -21], bu: 1 }, { at: 19, kd: 'h', x: 21, h: 22, F: [42, 7], B: [-19, -10, 1], L: 49, S: -2, y: -11, c: -24, H: [-4, -38, 25], D: [-4, -16], bu: 1 }, { at: 27, kd: 'h', x: 20, h: 23, F: [42, 7], B: [-19, -10, 1], L: 46, S: -2, y: -10, c: -22, H: [-4, -36, 25], D: [-4, -17], bu: 1 }]
 };
+HROUND.gravePlant = HROUND.earthbreaker.filter(q => q.at >= 12).map((q, i, L) => Object.assign({}, q, { at: q.at - 12 }, i ? {} : { H: L[1].H, D: L[1].D }));
 function heavyRound(f, m) { const s = f.key === 'REND' && !f.swordOut && HROUND[m.key]; if (!s || m.air && m.key !== 'crimsonCyclone' && m.key !== 'gravePlunge' && m.key !== 'chainThrow' && m.key !== 'earthbreaker') return m; const w = SWF; SWF = f; roundPoses(m, 'REND', { seq: s }, Object.assign({}, ATK_G, MSTYLE.REND.idle, { wl: 1, ox: 0 })); SWF = w; m.swv = false; m.pre = 0; return m; }
 // ---------- the other blades: the circle each one swings on is leaned over about the line of its own blow ----------
 // Where it lands nothing changes; before and after, the weapon comes past the camera or round behind the back instead of ticking
@@ -7157,6 +7206,7 @@ const TUT_STEPS = [
   ['Launch them', 'Send them up, then jump after them and hit them in the air.', () => [[kbd('up') + kbd('atk'), 'launch'], [kbd('jump') + kbd('atk'), 'chase']], (m, d, s) => { if (inAct(m, v => v.key.startsWith('uj')) && m.hasHit) s.up = 1; return s.up && inAct(m, v => v.air && v.jStrike) && m.hasHit; }],
   ['Heavy', 'Slow but huge. The higher their %, the further they fly. This is how you win.', () => [[kbd('smash'), 'heavy, hold it to charge']], (m, d) => { if (d.state !== 'HITSTUN') d.damage = Math.max(d.damage, 110); return inAct(m, v => v.sig) && m.hasHit; }],
   ['Special', 'Every fighter has their own. A direction gives you a different one.', () => [[kbd('spc'), 'special'], [kbd('left') + kbd('spc'), 'side special']], m => inAct(m, v => v.special && !v.sig)],
+  ['Ground pound', 'Jump, then press down and special. You drop straight onto them, weapon first.', () => [[kbd('jump'), 'jump'], [kbd('down') + kbd('spc'), 'slam, hold it to charge']], m => inAct(m, v => v.plunge)],
   ['Dodge and block', 'Dash away from trouble, then hold block. Tap block just before a hit to parry it.', () => [[kbd('dodge'), 'dash'], [kbd('guard'), 'block']], (m, d, s) => { if (['DASH', 'SPOTDODGE', 'AIRDODGE', 'ROLL'].includes(m.state)) s.a = 1; if (m.state === 'SHIELD' && m.stateT > 8) s.b = 1; return s.a && s.b; }],
   ['Get back up', 'Knocked off the stage? This flies you back.', () => [[kbd('up') + kbd('spc'), 'fly up']], m => m.state === 'UP_SPECIAL' || inAct(m, v => v.flight)],
   ['Ultimate', 'Hitting fills your 3 spark bars. When they are full, let it rip.', () => TOUCH.on ? [['<kbd>ULT!</kbd>', 'ultimate']] : [[kbd('guard') + '+ ' + kbd('spc'), 'ultimate']], (m, d, s) => { if (!s.u) m.meter = METER_MAX; if (inAct(m, v => v.key.startsWith('ult'))) s.u = 1; return s.u && !m.move; }]
