@@ -668,10 +668,10 @@ const dirY = inp => (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
 //  FIGHTERS — roster data
 // =====================================================================
 const CHARS = {
-  REND: { name: 'BRAMM', title: 'Cinder Vanguard', scale: 1.1, weight: 84, grav: 2750, fall: 780, airAccel: 1900, airMax: 320, airJump: -720,
+  REND: { name: 'BRAMM', title: 'Cinder Vanguard', scale: 1.1, weight: 76, grav: 2750, fall: 780, airAccel: 1900, airMax: 320, airJump: -720,
     col: { main: '#343b52', dark: '#141722', trim: '#8f9ab6', steel2: '#434b66', hi: '#eef2ff', skin: '#8f9ab6', skin2: '#434b66', accent: '#ff6a13', accent2: '#8f2f08', glow: '#ff8a2b', rim: '#7886ad', boot: '#2a3046', hand: '#2a3046', hair: '#ff6a13', eye: '#ff8a2b' },
     alt: { main: '#3b3a2e', dark: '#17160f', trim: '#bfae7c', steel2: '#6b5a30', hi: '#fff6d8', skin: '#d8c690', skin2: '#806b36', accent: '#3fd08a', accent2: '#12633f', glow: '#7dffbb', rim: '#8d8a66', boot: '#2c2b21', hand: '#2c2b21', hair: '#3fd08a', eye: '#7dffbb' },
-    weapon: 'greatsword', set: 'W', reach: 1.13, dmg: 0.9, spd: 1.15, wlen: 114, torsoW: 1.25,
+    weapon: 'greatsword', set: 'W', reach: 1.13, dmg: 0.88, spd: 1.15, wlen: 114, torsoW: 1.25,
     stance: { lean: 4, crouch: .2, fa1: 20, fa2: 55, ba1: 30, ba2: 45, fl1: 26, fl2: -26, bl1: -24, bl2: -10, wpn: -15, rot: 0 } },
   KNOCKT: { name: 'SORREL', title: 'Sunwing Archer', scale: 0.98, weight: 88, grav: 2450, fall: 640, airAccel: 2300, airMax: 380, airJump: -760,
     col: { main: '#453a4c', dark: '#15101a', scarf: '#c4213f', scarf2: '#5f0c20', trim: '#d9ccd2', steel2: '#7a6875', skin: '#d9a07a', skin2: '#96573f', accent: '#f5ae1e', accent2: '#8a5a10', glow: '#ffd766', rim: '#9a86a6', boot: '#241a2a', hand: '#241a2a', hair: '#f5ae1e', eye: '#ffffff' },
@@ -683,12 +683,12 @@ const CHARS = {
     alt: { main: '#4a2f78', dark: '#1a0f30', trim: '#efe6ff', steel2: '#9a86bd', skin: '#b87750', skin2: '#74402a', top: '#2a2338', top2: '#15101f', accent: '#ff5fa0', accent2: '#8f1f50', glow: '#ffa3cb', rim: '#8a62d0', boot: '#22153a', hand: '#b87750', hair: '#1f1830', hair2: '#0e0a18', eye: '#ffa3cb' },
     weapon: null, set: 'M', reach: 1.0, dmg: 1.0, spd: 0.92, wlen: 0, torsoW: 0.9,
     stance: { lean: 6, crouch: .12, fa1: 55, fa2: 100, ba1: 35, ba2: 105, fl1: 20, fl2: -22, bl1: -16, bl2: -12, wpn: 0, rot: 0 } },
-  NINJA: { name: 'VESPER', title: 'Dusk Duelist', scale: 0.97, weight: 116, grav: 2900, fall: 860, airAccel: 2400, airMax: 390, airJump: -780,
+  NINJA: { name: 'VESPER', title: 'Dusk Duelist', scale: 0.97, weight: 120, grav: 2900, fall: 860, airAccel: 2400, airMax: 390, airJump: -780,
     col: { main: '#3a2f5c', dark: '#130d24', trim: '#8678b8', steel2: '#453a6e', skin: '#3a2f5c', skin2: '#130d24', accent: '#b44dff', accent2: '#5a1c94', glow: '#c67dff', rim: '#7a5fc4', gold: '#e0b45a', gold2: '#7a5a1c', boot: '#1d1535', hand: '#1d1535', hair: '#130d24', eye: '#ffffff', scarf: '#b44dff', hat: '#2b2342', hat2: '#120c20' },
     alt: { main: '#c4cadb', dark: '#4a5372', trim: '#8f9bbd', steel2: '#5b678c', skin: '#c4cadb', skin2: '#4a5372', accent: '#ff3d57', accent2: '#8f1226', glow: '#ff8090', rim: '#ffffff', boot: '#3a4260', hand: '#3a4260', hair: '#4a5372', eye: '#ffffff', scarf: '#ff3d57', hat: '#e4e8f2', hat2: '#98a2c0' },
     weapon: 'katana', set: 'W', reach: 0.85, dmg: 1.2, spd: 0.8, wlen: 62, torsoW: 0.92,
     stance: { lean: 22, crouch: .38, fa1: 55, fa2: 55, ba1: -40, ba2: 70, fl1: 30, fl2: -30, bl1: -20, bl2: -15, wpn: -25, rot: 0 } },
-  SARISSAE: { name: 'MARISOL', title: 'Tidelance', scale: 1.02, weight: 124, grav: 2650, fall: 740, airAccel: 2050, airMax: 350, airJump: -740,
+  SARISSAE: { name: 'MARISOL', title: 'Tidelance', scale: 1.02, weight: 128, grav: 2650, fall: 740, airAccel: 2050, airMax: 350, airJump: -740,
     col: { main: '#1f4aa0', dark: '#0a1a42', trim: '#e3eaf8', steel2: '#7d8fb8', skin: '#a5683f', skin2: '#653822', accent: '#ff5a4a', accent2: '#8f1f1a', glow: '#6fb4ff', rim: '#5c93f0', gold: '#ffcb5c', gold2: '#a8690f', boot: '#dfe7f7', hand: '#a5683f', hair: '#ff5a4a', eye: '#6fb4ff' },
     alt: { main: '#7a1f33', dark: '#270811', trim: '#f0ddb8', steel2: '#a3854f', skin: '#a5683f', skin2: '#653822', accent: '#1fc4a0', accent2: '#0b5a4a', glow: '#8dffe0', rim: '#d05570', boot: '#f0ddb8', hand: '#a5683f', hair: '#1fc4a0', eye: '#8dffe0' },
     weapon: 'spear', set: 'W', reach: 1.5, dmg: 1.2, spd: 0.88, wlen: 130, torsoW: 1.0,
@@ -2193,8 +2193,10 @@ function inJString(f) { return f.state === 'ATTACK' && f.move && f.move.jStrike 
 function jStringLocked(f) { return inJString(f) && f.moveF < Math.max(f.move.iasa, f.hasHit ? f.hitF + stringWin(f) : 0); }
 let _jAdvance = false;
 // may J advance the running string right now?
+// a string can outlive the weapon it was started with (her spear is thrown or comes back mid-combo): then the next stage may not exist
+const hasMove = (f, k) => { const js = k && JSETS[moveProfile(f).jid]; return !!(k && ((js && js[k]) || MOVES[k])); };
 function canAdvanceString(f) {
-  return inJString(f) && f.hasHit && f.comboWindowTimer > 0 && f.comboStep < f.maxSteps - 1;
+  return inJString(f) && f.hasHit && f.comboWindowTimer > 0 && f.comboStep < f.maxSteps - 1 && hasMove(f, f.comboSeq[f.comboStep + 1]);
 }
 // fresh J: which string does the held direction start?
 function jTypeFor(f) {
@@ -3299,7 +3301,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   if (hb.radial) { const dx = v.x - px, dy = (v.y - v.h * 0.5) - py; const n = nrm(dx || face, dy); lx = n[0]; ly = Math.min(n[1], -0.35); const n2 = nrm(lx, ly); lx = n2[0]; ly = n2[1]; }
   else { const r = hb.ang * D2R; lx = Math.cos(r) * face; ly = -Math.sin(r); }
   if (v.grounded && ly > 0.2) { ly = -0.55; lx *= 0.7; const n = nrm(lx, ly); lx = n[0]; ly = n[1]; }
-  let kb = (hb.bkb + hb.kbg * v.damage) * (hb.pop ? Math.pow(100 / v.ch.weight, 0.3) : 100 / v.ch.weight) *   // combo pops barely care about weight
+  let kb = (hb.bkb + hb.kbg * v.damage) * (hb.pop ? Math.pow(100 / v.ch.weight, 0.3) : 100 / (fighters.length > 2 ? 100 + (v.ch.weight - 100) * .1 : v.ch.weight)) *   // combo pops barely care about weight
     (chargeMul > 1 ? 1 + (chargeMul - 1) * 0.5 : 1) * KB_SCALE * (0.5 + 0.5 * stl);
   // directional influence (up to ~12°)
   const idx = dirX(v.inp), idy = dirY(v.inp);
@@ -3924,27 +3926,27 @@ function ultTick(f, e, dmg, ang) {
   charHit(f, 6, px, py, lx, ly, true);
 }
 const cineLine = (x, y, ang, len, col, w, life) => { const c = Math.cos(ang) * len / 2, s = Math.sin(ang) * len / 2; P({ type: 'beam', x: x - c, y: y - s, x2: x + c, y2: y + s, col, w, life, add: true }); };
-const pillarFX = (x, y, col, w) => { P({ type: 'beam', x, y: y + 6, x2: x, y2: y - 760, col, w, life: 24, add: true }); P({ type: 'beam', x, y: y + 6, x2: x, y2: y - 760, col: '#ffffff', w: w * 0.35, life: 16, add: true }); crackFX(x, y, col); crackFX(x, y - 2, '#ffffff'); shardsFX(x, y, 24, col); dustFX(x, y, 18, 4); for (const d of [-1, 1]) for (let i = 0; i < 4; i++) P({ type: 'line', x: x + d * 20, y: y - 4 - i * 9, rel: [d * (140 + R() * 160), -R() * 26], col: i % 2 ? '#ffffff' : col, w: 5, life: 14, add: true }); };
+const pillarFX = (x, y, col, w, H = 760) => { const k = H / 760; P({ type: 'beam', x, y: y + 6, x2: x, y2: y - H, col, w, life: 10 + 14 * k, add: true }); P({ type: 'beam', x, y: y + 6, x2: x, y2: y - H, col: '#ffffff', w: w * 0.35, life: 8 + 8 * k, add: true }); crackFX(x, y, col); crackFX(x, y - 2, '#ffffff'); shardsFX(x, y, 10 + 14 * k | 0, col); dustFX(x, y, 8 + 10 * k | 0, 2 + 2 * k); for (const d of [-1, 1]) for (let i = 0; i < 4; i++) P({ type: 'line', x: x + d * 20, y: y - 4 - i * 9, rel: [d * (140 + R() * 160) * (.2 + .8 * k), -R() * 26], col: i % 2 ? '#ffffff' : col, w: 5, life: 14, add: true }); };
 
 const ULTS = {
   // four cleaves back and forth, a leap, and the greatsword comes down through a crimson pillar
   REND(f) {
     const hit = [4, 13, 22, 31];
-    return ultMove(f, { key: 'ultRend', reach: 150, pack: 1, trail: 'w', c0: 5, c1: 22, fin: 62, len: 96, hit: { dmg: 17, ang: 58, bkb: 520, kbg: 7.4 },
+    return ultMove(f, { key: 'ultRend', reach: 80, pack: 1, trail: 'w', c0: 5, c1: 22, fin: 62, len: 96, hit: { dmg: 17, ang: 58, bkb: 520, kbg: 7.4 },
       trailW: [[43, 47], [52, 56], [61, 65], [70, 74], [98, 104]],
       kf: [[0, { crouch: .5, lean: 10, fa1: -70, fa2: 10, wpn: 150, twist: -1 }], [4, { crouch: .62, lean: 14, fa1: -80, fa2: 5, wpn: 160, twist: -1.1, fl1: 62, fl2: -55, bl1: -62, bl2: -8 }], [8, { crouch: .4, lean: 38, fa1: -76, fa2: 5, wpn: 150, twist: -0.9, fl1: 62, fl2: -40, bl1: -66, bl2: 6 }], [40, { crouch: .4, lean: 20, fa1: -60, fa2: 5, wpn: 60, twist: -1 }],
         [44, { crouch: .5, lean: 24, fa1: 110, fa2: 0, wpn: 0, twist: 1, fl1: 66, fl2: -50, bl1: -60, bl2: 0 }], [51, { crouch: .5, lean: 10, fa1: 150, fa2: 10, wpn: 40, twist: 1 }], [53, { crouch: .55, lean: 26, fa1: -20, fa2: 0, wpn: 0, twist: -0.8 }], [60, { crouch: .5, lean: 10, fa1: -70, fa2: 5, wpn: 40, twist: -1 }], [62, { crouch: .45, lean: 26, fa1: 120, fa2: 0, wpn: 0, twist: 1 }], [69, { crouch: .5, lean: 8, fa1: 170, fa2: 10, wpn: 40, twist: 0.8 }], [71, { crouch: .55, lean: 28, fa1: 0, fa2: 0, wpn: 0, twist: -0.6 }],
         [84, { crouch: 0, lean: -16, fa1: 205, fa2: 5, wpn: 20, fl1: 60, fl2: -100, bl1: 30, bl2: -90 }], [98, { crouch: 0, lean: -20, fa1: 212, fa2: 5, wpn: 26, fl1: 60, fl2: -100, bl1: 30, bl2: -90 }], [102, { crouch: .7, lean: 34, fa1: 22, fa2: 0, wpn: 0, fl1: 62, fl2: -66, bl1: -56, bl2: -10 }], [126, { crouch: .7, lean: 34, fa1: 20, fa2: 0, wpn: 0, fl1: 62, fl2: -66, bl1: -56, bl2: -10 }], [136, {}]],
-      approach(f, F) { if (F === 5) { SFX.dash(); SND.rendCleave(1); } if (F >= 5) { f.vx = f.facing * 1450; f.vy = 0; f.gravityDisabledTimer = 0.1; jNoOvershoot(f); if (F % 2) pushGhost(f, f.col.glow, 12, 0.5); embersFX(f.x, f.y - 20, 2); } },
+      approach(f, F) { if (F === 5) { SFX.dash(); SND.rendCleave(1); } if (F >= 5) { f.vx = f.facing * 1200; f.vy = 0; f.gravityDisabledTimer = 0.1; jNoOvershoot(f); if (F % 2) pushGhost(f, f.col.glow, 12, 0.5); embersFX(f.x, f.y - 20, 2); } },
       zone(f) { const s = f.ch.scale, x = f.x + f.facing * 46 * s; return [x - 62 * s, x + 62 * s, f.y - 120 * s, f.y + 24]; },
       cine(f, t, u) {
         const e = u.vs[0]; if (!e) return; const v = e.v, s = f.ch.scale, side = u.gr ? clamp(e.x - f.facing * 58 * s, STAGE.left, STAGE.right) : e.x - f.facing * 58 * s;
         if (t < 40) f.x = lerp(f.x, side, 0.3);
-        const i = hit.indexOf(t); if (i >= 0) { for (const q of u.vs) ultTick(f, q, 2.6, i % 2 ? -2.4 : -0.7); SND.rendCleave(1); SND.rendSlam(0.4); crescentFX(v.x, v.y - v.h * .5, i % 2 ? 2.5 : 0.5, 230 * s, 60 * s, 34 * s, '#ff6a13', 'rgba(255,120,30,0)', 12); }
+        const i = hit.indexOf(t); if (i >= 0) { for (const q of u.vs) ultTick(f, q, 2.6, i % 2 ? -2.4 : -0.7); SND.rendCleave(1); SND.rendSlam(0.4); crescentFX(v.x, v.y - v.h * .5, i % 2 ? 2.5 : 0.5, 170 * s, 46 * s, 24 * s, '#ff6a13', 'rgba(255,120,30,0)', 12); }
         if (t === 40) { for (const q of u.vs) q.y -= 6; SFX.windup(); }
         if (t >= 40 && t < 58) { f.grounded = false; f.plat = null; f.y = u.y - 190 * Math.sin(Math.min(1, (t - 40) / 14) * Math.PI / 2); if (t % 2) { embersFX(f.x, f.y - f.h * 1.1, 3); pushGhost(f, f.col.glow, 8, 0.4); } }
         if (t >= 58 && t < 62) f.y = lerp(u.y - 190, u.y, (t - 57) / 5);
-        if (t === 62) { f.y = u.y; f.grounded = u.gr; f.plat = u.plat; pillarFX(v.x, u.by, '#ff6a13', 90); if (u.gr) quakeFX(f, v.x, u.by, 1.5); ultSplash(f, u, inBox(v.x, u.by, 210, 190), { dmg: 9, ang: 62, bkb: 430, kbg: 4.6 }); impactFrame(3); SFX.boom(); SFX.shatter(); game.punch = 0.2; game.pX = v.x; game.pY = v.y; }
+        if (t === 62) { f.y = u.y; f.grounded = u.gr; f.plat = u.plat; pillarFX(v.x, u.by, '#ff6a13', 30, 330); if (u.gr) quakeFX(f, v.x, u.by, .72); ultSplash(f, u, inBox(v.x, u.by, 115, 120), { dmg: 9, ang: 62, bkb: 430, kbg: 4.6 }); impactFrame(3); SFX.boom(); SFX.shatter(); game.punch = 0.2; game.pX = v.x; game.pY = v.y; }
       } });
   },
   // he takes the sky, pins the ground under a rain of light, then looses one last arrow
@@ -3953,10 +3955,10 @@ const ULTS = {
     for (let F = 40; F < 60; F += 4) kf.push(LK(F, aim(152, { L: -22 })), LK(F + 2, loose(156, { L: -27 })));      // five volleys at the sky
     for (let F = 60; F < 94; F += 4) kf.push(LK(F, aim(58, { L: 8 })), LK(F + 2, loose(60, { L: 2 })));            // then straight at them while it all comes down
     kf.push(LK(95, aim(60, { L: 2 })), LK(105, aim(58, { L: -16, h: [-5, 46], t: .9, A: 26, E: 138 })), LK(107, loose(62, { L: -26, h: [-9, 46], A: -70, E: 16 })), LK(116, loose(62, { L: -20, h: [-8, 46], A: -62, E: 24 })), LK(132, aim(60, { A: 10, E: 60 })));
-    return ultMove(f, { key: 'ultKnockt', reach: 170, c0: 14, c1: 24, fin: 66, len: 92, hit: { dmg: 15, ang: 30, bkb: 520, kbg: 7.2 },
+    return ultMove(f, { key: 'ultKnockt', reach: 90, c0: 14, c1: 24, fin: 66, len: 92, hit: { dmg: 15, ang: 30, bkb: 520, kbg: 7.2 },
       kf: [[0, { crouch: .6, lean: 10, fa1: 40, fa2: 20, ba1: 40, ba2: 40, wpn: 95 }], [6, { fa1: 140, fa2: 20, ba1: -140, ba2: 20, wpn: 95, fl1: 20, fl2: -40, bl1: -14, bl2: -50, lean: -6 }], LK(14, aim(100, { L: -4 })), LK(36, aim(104, { L: -6 })), ...kf],
       approach(f, F) { f.gravityDisabledTimer = 0.1; f.wingFlare = 1; if (F === 1) { f.grounded = false; f.plat = null; f.y -= 1; SFX.wingFlutter(); SFX.airJump(); featherFX(f.x, f.y - 40, 14); dustFX(f.x, f.y, 10, 2); } f.vx = -f.facing * 90; f.vy = F < 12 ? -1050 * (1 - F / 13) : 0; },
-      zone(f) { const a = f.x - f.facing * 60, b = f.x + f.facing * 620; return [Math.min(a, b), Math.max(a, b), f.y - 180, f.y + 520]; },
+      zone(f) { const a = f.x - f.facing * 60, b = f.x + f.facing * 440; return [Math.min(a, b), Math.max(a, b), f.y - 180, f.y + 520]; },
       cine(f, t, u) {
         const e = u.vs[0]; if (!e) return; const v = e.v, d = f.facing; f.wingFlare = 1; f.facing = sign(v.x - f.x) || f.facing; f.y += Math.sin(t * 0.15) * 0.5;
         if (t === 0) { const pl = v.plat || allPlats().find(q => v.x > q.x1 && v.x < q.x2 && Math.abs(q.y - v.y) < 30); u.fl = pl ? [pl.x1, pl.x2, pl.y] : [STAGE.left, STAGE.right, STAGE.top]; }
@@ -3965,23 +3967,24 @@ const ULTS = {
         if (t >= 2 && t <= 18 && t % 4 === 2) { for (let i = -2; i <= 2; i++) { const a = -Math.PI / 2 + d * .42 + i * .13; P({ type: 'fly', x: h[0] + Math.cos(a) * 60, y: h[1] + Math.sin(a) * 60, ang: a, len: 82, spd: 44 + R() * 12, wake: 90, w: 2.6, delay: Math.abs(i), life: 18 }); } SND.bowSnap(.8); featherFX(f.x, f.y - 50, 3); camKick(0, 1, 5); }
         if (t === 13) SFX.play('rain', 1.5); if (t === 33) SFX.play('rain', 1.5, 1.08);
         if (t >= 13 && t <= 56) {      // the whole sky of them: far ones small and dark, near ones big and quick, the rest into the floor
-          for (let i = 0; i < 4; i++) { const X0 = v.x + (R() - .5) * 620, a = sl(), L = 74 + R() * 18, on = X0 > x1 && X0 < x2, th = 9; P({ type: 'shaft', x: X0, y: on ? gy + 2 : gy + 340, ang: a, len: L, spd: 46, th, pass: on ? 0 : 1, life: on ? Math.max(th + 6, 74 - t + R() * 8 | 0) : th }); }
-          if (t % 2) P({ type: 'shaft', x: v.x + (R() - .5) * 900, y: gy - 60 - R() * 200, ang: sl(), len: 44, spd: 26, th: 14, pass: 1, col: '#6f5a55', life: 14 });
-          if (t % 5 === 0) P({ type: 'shaft', x: v.x + (R() - .5) * 700, y: gy + 420, ang: sl(), len: 190, spd: 92, th: 9, pass: 1, col: '#d8c8b4', life: 9 });
-          if (t % 3 === 0) { const X0 = clamp(v.x + (R() - .5) * 420, x1, x2); P({ type: 'dust', x: X0, y: gy - 3, vx: (R() - .5) * 90, vy: -90, size: 8, life: 18, drag: .9 }); }
+          for (let i = 0; i < 2 + (t & 1); i++) { const X0 = v.x + (R() + R() - 1) * 165, a = sl(), L = 62 + R() * 14, on = X0 > x1 && X0 < x2, th = 9; P({ type: 'shaft', x: X0, y: on ? gy + 2 : gy + 340, ang: a, len: L, spd: 46, th, pass: on ? 0 : 1, life: on ? Math.max(th + 6, 74 - t + R() * 8 | 0) : th }); }
+          if (t % 3 === 0) P({ type: 'shaft', x: v.x + (R() - .5) * 420, y: gy - 60 - R() * 200, ang: sl(), len: 44, spd: 26, th: 14, pass: 1, col: '#6f5a55', life: 14 });
+          
+          if (t % 3 === 0) { const X0 = clamp(v.x + (R() - .5) * 260, x1, x2); P({ type: 'dust', x: X0, y: gy - 3, vx: (R() - .5) * 90, vy: -90, size: 8, life: 18, drag: .9 }); }
         }
         if (t >= 14 && t <= 50 && t % 3 === 2) for (const q of u.vs) P({ type: 'shaft', fol: q.v.slot, x: (R() - .5) * 22, y: -q.v.h * (.3 + R() * .5), ang: sl(), len: 76, spd: 46, th: 4, life: Math.max(12, 68 - t) });      // and the ones that find somebody
         if (t >= 22 && t <= 50 && t % 4 === 2) { const X0 = v.x + (R() - .5) * 20, Y0 = v.y - v.h * (.35 + R() * .4), D = Math.hypot(X0 - h[0], Y0 - h[1]); P({ type: 'fly', x: h[0], y: h[1], ang: Math.atan2(Y0 - h[1], X0 - h[0]), len: 82, spd: Math.max(20, D / 3), wake: 110, w: 3, life: 4 }); SND.bowSnap(.45); }
         if (t >= 18 && t <= 54 && t % 3 === 0) for (const q of u.vs) { ultTick(f, q, 1, Math.PI / 2 - d * .3); if (t % 2) featherFX(q.v.x, q.v.y - q.v.h * .6, 1); }
-        if (t >= 18 && t <= 54 && t % 12 === 6) ultSplash(f, u, (q, b) => { const on = b.x2 > v.x - 310 && b.x1 < v.x + 310 && q.y < gy + 30 && q.y > gy - 420; if (on) for (let i = 0; i < 3; i++) P({ type: 'shaft', fol: q.slot, x: (R() - .5) * 26, y: -q.h * (.25 + R() * .55), ang: sl(), len: 76, spd: 46, th: 2, life: 26 }); return on; }, { dmg: 2.4, ang: 60, bkb: 210, kbg: .4 });
+        if (t >= 18 && t <= 54 && t % 12 === 6) ultSplash(f, u, (q, b) => { const on = b.x2 > v.x - 150 && b.x1 < v.x + 150 && q.y < gy + 30 && q.y > gy - 300; if (on) for (let i = 0; i < 3; i++) P({ type: 'shaft', fol: q.slot, x: (R() - .5) * 26, y: -q.h * (.25 + R() * .55), ang: sl(), len: 76, spd: 46, th: 2, life: 26 }); return on; }, { dmg: 2.4, ang: 60, bkb: 210, kbg: .4 });
         if (t === 55) { SFX.play('draw', 1.8, .8); SFX.play('load', .5); }
         if (t > 55 && t < 66) { const q = R() * TAU, r0 = 120 - (t - 55) * 6; P({ type: 'feather', x: h[0] + Math.cos(q) * r0, y: h[1] + Math.sin(q) * r0, vx: -Math.cos(q) * r0 * 7, vy: -Math.sin(q) * r0 * 7, size: 7, col: t % 2 ? '#ffbe0b' : '#fff6d8', life: 9, spin: .3, drag: .96 }); }
         if (t === 66) {
           const a = Math.atan2(v.y - v.h * .5 - h[1], v.x - h[0]), c = Math.cos(a), n = Math.sin(a);
-          P({ type: 'fly', x: h[0] + c * 40, y: h[1] + n * 40, ang: a, len: 250, spd: 84, wake: 520, w: 8, life: 18 });
-          for (const q of u.vs) if (q !== e) { const b = Math.atan2(q.v.y - q.v.h * .5 - h[1], q.v.x - h[0]); P({ type: 'fly', x: h[0] + Math.cos(b) * 40, y: h[1] + Math.sin(b) * 40, ang: b, len: 190, spd: 84, wake: 420, w: 6, life: 18 }); }      // one each
-          ultSplash(f, u, (q, b) => { const X0 = q.x - h[0], Y0 = q.y - q.h * .5 - h[1], al = X0 * c + Y0 * n; return al > 0 && al < 900 && Math.abs(X0 * n - Y0 * c) < 46; }, { dmg: 9, ang: 32, bkb: 430, kbg: 4.6 }, () => sign(c) || 1);      // and it goes on through whoever is behind them for (const k of [-1, 1]) P({ type: 'fly', x: h[0] - n * k * 26, y: h[1] + c * k * 26, ang: a, len: 100, spd: 78, wake: 300, w: 4, delay: 2, life: 18 });
-          for (let i = 0; i < 26; i++) { const g = i / 26 * 620, w = Math.sin(i * .9) * (16 + i); P({ type: 'feather', x: h[0] + c * g - n * w, y: h[1] + n * g + c * w, vx: c * 260 - n * w * 5, vy: n * 260 + c * w * 5, size: 6 + R() * 4, col: i % 3 ? '#ffbe0b' : '#fff6d8', life: 26 + R() * 14 | 0, g: 160, spin: .2, drag: .92 }); }
+          P({ type: 'fly', x: h[0] + c * 40, y: h[1] + n * 40, ang: a, len: 165, spd: 84, wake: 320, w: 5, life: 18 });
+          for (const q of u.vs) if (q !== e) { const b = Math.atan2(q.v.y - q.v.h * .5 - h[1], q.v.x - h[0]); P({ type: 'fly', x: h[0] + Math.cos(b) * 40, y: h[1] + Math.sin(b) * 40, ang: b, len: 130, spd: 84, wake: 260, w: 4, life: 18 }); }      // one each
+          ultSplash(f, u, (q, b) => { const X0 = q.x - h[0], Y0 = q.y - q.h * .5 - h[1], al = X0 * c + Y0 * n; return al > 0 && al < Math.hypot(v.x - h[0], v.y - v.h * .5 - h[1]) + 160 && Math.abs(X0 * n - Y0 * c) < 34; }, { dmg: 9, ang: 32, bkb: 430, kbg: 4.6 }, () => sign(c) || 1);      // and it goes on through whoever is right behind them
+          for (const k of [-1, 1]) P({ type: 'fly', x: h[0] - n * k * 20, y: h[1] + c * k * 20, ang: a, len: 76, spd: 78, wake: 160, w: 3, delay: 2, life: 18 });
+          for (let i = 0; i < 16; i++) { const g = i / 16 * 380, w = Math.sin(i * .9) * (12 + i); P({ type: 'feather', x: h[0] + c * g - n * w, y: h[1] + n * g + c * w, vx: c * 260 - n * w * 5, vy: n * 260 + c * w * 5, size: 6 + R() * 4, col: i % 3 ? '#ffbe0b' : '#fff6d8', life: 26 + R() * 14 | 0, g: 160, spin: .2, drag: .92 }); }
           shardsFX(v.x, v.y, 16, '#a56a34'); shardsFX(v.x, v.y, 10, '#ffe28a'); impactFrame(3); SFX.play('bigshot', 1.7);
         }
       } });
@@ -3989,23 +3992,23 @@ const ULTS = {
   // the Eye Orb opens into a singularity: it drags everyone near it in, folds, and detonates
   EUREKA(f) {
     const back = f => { f.orb.state = 'follow'; };
-    return ultMove(f, { key: 'ultEureka', reach: 170, set: 'M', c0: 12, c1: 24, fin: 64, len: 90, hit: { dmg: 16, ang: 48, bkb: 520, kbg: 7.2 }, done: back, miss: back, face: (f, v) => sign(v.x - f.x) || f.facing,
+    return ultMove(f, { key: 'ultEureka', reach: 90, set: 'M', c0: 12, c1: 24, fin: 64, len: 90, hit: { dmg: 16, ang: 48, bkb: 520, kbg: 7.2 }, done: back, miss: back, face: (f, v) => sign(v.x - f.x) || f.facing,
       kf: [[0, { crouch: .3, fa1: 40, fa2: 90, ba1: 30, ba2: 90 }], [6, { crouch: 0, lean: -8, fa1: 120, fa2: 10, ba1: -120, ba2: 10, fl1: 20, fl2: -50, bl1: -10, bl2: -60 }], [20, { lean: -6, fa1: 96, fa2: 0, ba1: 88, ba2: 0, fl1: 24, fl2: -60, bl1: -10, bl2: -60 }], [84, { lean: -10, fa1: 110, fa2: 0, ba1: 100, ba2: 0, fl1: 30, fl2: -70, bl1: -10, bl2: -70 }], [98, { lean: 4, fa1: 60, fa2: 110, ba1: 55, ba2: 112, fl1: 40, fl2: -90, bl1: 10, bl2: -90 }], [104, { lean: -14, fa1: 140, fa2: 0, ba1: -140, ba2: 0, fl1: 14, fl2: -20, bl1: -14, bl2: -30 }], [130, {}]],
       approach(f, F) {
         const o = f.orb; f.gravityDisabledTimer = 0.1; if (F === 1) { const v = nearestFoe(f), near = v && Math.hypot(v.x - f.x, v.y - f.y) < 460; f.ultOX = near ? v.x : f.x + f.facing * 260; f.ultOY = (near ? v.y : f.y) - 62; f.grounded = false; f.plat = null; f.y -= 1; SFX.eyeLaser(); }
         f.vx = 0; f.vy = F < 14 ? -150 : 0; o.state = 'ult'; o.x = lerp(o.x, f.ultOX, 0.3); o.y = lerp(o.y, f.ultOY, 0.3);
-        for (const v of fighters) if (isFoe(f, v) && canBeHit(v) && F > 5) { const d = Math.hypot(v.x - o.x, v.y - 40 - o.y); if (d < 300 && d > 12) { v.vx += (o.x - v.x) / d * 130; } }
-        for (let i = 0; i < 3; i++) { const q = R() * TAU, r = 90 + R() * 150; P({ type: 'line', x: o.x + Math.cos(q) * r, y: o.y + Math.sin(q) * r, rel: [-Math.cos(q + 0.5) * r * 0.5, -Math.sin(q + 0.5) * r * 0.5], col: i ? '#00f0ff' : '#ffffff', w: 3, life: 9, add: true }); }
+        for (const v of fighters) if (isFoe(f, v) && canBeHit(v) && F > 5) { const d = Math.hypot(v.x - o.x, v.y - 40 - o.y); if (d < 230 && d > 12) { v.vx += (o.x - v.x) / d * 130; } }
+        for (let i = 0; i < 3; i++) { const q = R() * TAU, r = 60 + R() * 100; P({ type: 'line', x: o.x + Math.cos(q) * r, y: o.y + Math.sin(q) * r, rel: [-Math.cos(q + 0.5) * r * 0.5, -Math.sin(q + 0.5) * r * 0.5], col: i ? '#00f0ff' : '#ffffff', w: 3, life: 9, add: true }); }
       },
-      zone(f) { const o = f.orb; return [o.x - 118, o.x + 118, o.y - 110, o.y + 120]; },
+      zone(f) { const o = f.orb; return [o.x - 100, o.x + 100, o.y - 100, o.y + 116]; },
       cine(f, t, u) {
         const o = f.orb; o.state = 'ult'; if (t === 0) { u.ox = o.x; u.oy = Math.min(o.y, u.by - 110); } o.x = lerp(o.x, u.ox, 0.2); o.y = lerp(o.y, u.oy, 0.2);
         u.vs.forEach((e, i) => { const q = t * 0.17 + i * 2.1, r = Math.max(4, 58 - t * 1.05); e.x = u.ox + Math.cos(q) * r; e.y = u.oy + 40 + Math.sin(q) * r * 0.6; });
-        if (t < 52) for (let i = 0; i < 4; i++) { const q = R() * TAU, r = 120 + R() * 170; P({ type: 'line', x: o.x + Math.cos(q) * r, y: o.y + Math.sin(q) * r, rel: [-Math.cos(q + 0.6) * r * 0.55, -Math.sin(q + 0.6) * r * 0.55], col: i % 3 ? '#00f0ff' : i ? '#b98bff' : '#ffffff', w: 4, life: 10, add: true }); }
-        if (t >= 5 && t <= 41 && t % 6 === 5) { const q = t * 1.3; cineLine(o.x, o.y + 20, q, 620, '#00f0ff', 12, 10); for (const e of u.vs) ultTick(f, e, 1.8, q); SFX.beam(); }
-        if (t < 60 && fighters.length > 2) for (const v of fighters) if (isFoe(f, v) && canBeHit(v) && !u.vs.some(e => e.v === v)) { const d = Math.hypot(v.x - o.x, v.y - 40 - o.y); if (d < 340 && d > 60) v.vx += (o.x - v.x) / d * 26; }      // you can run from it, but you have to run
-        if (t === 50) { SFX.tele(); for (let i = 0; i < 16; i++) { const q = i / 16 * TAU; P({ type: 'line', x: o.x + Math.cos(q) * 320, y: o.y + Math.sin(q) * 320, rel: [-Math.cos(q) * 300, -Math.sin(q) * 300], col: '#ffffff', w: 5, life: 12, add: true }); } }
-        if (t === 64) { for (let i = 0; i < 7; i++) cineLine(o.x, o.y + 20, i / 7 * Math.PI, 1100, i % 2 ? '#ffffff' : '#00f0ff', i % 2 ? 12 : 30, 20); P({ type: 'star4', x: o.x, y: o.y + 20, size: 170, col: '#00f0ff', life: 12, ang: 0.4 }); ultSplash(f, u, (v, q) => circRect(o.x, o.y + 20, 230, q), { dmg: 9, ang: 50, bkb: 430, kbg: 4.6 }, v => sign(v.x - o.x) || 1); for (let i = 0; i < 2; i++) P({ type: 'arc', x: o.x, y: o.y + 20, r0: 60, r1: 240 - i * 40, a0: 0, a1: TAU, w: 14 - i * 6, col: i ? '#ffffff' : '#00f0ff', delay: i * 2, life: 13 }); twinkleFX(o.x, o.y, 26, ['#8ff8ff', '#ffffff', '#d6b8ff']); impactFrame(3); SFX.shatter(); SFX.boom(); }
+        if (t < 52) for (let i = 0; i < 4; i++) { const q = R() * TAU, r = 70 + R() * 100; P({ type: 'line', x: o.x + Math.cos(q) * r, y: o.y + Math.sin(q) * r, rel: [-Math.cos(q + 0.6) * r * 0.55, -Math.sin(q + 0.6) * r * 0.55], col: i % 3 ? '#00f0ff' : i ? '#b98bff' : '#ffffff', w: 4, life: 10, add: true }); }
+        if (t >= 5 && t <= 41 && t % 6 === 5) { const q = t * 1.3; cineLine(o.x, o.y + 20, q, 320, '#00f0ff', 9, 10); for (const e of u.vs) ultTick(f, e, 1.8, q); SFX.beam(); }
+        if (t < 60 && fighters.length > 2) for (const v of fighters) if (isFoe(f, v) && canBeHit(v) && !u.vs.some(e => e.v === v)) { const d = Math.hypot(v.x - o.x, v.y - 40 - o.y); if (d < 200 && d > 60) v.vx += (o.x - v.x) / d * 26; }      // you can run from it, but you have to run
+        if (t === 50) { SFX.tele(); for (let i = 0; i < 16; i++) { const q = i / 16 * TAU; P({ type: 'line', x: o.x + Math.cos(q) * 180, y: o.y + Math.sin(q) * 180, rel: [-Math.cos(q) * 165, -Math.sin(q) * 165], col: '#ffffff', w: 4, life: 12, add: true }); } }
+        if (t === 64) { for (let i = 0; i < 7; i++) cineLine(o.x, o.y + 20, i / 7 * Math.PI, i % 2 ? 230 : 300, i % 2 ? '#ffffff' : '#00f0ff', i % 2 ? 6 : 10, 15); P({ type: 'star4', x: o.x, y: o.y + 20, size: 100, col: '#00f0ff', life: 12, ang: 0.4 }); ultSplash(f, u, (v, q) => circRect(o.x, o.y + 20, 130, q), { dmg: 9, ang: 50, bkb: 430, kbg: 4.6 }, v => sign(v.x - o.x) || 1); for (let i = 0; i < 2; i++) P({ type: 'arc', x: o.x, y: o.y + 20, r0: 40, r1: 135 - i * 24, a0: 0, a1: TAU, w: 10 - i * 4, col: i ? '#ffffff' : '#00f0ff', delay: i * 2, life: 13 }); twinkleFX(o.x, o.y, 26, ['#8ff8ff', '#ffffff', '#d6b8ff']); impactFrame(3); SFX.shatter(); SFX.boom(); }
       } });
   },
   // one step, silence, and the cuts arrive all at once when the blade clicks home
@@ -4016,7 +4019,7 @@ const ULTS = {
       approach(f, F) {
         f.vx = f.vy = 0; f.gravityDisabledTimer = 0.1;
         if (F === 9) {
-          const ox = f.x, d = f.facing; let nx = ox + d * 540; if (f.grounded) nx = clamp(nx, (f.plat ? f.plat.x1 : STAGE.left) + 6, (f.plat ? f.plat.x2 : STAGE.right) - 6);
+          const ox = f.x, d = f.facing; let nx = ox + d * 380; if (f.grounded) nx = clamp(nx, (f.plat ? f.plat.x1 : STAGE.left) + 6, (f.plat ? f.plat.x2 : STAGE.right) - 6);
           f.ultOX = ox; for (let i = 1; i <= 7; i++) if (f.J) f.ghosts.push({ J: shiftJ(f.J, (nx - ox) * i / 8, 0), col: '#b84dff', life: 20, max: 20, a: 0.6, face: f.facing });
           f.x = f.px = nx; const y = f.y - f.h * .5; P({ type: 'beam', x: ox, y, x2: nx, y2: y, col: '#b84dff', w: 16, life: 20, add: true }); P({ type: 'beam', x: ox, y, x2: nx, y2: y, col: '#ffffff', w: 5, life: 16, add: true }); SND.ninjaShing(1); SFX.tele(); petalFX(nx, y, 12);
         }
@@ -4024,28 +4027,28 @@ const ULTS = {
       zone(f) { return [Math.min(f.ultOX, f.x) - 30, Math.max(f.ultOX, f.x) + 30, f.y - 130, f.y + 26]; },
       cine(f, t, u) {
         if (t < 42) f.vanish = 3; if (t === 1) for (const e of u.vs) e.y -= 46;
-        if (t >= 3 && t <= 39 && t % 4 === 3) for (const e of u.vs) { const v = e.v, q = R() * TAU, d = R() < 0.5 ? -1 : 1; ultTick(f, e, 1.3, q); cineLine(v.x + (R() - .5) * 30, v.y - v.h * (0.3 + R() * 0.4), q, 340, t % 8 === 3 ? '#b84dff' : '#ffffff', 8, 14); crescentFX(v.x, v.y - v.h * .5, q, 210, 50, 24, t % 8 === 3 ? '#ffffff' : '#b84dff', 'rgba(140,40,255,0)', 10); if (t % 8 === 3) spawnClone(f, v.x + d * 74, -d, slash, 12); SND.ninjaWhip(1); }
+        if (t >= 3 && t <= 39 && t % 4 === 3) for (const e of u.vs) { const v = e.v, q = R() * TAU, d = R() < 0.5 ? -1 : 1; ultTick(f, e, 1.3, q); cineLine(v.x + (R() - .5) * 30, v.y - v.h * (0.3 + R() * 0.4), q, 220, t % 8 === 3 ? '#b84dff' : '#ffffff', 6, 12); crescentFX(v.x, v.y - v.h * .5, q, 140, 36, 16, t % 8 === 3 ? '#ffffff' : '#b84dff', 'rgba(140,40,255,0)', 10); if (t % 8 === 3) spawnClone(f, v.x + d * 74, -d, slash, 12); SND.ninjaWhip(1); }
         if (t === 42) { smokeFX(f.x, f.y - 40, 10, 'rgba(40,20,60,1)', 140, 12); petalFX(f.x, f.y - 40, 10); }
         if (t > 44 && t < 66 && t % 3 === 0) for (const e of u.vs) petalFX(e.v.x, e.v.y - 40, 2);
         if (t === 65) SND.ninjaShing(1);
-        if (t === 66) ultSplash(f, u, (v, q) => u.vs.some(e => circRect(e.v.x, e.v.y - e.v.h * .5, 150, q)), { dmg: 8, ang: 40, bkb: 410, kbg: 4.4 });
-        if (t === 66) for (const e of u.vs) { const x = e.v.x, y = e.v.y - e.v.h * .5; for (let i = 0; i < 9; i++) cineLine(x, y, i / 9 * Math.PI + 0.2, 760 - (i % 3) * 180, i % 3 ? '#b84dff' : '#ffffff', i % 3 ? 14 : 8, 24); P({ type: 'slashcut', x, y, ang: 0.7, len: 900, life: 20 }); P({ type: 'slashcut', x, y, ang: -0.7, len: 900, life: 20 }); petalFX(x, y, 26); impactFrame(3); SFX.shatter(); }
+        if (t === 66) ultSplash(f, u, (v, q) => u.vs.some(e => circRect(e.v.x, e.v.y - e.v.h * .5, 85, q)), { dmg: 8, ang: 40, bkb: 410, kbg: 4.4 });
+        if (t === 66) for (const e of u.vs) { const x = e.v.x, y = e.v.y - e.v.h * .5; for (let i = 0; i < 7; i++) cineLine(x, y, i / 7 * Math.PI + 0.2, 260 - (i % 3) * 50, i % 3 ? '#b84dff' : '#ffffff', i % 3 ? 8 : 5, 18); P({ type: 'slashcut', x, y, ang: 0.7, len: 330, life: 18 }); P({ type: 'slashcut', x, y, ang: -0.7, len: 330, life: 18 }); petalFX(x, y, 18); impactFrame(3); SFX.shatter(); }
       } });
   },
   // she vaults them skyward, a ring of spears closes in, and she rides Gungnir back down
   SARISSAE(f) {
-    return ultMove(f, { key: 'ultSarissae', reach: 150, trail: 'w', c0: 6, c1: 20, fin: 64, len: 92, hit: { dmg: 17, ang: 76, bkb: 560, kbg: 6.6 }, trailW: [[40, 45]],
+    return ultMove(f, { key: 'ultSarissae', reach: 80, trail: 'w', c0: 6, c1: 20, fin: 64, len: 92, hit: { dmg: 17, ang: 76, bkb: 560, kbg: 6.6 }, trailW: [[40, 45]],
       kf: [[0, { crouch: .4, lean: 8, fa1: -30, fa2: 90, wpn: 30, twist: -0.8 }], [4, { crouch: .46, lean: 12, fa1: -34, fa2: 92, wpn: 32, twist: -0.8, fl1: 40, fl2: -50, bl1: -50, bl2: 10 }], [7, { crouch: .3, lean: 36, fa1: 92, fa2: 0, wpn: -2, twist: 0.9, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }], [40, { crouch: .4, lean: 20, fa1: 60, fa2: 0, wpn: 0, twist: -0.4 }], [45, { crouch: 0, lean: -14, fa1: 190, fa2: 0, wpn: 0, twist: 0.8, fl1: 20, fl2: -20, bl1: -20, bl2: -20 }], [56, { crouch: .3, lean: 10, fa1: 150, fa2: 20, wpn: 0 }], [72, { crouch: 0, lean: -10, fa1: 160, fa2: 0, wpn: 10, fl1: 70, fl2: -110, bl1: 40, bl2: -100 }], [92, { crouch: 0, lean: 6, fa1: 60, fa2: 40, ba1: 40, ba2: 50, wpn: -100, fl1: 80, fl2: -120, bl1: 50, bl2: -110 }], [104, { crouch: .6, lean: 24, fa1: 50, fa2: 40, ba1: 40, ba2: 50, wpn: -90, fl1: 60, fl2: -70, bl1: -50, bl2: -20 }], [124, { crouch: .6, lean: 24, fa1: 50, fa2: 40, ba1: 40, ba2: 50, wpn: -90, fl1: 60, fl2: -70, bl1: -50, bl2: -20 }], [132, {}]],
       approach(f, F) { if (F === 6) { SFX.dash(); SND.poleWhoosh(1); } if (F >= 6) { f.vx = f.facing * 1500; f.vy = 0; f.gravityDisabledTimer = 0.1; jNoOvershoot(f); if (F % 2) pushGhost(f, '#3a8cff', 12, 0.5); } },
       zone(f) { const s = f.ch.scale, x = f.x + f.facing * 66 * s; return [x - 82 * s, x + 82 * s, f.y - 116 * s, f.y + 22]; },
       cine(f, t, u) {
-        const e = u.vs[0]; if (!e) return; const v = e.v, top = u.by - 250;
-        if (t === 4) { u.vs.forEach((q, i) => { ultTick(f, q, 2.4, -Math.PI / 2); q.y = top; q.x = e.x + (i % 2 ? 1 : -1) * 40 * Math.ceil(i / 2); }); SND.poleWhoosh(1); SND.lancePierce(0.8); crescentFX(v.x, v.y - 60, -Math.PI / 2, 240, 60, 30, '#3a8cff', 'rgba(80,160,255,0)', 14); dustFX(v.x, u.by, 10, 2); }
-        if (t >= 12 && t <= 37 && t % 5 === 2) { const q = (t - 12) / 5 * 1.05 * 2.2, x0 = v.x + Math.cos(q) * 330, y0 = v.y - 40 + Math.sin(q) * 330; P({ type: 'beam', x: x0, y: y0, x2: v.x - Math.cos(q) * 60, y2: v.y - 40 - Math.sin(q) * 60, col: '#3a8cff', w: 12, life: 14, add: true }); P({ type: 'cone', x: x0, y: y0, ang: q + Math.PI, len: 300, w: 12, col: '#bfe4ff', life: 12 }); for (const k of u.vs) ultTick(f, k, 1.7, q + Math.PI); SND.lancePierce(0.5); }
+        const e = u.vs[0]; if (!e) return; const v = e.v, top = u.by - 210;
+        if (t === 4) { u.vs.forEach((q, i) => { ultTick(f, q, 2.4, -Math.PI / 2); q.y = top; q.x = e.x + (i % 2 ? 1 : -1) * 40 * Math.ceil(i / 2); }); SND.poleWhoosh(1); SND.lancePierce(0.8); crescentFX(v.x, v.y - 60, -Math.PI / 2, 180, 46, 22, '#3a8cff', 'rgba(80,160,255,0)', 14); dustFX(v.x, u.by, 10, 2); }
+        if (t >= 12 && t <= 37 && t % 5 === 2) { const q = (t - 12) / 5 * 1.05 * 2.2, x0 = v.x + Math.cos(q) * 210, y0 = v.y - 40 + Math.sin(q) * 210; P({ type: 'beam', x: x0, y: y0, x2: v.x - Math.cos(q) * 60, y2: v.y - 40 - Math.sin(q) * 60, col: '#3a8cff', w: 8, life: 12, add: true }); P({ type: 'cone', x: x0, y: y0, ang: q + Math.PI, len: 200, w: 10, col: '#bfe4ff', life: 12 }); for (const k of u.vs) ultTick(f, k, 1.7, q + Math.PI); SND.lancePierce(0.5); }
         if (t >= 14 && t < 58) { f.grounded = false; f.plat = null; f.x = lerp(f.x, e.x, 0.16); f.y = lerp(f.y, top - 130, 0.16); if (t % 3 === 0) pushGhost(f, '#3a8cff', 10, 0.4); }
         if (t === 50) { SFX.windup(); P({ type: 'star4', x: f.x, y: f.y - 30, size: 60, col: '#bfe4ff', life: 9, ang: 0 }); }
-        if (t >= 58 && t < 64) { const k = (t - 57) / 6; f.x = e.x; f.y = lerp(top - 130, u.by, k); for (const q of u.vs) { q.y = lerp(top, u.by, k); q.v.y = q.y; q.v.grounded = false; } P({ type: 'beam', x: f.x, y: f.y - 200, x2: f.x, y2: f.y, col: '#3a8cff', w: 44, life: 12, add: true }); if (t === 58) SFX.swing(1); }
-        if (t === 64) { f.y = u.by; if (inStage(f.x, f.y + 4) || (f.y >= STAGE.top - 2 && f.y <= STAGE.top + 2 && Math.abs(f.x) < STAGE.right)) { f.y = STAGE.top; f.grounded = true; f.plat = null; } pillarFX(v.x, u.by, '#3a8cff', 80); if (f.grounded) quakeFX(f, v.x, u.by, 1.5); ultSplash(f, u, inBox(v.x, u.by, 220, 170), { dmg: 9, ang: 74, bkb: 440, kbg: 4.4 }); impactFrame(3); SFX.boom(); SFX.shatter(); game.punch = 0.2; game.pX = v.x; game.pY = v.y; }
+        if (t >= 58 && t < 64) { const k = (t - 57) / 6; f.x = e.x; f.y = lerp(top - 130, u.by, k); for (const q of u.vs) { q.y = lerp(top, u.by, k); q.v.y = q.y; q.v.grounded = false; } P({ type: 'beam', x: f.x, y: f.y - 200, x2: f.x, y2: f.y, col: '#3a8cff', w: 24, life: 12, add: true }); if (t === 58) SFX.swing(1); }
+        if (t === 64) { f.y = u.by; if (inStage(f.x, f.y + 4) || (f.y >= STAGE.top - 2 && f.y <= STAGE.top + 2 && Math.abs(f.x) < STAGE.right)) { f.y = STAGE.top; f.grounded = true; f.plat = null; } pillarFX(v.x, u.by, '#3a8cff', 28, 330); if (f.grounded) quakeFX(f, v.x, u.by, .72); ultSplash(f, u, inBox(v.x, u.by, 120, 120), { dmg: 9, ang: 74, bkb: 440, kbg: 4.4 }); impactFrame(3); SFX.boom(); SFX.shatter(); game.punch = 0.2; game.pX = v.x; game.pY = v.y; }
       } });
   }
 };
