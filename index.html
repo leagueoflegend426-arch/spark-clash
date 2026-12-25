@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spark Clash</title>
-<meta name="claude:search" content="Spark Clash is a 2.5D cel-shaded platform fighter in the style of Smash or Brawlhalla, for up to four players on keyboard, gamepad or against CPU bots, free-for-all or 2v2. Five fighters battle on a floating stage in crisp ink-and-colour anime art. Light strikes branch into launchers and linked aerials, grabs beat shields, a three-bar Spark Gauge buys combo cancels and cinematic ultimates, and two heavies that meet lock blades in a button-mashing clash. Friends can join online with a 4-letter room code.">
+<meta name="claude:search" content="Spark Clash is a 2.5D cel-shaded platform fighter in the style of Smash or Brawlhalla, for up to five players on keyboard, gamepad, phone or against CPU bots, free-for-all or teams. Five fighters battle on a floating stage in crisp ink-and-colour anime art. Light strikes branch into launchers and linked aerials, grabs beat shields, a three-bar Spark Gauge buys combo cancels and cinematic ultimates, and two heavies that meet lock blades in a button-mashing clash. Friends can join online with a 4-letter room code.">
 <meta name="description" content="Fight your friends right in the browser. Five fighters, no download. Open the link and you are in.">
 <meta property="og:title" content="Spark Clash">
 <meta property="og:description" content="Fight your friends right in the browser. Five fighters, no download. Open the link and you are in.">
@@ -152,8 +152,8 @@ h1.logo{font:900 clamp(40px,7vw,78px)/1 "Arial Black",Impact,sans-serif;margin:2
 #myName{width:132px;text-align:center;font-weight:800;font-size:16px;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:9px 12px;color:#fff}
 #inviteBtn{font-size:16px;padding:10px 24px}
 .rdy{color:#7dffa8!important;border-color:#7dffa8!important}
-#slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:min(1080px,calc(100vw - 24px))}
-@media (max-width:760px){#slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;width:min(1240px,calc(100vw - 24px))}
+@media (max-width:760px){#slots{grid-template-columns:repeat(6,minmax(0,1fr))}.slot{grid-column:span 3}.slot.off{grid-column:span 2}.slot.off .tiny{display:none}}
 .slot{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--sc);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:250px}
 .slot.off{justify-content:center;border-style:dashed;border-top-style:solid;opacity:.85}
 .sh{display:flex;justify-content:space-between;align-items:center;width:100%}
@@ -209,8 +209,8 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
 </style>
 <div id="netBadge" class="hidden" aria-live="off"></div>
 <div id="select" class="screen">
-  <div class="head"><h1 class="logo">SPARK CLASH</h1><p>Up to 4 fighters · 3 stocks · last one standing wins</p></div>
-  <div class="modes" role="group" aria-label="Match mode"><button id="modeFFA">Free-for-all</button><button id="modeTeams">2v2 Teams</button></div>
+  <div class="head"><h1 class="logo">SPARK CLASH</h1><p>Up to 5 fighters · 3 stocks · last one standing wins</p></div>
+  <div class="modes" role="group" aria-label="Match mode"><button id="modeFFA">Free-for-all</button><button id="modeTeams">Teams</button></div>
   <div id="slots"></div>
   <div class="bar"><button class="btn" id="learnBtn">Learn to play (1 min)</button><button class="btn main" id="fightBtn">FIGHT!</button><button class="btn" id="ctrlBtn">Controls</button></div>
   <div class="online" id="online" role="group" aria-label="Online multiplayer">
@@ -223,7 +223,7 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
     <button class="btn hidden" id="leaveBtn">Leave room</button>
     <span id="netStatus" role="status"></span>
   </div>
-  <div class="foot">Up to 4 players on one screen: tap a slot to switch it between Human, CPU and Off · <span id="padInfo"></span></div>
+  <div class="foot">Up to 5 players, on one screen or online: tap a slot to switch it between Human, CPU and Off · <span id="padInfo"></span></div>
 </div>
 <div id="controls" class="screen dim hidden">
   <div class="panel">
@@ -280,7 +280,7 @@ body.touch.fight #touch{display:block}
 #touch .hit{background:rgba(214,48,64,.72)}#touch .hvy{background:rgba(226,122,18,.72)}#touch .spc{background:rgba(94,70,214,.72)}
 #tUlt{display:none;background:var(--gold)!important;color:#1a1228!important}#tUlt.on{display:block}
 body.touch #hud{top:8px;bottom:auto;left:8px;transform:none;gap:6px;max-width:calc(100vw - 110px)}
-body.touch .card{width:min(168px,calc((100vw - 130px)/var(--n,2)));padding:4px 8px}body.touch .card img,body.touch .badges{display:none}body.touch .pct{font-size:22px}body.touch .sg{margin-top:3px}
+body.touch .card{width:min(168px,calc((100vw - 154px)/var(--n,2)));padding:4px 8px}body.touch .card img,body.touch .badges{display:none}body.touch .pct{font-size:22px}body.touch .sg{margin-top:3px}
 body.touch #volume,body.touch #hint{display:none}body.touch #hype{top:27%}
 body.fight #topbar #volume{display:none}
 #rot{display:none;position:fixed;inset:0;z-index:30;background:#0d0a16;place-items:center;text-align:center;font:900 24px/1.3 "Arial Black",sans-serif;padding:24px}
@@ -3861,11 +3861,23 @@ const ULT_INFO = {
   NINJA: ['THOUSAND MOON CUTS', 'Violet Shadow · Silent Draw'], SARISSAE: ['SAPPHIRE TIDEFALL', 'Tidelance · Sky to Sea']
 };
 const C0 = 40;
+// In a crowd an ultimate has two rings. It LOCKS the first foe it reaches and anyone within `reach` of them: they take all of it.
+// Everybody else near the big moments gets the SPLASH: a real hit, but one that a guard or a dodge stops.
+const crowd = () => fighters.reduce((n, q) => n + (q.stocks > 0 && q.state !== 'DEAD' ? 1 : 0), 0) > 2;
+function ultSplash(f, u, test, hb, face) {
+  if (fighters.length < 3) return; const keep = [f.lastVic, f.cHits, f.cVar, f.cTick, f.cT, f.cDmg]; let any = false;
+  for (const v of fighters) {
+    if (!isFoe(f, v) || !canBeHit(v) || v.counter > 0 || u.vs.some(e => e.v === v)) continue; const q = hurtRect(v); if (!test(v, q)) continue;
+    const px = v.x, py = v.y - v.h * .5; applyHit(f, v, Object.assign({ noStale: true, type: 'splash' }, hb), px, py, face ? face(v) : sign(v.x - u.vs[0].v.x) || 1, true); any = true;
+  }
+  if (any) { [f.lastVic, f.cHits, f.cVar, f.cTick, f.cT, f.cDmg] = keep; }      // the counter on screen belongs to the ultimate
+}
+const inBox = (x, y, rx, up, dn = 30) => (v, q) => q.x2 > x - rx && q.x1 < x + rx && q.y2 > y - up && q.y1 < y + dn;
 function ultimate(f) {
   const foe = nearestFoe(f); f.meter = 0; releaseLedge(f); f.finLock = f.jLock = 0; f.iaido = null; f.vanish = 0; f.fastFall = false; f.tumble = false; killKB(f); f.vx *= 0.2; f.vy = 0;
   if (f.key === 'REND' && f.swordOut) catchSword(f); if (f.key === 'SARISSAE' && !f.spearHeld) catchSpear(f);
   if (foe) { if (Math.abs(foe.x - f.x) > 4) f.facing = sign(foe.x - f.x); if (foe.state === 'HITSTUN' && foe.comboBy === f.slot) { foe.hitstun = Math.max(foe.hitstun, 34); foe.kvx *= 0.25; foe.kvy *= 0.25; foe.vx *= 0.3; foe.vy *= 0.3; foe.gravityDisabledTimer = 0.4; foe.jCarry = foe.carry = null; } }
-  startMove(f, ULTS[f.key](f)); f.ultHold = 30; f.ult = null; game.hitstop = 0.8; game.shake = 0; dimWorld('#05030c', 0.78, 60);
+  startMove(f, ULTS[f.key](f)); f.ultHold = 30; f.ult = null; game.hitstop = crowd() ? 0.5 : 0.8; game.shake = 0; dimWorld('#05030c', 0.78, 60);      // with more people playing, everyone gets the controls back sooner
   showCutin(f); SFX.windup(); SFX.subBass(); SFX.play('brass', .8);
 }
 function ultMove(f, o) {
@@ -3876,9 +3888,16 @@ function ultMove(f, o) {
       if (F >= o.c0 && F <= o.c1) {
         const z = o.zone(f, F), vs = fighters.filter(v => isFoe(f, v) && canBeHit(v) && (() => { const r = hurtRect(v); return r.x2 > z[0] && r.x1 < z[1] && r.y2 > z[2] && r.y1 < z[3]; })());
         if (vs.length) {
+          if (fighters.length > 2) {
+            const far = v => Math.hypot(v.x - f.x, (v.y - f.y) * .7); if (!o.line) vs.sort((a, b) => far(a) - far(b)); const L = vs[0], R0 = o.reach || 130;
+            if (!o.line) { for (let i = vs.length - 1; i > 0; i--) if (Math.abs(vs[i].x - L.x) > R0) vs.splice(i, 1);
+              for (const v of fighters) if (!vs.includes(v) && isFoe(f, v) && canBeHit(v) && Math.abs(v.x - L.x) <= R0 && Math.abs(v.y - L.y) <= 130) vs.push(v); }
+          }
           f.ult = { vs: vs.map(v => ({ v, x: v.x, y: v.y, n: v.state === 'HITSTUN' ? v.combo + 1 : 0 })), x: f.x, y: f.y, bx: vs[0].x, by: vs[0].y, gr: f.grounded, plat: f.plat }; f.moveF = C0; f.hasHit = true; f.hitF = C0; f.vx = f.vy = 0;
           for (const e of f.ult.vs) { if (e.n === 0) { e.v.comboKeys = []; e.v.gbUsed = false; } ultPin(f, e, e.x, e.y); }
-          f.lastVic = vs[0].slot; if (!f.ult.vs[0].n) { f.cHits = 0; f.cDmg = 0; f.cVar = 0; } impactFrame(2); SFX.clang(); game.shake = 10; freeze([f, ...vs], 0.1); o.cine(f, 0, f.ult); return;
+          f.lastVic = vs[0].slot; if (!f.ult.vs[0].n) { f.cHits = 0; f.cDmg = 0; f.cVar = 0; } impactFrame(2); SFX.clang(); game.shake = 10; freeze([f, ...vs], 0.1);
+          if (o.pack) f.ult.vs.forEach((e, i) => { if (i) e.x = vs[0].x + (e.x < vs[0].x ? -1 : 1) * 40 * Math.ceil(i / 2); });      // swept up together, so every blow lands on all of them
+          o.cine(f, 0, f.ult); return;
         }
       }
       if (F === o.c1 + 1) { f.ult = null; f.ultHold = 0; if (o.miss) o.miss(f); startMove(f, mkMove(f, { key: 'ultWhiff', t: 34, landLag: 14, kf: [[0, o.kf[o.kf.length > 2 ? 2 : 1][1]], [14, { crouch: .4, lean: 22 }], [34, {}]] })); }
@@ -3888,7 +3907,7 @@ function ultMove(f, o) {
     u.vs = u.vs.filter(e => e.v.state !== 'DEAD' && e.v.state !== 'RESPAWN'); f.vx = f.vy = 0; f.gravityDisabledTimer = 0.1;
     if (t < o.fin) for (const e of u.vs) ultPin(f, e, e.x, e.y);
     o.cine(f, t, u);
-    if (t === o.fin) { for (const e of u.vs) { const v = e.v; v.ultHold = 0; v.gravityDisabledTimer = 0; v.gb = 0; applyHit(f, v, Object.assign({ smash: true, ult: true, ultN: e.n, noStale: true }, o.hit), v.x, v.y - v.h * 0.5, o.face ? o.face(f, v) : f.facing, false); } game.shake = Math.max(game.shake, 18); }
+    if (t === o.fin) { let kp = null; for (const e of u.vs) { const v = e.v; v.ultHold = 0; v.gravityDisabledTimer = 0; v.gb = 0; applyHit(f, v, Object.assign({ smash: true, ult: true, ultN: e.n, noStale: true }, o.hit), v.x, v.y - v.h * 0.5, o.face ? o.face(f, v) : f.facing, false); if (kp) [f.lastVic, f.cHits, f.cVar, f.cTick, f.cDmg] = kp; else kp = [f.lastVic, f.cHits, f.cVar, f.cTick, f.cDmg]; } game.shake = Math.max(game.shake, 18); }
     if (t >= o.len) { f.ult = null; f.ultHold = 0; f.invuln = 12; f.vanish = 0; refresh(f); if (o.done) o.done(f); setState(f, f.grounded ? 'IDLE' : 'AIR'); }
   } });
   m.lock = true; m.ult = true; m.air = false; m.trailW = o.trailW || null; return m;
@@ -3900,7 +3919,7 @@ function ultPin(f, e, x, y) {
 }
 function ultTick(f, e, dmg, ang) {
   const v = e.v, d = dmg * Math.max(0.6, dmgScale(e.n)), px = v.x + (R() - .5) * 20, py = v.y - v.h * (0.35 + R() * 0.35), lx = Math.cos(ang), ly = Math.sin(ang), col = SLASH_COL[f.key];
-  v.damage = Math.min(999, v.damage + d); f.dealt += d; v.combo++; v.hitFlash = 5; v.stateT = 0; v.flinch = { str: 1.1, alt: v.flinch ? -v.flinch.alt : 1, high: R() < 0.5 }; f.cHits++; f.cVar++; f.cDmg += d; f.cT = 90;
+  v.damage = Math.min(999, v.damage + d); f.dealt += d; v.combo++; v.hitFlash = 5; v.stateT = 0; v.flinch = { str: 1.1, alt: v.flinch ? -v.flinch.alt : 1, high: R() < 0.5 }; if (!f.ult || !f.ult.vs[0] || f.ult.vs[0] === e) { f.cHits++; f.cVar++; f.cDmg += d; } f.cT = 90;
   P({ type: 'star4', x: px, y: py, size: 44, col, life: 3, ang }); P({ type: 'star4', x: px, y: py, size: 26, col: '#ffffff', life: 3, ang: ang + 0.8 }); sparkFX(px, py, 8, col, 620, 18, lx, ly, 1.2); camKick(lx, ly, 7); game.shake = Math.max(game.shake, 5); freeze([f, v], 0.034);
   charHit(f, 6, px, py, lx, ly, true);
 }
@@ -3911,7 +3930,7 @@ const ULTS = {
   // four cleaves back and forth, a leap, and the greatsword comes down through a crimson pillar
   REND(f) {
     const hit = [4, 13, 22, 31];
-    return ultMove(f, { key: 'ultRend', trail: 'w', c0: 5, c1: 22, fin: 62, len: 96, hit: { dmg: 17, ang: 58, bkb: 520, kbg: 7.4 },
+    return ultMove(f, { key: 'ultRend', reach: 150, pack: 1, trail: 'w', c0: 5, c1: 22, fin: 62, len: 96, hit: { dmg: 17, ang: 58, bkb: 520, kbg: 7.4 },
       trailW: [[43, 47], [52, 56], [61, 65], [70, 74], [98, 104]],
       kf: [[0, { crouch: .5, lean: 10, fa1: -70, fa2: 10, wpn: 150, twist: -1 }], [4, { crouch: .62, lean: 14, fa1: -80, fa2: 5, wpn: 160, twist: -1.1, fl1: 62, fl2: -55, bl1: -62, bl2: -8 }], [8, { crouch: .4, lean: 38, fa1: -76, fa2: 5, wpn: 150, twist: -0.9, fl1: 62, fl2: -40, bl1: -66, bl2: 6 }], [40, { crouch: .4, lean: 20, fa1: -60, fa2: 5, wpn: 60, twist: -1 }],
         [44, { crouch: .5, lean: 24, fa1: 110, fa2: 0, wpn: 0, twist: 1, fl1: 66, fl2: -50, bl1: -60, bl2: 0 }], [51, { crouch: .5, lean: 10, fa1: 150, fa2: 10, wpn: 40, twist: 1 }], [53, { crouch: .55, lean: 26, fa1: -20, fa2: 0, wpn: 0, twist: -0.8 }], [60, { crouch: .5, lean: 10, fa1: -70, fa2: 5, wpn: 40, twist: -1 }], [62, { crouch: .45, lean: 26, fa1: 120, fa2: 0, wpn: 0, twist: 1 }], [69, { crouch: .5, lean: 8, fa1: 170, fa2: 10, wpn: 40, twist: 0.8 }], [71, { crouch: .55, lean: 28, fa1: 0, fa2: 0, wpn: 0, twist: -0.6 }],
@@ -3925,7 +3944,7 @@ const ULTS = {
         if (t === 40) { for (const q of u.vs) q.y -= 6; SFX.windup(); }
         if (t >= 40 && t < 58) { f.grounded = false; f.plat = null; f.y = u.y - 190 * Math.sin(Math.min(1, (t - 40) / 14) * Math.PI / 2); if (t % 2) { embersFX(f.x, f.y - f.h * 1.1, 3); pushGhost(f, f.col.glow, 8, 0.4); } }
         if (t >= 58 && t < 62) f.y = lerp(u.y - 190, u.y, (t - 57) / 5);
-        if (t === 62) { f.y = u.y; f.grounded = u.gr; f.plat = u.plat; pillarFX(v.x, u.by, '#ff6a13', 90); impactFrame(3); SFX.boom(); SFX.shatter(); game.punch = 0.2; game.pX = v.x; game.pY = v.y; }
+        if (t === 62) { f.y = u.y; f.grounded = u.gr; f.plat = u.plat; pillarFX(v.x, u.by, '#ff6a13', 90); if (u.gr) quakeFX(f, v.x, u.by, 1.5); ultSplash(f, u, inBox(v.x, u.by, 210, 190), { dmg: 9, ang: 62, bkb: 430, kbg: 4.6 }); impactFrame(3); SFX.boom(); SFX.shatter(); game.punch = 0.2; game.pX = v.x; game.pY = v.y; }
       } });
   },
   // he takes the sky, pins the ground under a rain of light, then looses one last arrow
@@ -3934,7 +3953,7 @@ const ULTS = {
     for (let F = 40; F < 60; F += 4) kf.push(LK(F, aim(152, { L: -22 })), LK(F + 2, loose(156, { L: -27 })));      // five volleys at the sky
     for (let F = 60; F < 94; F += 4) kf.push(LK(F, aim(58, { L: 8 })), LK(F + 2, loose(60, { L: 2 })));            // then straight at them while it all comes down
     kf.push(LK(95, aim(60, { L: 2 })), LK(105, aim(58, { L: -16, h: [-5, 46], t: .9, A: 26, E: 138 })), LK(107, loose(62, { L: -26, h: [-9, 46], A: -70, E: 16 })), LK(116, loose(62, { L: -20, h: [-8, 46], A: -62, E: 24 })), LK(132, aim(60, { A: 10, E: 60 })));
-    return ultMove(f, { key: 'ultKnockt', c0: 14, c1: 24, fin: 66, len: 92, hit: { dmg: 15, ang: 30, bkb: 520, kbg: 7.2 },
+    return ultMove(f, { key: 'ultKnockt', reach: 170, c0: 14, c1: 24, fin: 66, len: 92, hit: { dmg: 15, ang: 30, bkb: 520, kbg: 7.2 },
       kf: [[0, { crouch: .6, lean: 10, fa1: 40, fa2: 20, ba1: 40, ba2: 40, wpn: 95 }], [6, { fa1: 140, fa2: 20, ba1: -140, ba2: 20, wpn: 95, fl1: 20, fl2: -40, bl1: -14, bl2: -50, lean: -6 }], LK(14, aim(100, { L: -4 })), LK(36, aim(104, { L: -6 })), ...kf],
       approach(f, F) { f.gravityDisabledTimer = 0.1; f.wingFlare = 1; if (F === 1) { f.grounded = false; f.plat = null; f.y -= 1; SFX.wingFlutter(); SFX.airJump(); featherFX(f.x, f.y - 40, 14); dustFX(f.x, f.y, 10, 2); } f.vx = -f.facing * 90; f.vy = F < 12 ? -1050 * (1 - F / 13) : 0; },
       zone(f) { const a = f.x - f.facing * 60, b = f.x + f.facing * 620; return [Math.min(a, b), Math.max(a, b), f.y - 180, f.y + 520]; },
@@ -3954,11 +3973,14 @@ const ULTS = {
         if (t >= 14 && t <= 50 && t % 3 === 2) for (const q of u.vs) P({ type: 'shaft', fol: q.v.slot, x: (R() - .5) * 22, y: -q.v.h * (.3 + R() * .5), ang: sl(), len: 76, spd: 46, th: 4, life: Math.max(12, 68 - t) });      // and the ones that find somebody
         if (t >= 22 && t <= 50 && t % 4 === 2) { const X0 = v.x + (R() - .5) * 20, Y0 = v.y - v.h * (.35 + R() * .4), D = Math.hypot(X0 - h[0], Y0 - h[1]); P({ type: 'fly', x: h[0], y: h[1], ang: Math.atan2(Y0 - h[1], X0 - h[0]), len: 82, spd: Math.max(20, D / 3), wake: 110, w: 3, life: 4 }); SND.bowSnap(.45); }
         if (t >= 18 && t <= 54 && t % 3 === 0) for (const q of u.vs) { ultTick(f, q, 1, Math.PI / 2 - d * .3); if (t % 2) featherFX(q.v.x, q.v.y - q.v.h * .6, 1); }
+        if (t >= 18 && t <= 54 && t % 12 === 6) ultSplash(f, u, (q, b) => { const on = b.x2 > v.x - 310 && b.x1 < v.x + 310 && q.y < gy + 30 && q.y > gy - 420; if (on) for (let i = 0; i < 3; i++) P({ type: 'shaft', fol: q.slot, x: (R() - .5) * 26, y: -q.h * (.25 + R() * .55), ang: sl(), len: 76, spd: 46, th: 2, life: 26 }); return on; }, { dmg: 2.4, ang: 60, bkb: 210, kbg: .4 });
         if (t === 55) { SFX.play('draw', 1.8, .8); SFX.play('load', .5); }
         if (t > 55 && t < 66) { const q = R() * TAU, r0 = 120 - (t - 55) * 6; P({ type: 'feather', x: h[0] + Math.cos(q) * r0, y: h[1] + Math.sin(q) * r0, vx: -Math.cos(q) * r0 * 7, vy: -Math.sin(q) * r0 * 7, size: 7, col: t % 2 ? '#ffbe0b' : '#fff6d8', life: 9, spin: .3, drag: .96 }); }
         if (t === 66) {
           const a = Math.atan2(v.y - v.h * .5 - h[1], v.x - h[0]), c = Math.cos(a), n = Math.sin(a);
-          P({ type: 'fly', x: h[0] + c * 40, y: h[1] + n * 40, ang: a, len: 250, spd: 84, wake: 520, w: 8, life: 18 }); for (const k of [-1, 1]) P({ type: 'fly', x: h[0] - n * k * 26, y: h[1] + c * k * 26, ang: a, len: 100, spd: 78, wake: 300, w: 4, delay: 2, life: 18 });
+          P({ type: 'fly', x: h[0] + c * 40, y: h[1] + n * 40, ang: a, len: 250, spd: 84, wake: 520, w: 8, life: 18 });
+          for (const q of u.vs) if (q !== e) { const b = Math.atan2(q.v.y - q.v.h * .5 - h[1], q.v.x - h[0]); P({ type: 'fly', x: h[0] + Math.cos(b) * 40, y: h[1] + Math.sin(b) * 40, ang: b, len: 190, spd: 84, wake: 420, w: 6, life: 18 }); }      // one each
+          ultSplash(f, u, (q, b) => { const X0 = q.x - h[0], Y0 = q.y - q.h * .5 - h[1], al = X0 * c + Y0 * n; return al > 0 && al < 900 && Math.abs(X0 * n - Y0 * c) < 46; }, { dmg: 9, ang: 32, bkb: 430, kbg: 4.6 }, () => sign(c) || 1);      // and it goes on through whoever is behind them for (const k of [-1, 1]) P({ type: 'fly', x: h[0] - n * k * 26, y: h[1] + c * k * 26, ang: a, len: 100, spd: 78, wake: 300, w: 4, delay: 2, life: 18 });
           for (let i = 0; i < 26; i++) { const g = i / 26 * 620, w = Math.sin(i * .9) * (16 + i); P({ type: 'feather', x: h[0] + c * g - n * w, y: h[1] + n * g + c * w, vx: c * 260 - n * w * 5, vy: n * 260 + c * w * 5, size: 6 + R() * 4, col: i % 3 ? '#ffbe0b' : '#fff6d8', life: 26 + R() * 14 | 0, g: 160, spin: .2, drag: .92 }); }
           shardsFX(v.x, v.y, 16, '#a56a34'); shardsFX(v.x, v.y, 10, '#ffe28a'); impactFrame(3); SFX.play('bigshot', 1.7);
         }
@@ -3967,7 +3989,7 @@ const ULTS = {
   // the Eye Orb opens into a singularity: it drags everyone near it in, folds, and detonates
   EUREKA(f) {
     const back = f => { f.orb.state = 'follow'; };
-    return ultMove(f, { key: 'ultEureka', set: 'M', c0: 12, c1: 24, fin: 64, len: 90, hit: { dmg: 16, ang: 48, bkb: 520, kbg: 7.2 }, done: back, miss: back, face: (f, v) => sign(v.x - f.x) || f.facing,
+    return ultMove(f, { key: 'ultEureka', reach: 170, set: 'M', c0: 12, c1: 24, fin: 64, len: 90, hit: { dmg: 16, ang: 48, bkb: 520, kbg: 7.2 }, done: back, miss: back, face: (f, v) => sign(v.x - f.x) || f.facing,
       kf: [[0, { crouch: .3, fa1: 40, fa2: 90, ba1: 30, ba2: 90 }], [6, { crouch: 0, lean: -8, fa1: 120, fa2: 10, ba1: -120, ba2: 10, fl1: 20, fl2: -50, bl1: -10, bl2: -60 }], [20, { lean: -6, fa1: 96, fa2: 0, ba1: 88, ba2: 0, fl1: 24, fl2: -60, bl1: -10, bl2: -60 }], [84, { lean: -10, fa1: 110, fa2: 0, ba1: 100, ba2: 0, fl1: 30, fl2: -70, bl1: -10, bl2: -70 }], [98, { lean: 4, fa1: 60, fa2: 110, ba1: 55, ba2: 112, fl1: 40, fl2: -90, bl1: 10, bl2: -90 }], [104, { lean: -14, fa1: 140, fa2: 0, ba1: -140, ba2: 0, fl1: 14, fl2: -20, bl1: -14, bl2: -30 }], [130, {}]],
       approach(f, F) {
         const o = f.orb; f.gravityDisabledTimer = 0.1; if (F === 1) { const v = nearestFoe(f), near = v && Math.hypot(v.x - f.x, v.y - f.y) < 460; f.ultOX = near ? v.x : f.x + f.facing * 260; f.ultOY = (near ? v.y : f.y) - 62; f.grounded = false; f.plat = null; f.y -= 1; SFX.eyeLaser(); }
@@ -3981,14 +4003,15 @@ const ULTS = {
         u.vs.forEach((e, i) => { const q = t * 0.17 + i * 2.1, r = Math.max(4, 58 - t * 1.05); e.x = u.ox + Math.cos(q) * r; e.y = u.oy + 40 + Math.sin(q) * r * 0.6; });
         if (t < 52) for (let i = 0; i < 4; i++) { const q = R() * TAU, r = 120 + R() * 170; P({ type: 'line', x: o.x + Math.cos(q) * r, y: o.y + Math.sin(q) * r, rel: [-Math.cos(q + 0.6) * r * 0.55, -Math.sin(q + 0.6) * r * 0.55], col: i % 3 ? '#00f0ff' : i ? '#b98bff' : '#ffffff', w: 4, life: 10, add: true }); }
         if (t >= 5 && t <= 41 && t % 6 === 5) { const q = t * 1.3; cineLine(o.x, o.y + 20, q, 620, '#00f0ff', 12, 10); for (const e of u.vs) ultTick(f, e, 1.8, q); SFX.beam(); }
+        if (t < 60 && fighters.length > 2) for (const v of fighters) if (isFoe(f, v) && canBeHit(v) && !u.vs.some(e => e.v === v)) { const d = Math.hypot(v.x - o.x, v.y - 40 - o.y); if (d < 340 && d > 60) v.vx += (o.x - v.x) / d * 26; }      // you can run from it, but you have to run
         if (t === 50) { SFX.tele(); for (let i = 0; i < 16; i++) { const q = i / 16 * TAU; P({ type: 'line', x: o.x + Math.cos(q) * 320, y: o.y + Math.sin(q) * 320, rel: [-Math.cos(q) * 300, -Math.sin(q) * 300], col: '#ffffff', w: 5, life: 12, add: true }); } }
-        if (t === 64) { for (let i = 0; i < 7; i++) cineLine(o.x, o.y + 20, i / 7 * Math.PI, 1100, i % 2 ? '#ffffff' : '#00f0ff', i % 2 ? 12 : 30, 20); P({ type: 'star4', x: o.x, y: o.y + 20, size: 170, col: '#00f0ff', life: 12, ang: 0.4 }); twinkleFX(o.x, o.y, 26, ['#8ff8ff', '#ffffff', '#d6b8ff']); impactFrame(3); SFX.shatter(); SFX.boom(); }
+        if (t === 64) { for (let i = 0; i < 7; i++) cineLine(o.x, o.y + 20, i / 7 * Math.PI, 1100, i % 2 ? '#ffffff' : '#00f0ff', i % 2 ? 12 : 30, 20); P({ type: 'star4', x: o.x, y: o.y + 20, size: 170, col: '#00f0ff', life: 12, ang: 0.4 }); ultSplash(f, u, (v, q) => circRect(o.x, o.y + 20, 230, q), { dmg: 9, ang: 50, bkb: 430, kbg: 4.6 }, v => sign(v.x - o.x) || 1); for (let i = 0; i < 2; i++) P({ type: 'arc', x: o.x, y: o.y + 20, r0: 60, r1: 240 - i * 40, a0: 0, a1: TAU, w: 14 - i * 6, col: i ? '#ffffff' : '#00f0ff', delay: i * 2, life: 13 }); twinkleFX(o.x, o.y, 26, ['#8ff8ff', '#ffffff', '#d6b8ff']); impactFrame(3); SFX.shatter(); SFX.boom(); }
       } });
   },
   // one step, silence, and the cuts arrive all at once when the blade clicks home
   NINJA(f) {
     const slash = [[0, { fa1: 170, fa2: 10, lean: -6 }], [4, { fa1: 40, fa2: 0, lean: 30, crouch: .3 }], [12, { fa1: 20, lean: 26 }]];
-    return ultMove(f, { key: 'ultNinja', trail: 'w', c0: 9, c1: 13, fin: 66, len: 88, hit: { dmg: 16, ang: 34, bkb: 520, kbg: 7.6 }, face: (f, v) => -f.facing,
+    return ultMove(f, { key: 'ultNinja', line: 1, trail: 'w', c0: 9, c1: 13, fin: 66, len: 88, hit: { dmg: 16, ang: 34, bkb: 520, kbg: 7.6 }, face: (f, v) => -f.facing,
       kf: [[0, { crouch: .5, lean: 24 }], [6, { crouch: .75, lean: 36, fa1: -20, fa2: 40, ba1: -40, ba2: 90, wpn: 120, twist: -0.8, fl1: 62, fl2: -82, bl1: -62, bl2: -20 }], [9, { crouch: .5, lean: 40, fa1: 95, fa2: 0, wpn: 0, twist: 0.9, fl1: 72, fl2: -40, bl1: -82, bl2: 14 }], [40, { crouch: .5, lean: 40, fa1: 95, fa2: 0, wpn: 0, twist: 0.9, fl1: 72, fl2: -40, bl1: -82, bl2: 14 }], [84, { crouch: .3, lean: 10, fa1: 40, fa2: 60, wpn: 90, twist: 0.2 }], [104, { crouch: .26, lean: 4, fa1: 14, fa2: 108, ba1: -6, ba2: 112, wpn: 152 }], [107, { crouch: .3, lean: 0, fa1: 10, fa2: 116, ba1: -10, ba2: 116, wpn: 158 }], [128, {}]],
       approach(f, F) {
         f.vx = f.vy = 0; f.gravityDisabledTimer = 0.1;
@@ -4005,23 +4028,24 @@ const ULTS = {
         if (t === 42) { smokeFX(f.x, f.y - 40, 10, 'rgba(40,20,60,1)', 140, 12); petalFX(f.x, f.y - 40, 10); }
         if (t > 44 && t < 66 && t % 3 === 0) for (const e of u.vs) petalFX(e.v.x, e.v.y - 40, 2);
         if (t === 65) SND.ninjaShing(1);
+        if (t === 66) ultSplash(f, u, (v, q) => u.vs.some(e => circRect(e.v.x, e.v.y - e.v.h * .5, 150, q)), { dmg: 8, ang: 40, bkb: 410, kbg: 4.4 });
         if (t === 66) for (const e of u.vs) { const x = e.v.x, y = e.v.y - e.v.h * .5; for (let i = 0; i < 9; i++) cineLine(x, y, i / 9 * Math.PI + 0.2, 760 - (i % 3) * 180, i % 3 ? '#b84dff' : '#ffffff', i % 3 ? 14 : 8, 24); P({ type: 'slashcut', x, y, ang: 0.7, len: 900, life: 20 }); P({ type: 'slashcut', x, y, ang: -0.7, len: 900, life: 20 }); petalFX(x, y, 26); impactFrame(3); SFX.shatter(); }
       } });
   },
   // she vaults them skyward, a ring of spears closes in, and she rides Gungnir back down
   SARISSAE(f) {
-    return ultMove(f, { key: 'ultSarissae', trail: 'w', c0: 6, c1: 20, fin: 64, len: 92, hit: { dmg: 17, ang: 76, bkb: 560, kbg: 6.6 }, trailW: [[40, 45]],
+    return ultMove(f, { key: 'ultSarissae', reach: 150, trail: 'w', c0: 6, c1: 20, fin: 64, len: 92, hit: { dmg: 17, ang: 76, bkb: 560, kbg: 6.6 }, trailW: [[40, 45]],
       kf: [[0, { crouch: .4, lean: 8, fa1: -30, fa2: 90, wpn: 30, twist: -0.8 }], [4, { crouch: .46, lean: 12, fa1: -34, fa2: 92, wpn: 32, twist: -0.8, fl1: 40, fl2: -50, bl1: -50, bl2: 10 }], [7, { crouch: .3, lean: 36, fa1: 92, fa2: 0, wpn: -2, twist: 0.9, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }], [40, { crouch: .4, lean: 20, fa1: 60, fa2: 0, wpn: 0, twist: -0.4 }], [45, { crouch: 0, lean: -14, fa1: 190, fa2: 0, wpn: 0, twist: 0.8, fl1: 20, fl2: -20, bl1: -20, bl2: -20 }], [56, { crouch: .3, lean: 10, fa1: 150, fa2: 20, wpn: 0 }], [72, { crouch: 0, lean: -10, fa1: 160, fa2: 0, wpn: 10, fl1: 70, fl2: -110, bl1: 40, bl2: -100 }], [92, { crouch: 0, lean: 6, fa1: 60, fa2: 40, ba1: 40, ba2: 50, wpn: -100, fl1: 80, fl2: -120, bl1: 50, bl2: -110 }], [104, { crouch: .6, lean: 24, fa1: 50, fa2: 40, ba1: 40, ba2: 50, wpn: -90, fl1: 60, fl2: -70, bl1: -50, bl2: -20 }], [124, { crouch: .6, lean: 24, fa1: 50, fa2: 40, ba1: 40, ba2: 50, wpn: -90, fl1: 60, fl2: -70, bl1: -50, bl2: -20 }], [132, {}]],
       approach(f, F) { if (F === 6) { SFX.dash(); SND.poleWhoosh(1); } if (F >= 6) { f.vx = f.facing * 1500; f.vy = 0; f.gravityDisabledTimer = 0.1; jNoOvershoot(f); if (F % 2) pushGhost(f, '#3a8cff', 12, 0.5); } },
       zone(f) { const s = f.ch.scale, x = f.x + f.facing * 66 * s; return [x - 82 * s, x + 82 * s, f.y - 116 * s, f.y + 22]; },
       cine(f, t, u) {
         const e = u.vs[0]; if (!e) return; const v = e.v, top = u.by - 250;
-        if (t === 4) { for (const q of u.vs) { ultTick(f, q, 2.4, -Math.PI / 2); q.y = top; q.x = e.x + (q === e ? 0 : 40); } SND.poleWhoosh(1); SND.lancePierce(0.8); crescentFX(v.x, v.y - 60, -Math.PI / 2, 240, 60, 30, '#3a8cff', 'rgba(80,160,255,0)', 14); dustFX(v.x, u.by, 10, 2); }
+        if (t === 4) { u.vs.forEach((q, i) => { ultTick(f, q, 2.4, -Math.PI / 2); q.y = top; q.x = e.x + (i % 2 ? 1 : -1) * 40 * Math.ceil(i / 2); }); SND.poleWhoosh(1); SND.lancePierce(0.8); crescentFX(v.x, v.y - 60, -Math.PI / 2, 240, 60, 30, '#3a8cff', 'rgba(80,160,255,0)', 14); dustFX(v.x, u.by, 10, 2); }
         if (t >= 12 && t <= 37 && t % 5 === 2) { const q = (t - 12) / 5 * 1.05 * 2.2, x0 = v.x + Math.cos(q) * 330, y0 = v.y - 40 + Math.sin(q) * 330; P({ type: 'beam', x: x0, y: y0, x2: v.x - Math.cos(q) * 60, y2: v.y - 40 - Math.sin(q) * 60, col: '#3a8cff', w: 12, life: 14, add: true }); P({ type: 'cone', x: x0, y: y0, ang: q + Math.PI, len: 300, w: 12, col: '#bfe4ff', life: 12 }); for (const k of u.vs) ultTick(f, k, 1.7, q + Math.PI); SND.lancePierce(0.5); }
         if (t >= 14 && t < 58) { f.grounded = false; f.plat = null; f.x = lerp(f.x, e.x, 0.16); f.y = lerp(f.y, top - 130, 0.16); if (t % 3 === 0) pushGhost(f, '#3a8cff', 10, 0.4); }
         if (t === 50) { SFX.windup(); P({ type: 'star4', x: f.x, y: f.y - 30, size: 60, col: '#bfe4ff', life: 9, ang: 0 }); }
         if (t >= 58 && t < 64) { const k = (t - 57) / 6; f.x = e.x; f.y = lerp(top - 130, u.by, k); for (const q of u.vs) { q.y = lerp(top, u.by, k); q.v.y = q.y; q.v.grounded = false; } P({ type: 'beam', x: f.x, y: f.y - 200, x2: f.x, y2: f.y, col: '#3a8cff', w: 44, life: 12, add: true }); if (t === 58) SFX.swing(1); }
-        if (t === 64) { f.y = u.by; if (inStage(f.x, f.y + 4) || (f.y >= STAGE.top - 2 && f.y <= STAGE.top + 2 && Math.abs(f.x) < STAGE.right)) { f.y = STAGE.top; f.grounded = true; f.plat = null; } pillarFX(v.x, u.by, '#3a8cff', 80); impactFrame(3); SFX.boom(); SFX.shatter(); game.punch = 0.2; game.pX = v.x; game.pY = v.y; }
+        if (t === 64) { f.y = u.by; if (inStage(f.x, f.y + 4) || (f.y >= STAGE.top - 2 && f.y <= STAGE.top + 2 && Math.abs(f.x) < STAGE.right)) { f.y = STAGE.top; f.grounded = true; f.plat = null; } pillarFX(v.x, u.by, '#3a8cff', 80); if (f.grounded) quakeFX(f, v.x, u.by, 1.5); ultSplash(f, u, inBox(v.x, u.by, 220, 170), { dmg: 9, ang: 74, bkb: 440, kbg: 4.4 }); impactFrame(3); SFX.boom(); SFX.shatter(); game.punch = 0.2; game.pX = v.x; game.pY = v.y; }
       } });
   }
 };
@@ -6826,6 +6850,11 @@ function textLabel(p) {
 }
 
 // ---------- camera (exponential damping, clamped zoom) ----------
+// Is somebody who is playing on this screen NOT part of this moment? Then the camera must not leave them.
+function leftOut(list, on) {
+  if (NET.role) { const m = NET.role === 'client' ? NET.mySlot : -1; return list.some(q => q.stocks > 0 && q.state !== 'DEAD' && !on.includes(q) && (m >= 0 ? q.slot === m : !q.cpu && q.input !== 'net')); }
+  return list.some(q => q.stocks > 0 && q.state !== 'DEAD' && !q.cpu && !on.includes(q));
+}
 function updateCamera3D(list, fdt) {
   let minX = -170, maxX = 170, minY = -230, maxY = 40;
   for (const f of list) {
@@ -6843,8 +6872,8 @@ function updateCamera3D(list, fdt) {
   if (game.mode === 'fight') { let alive = 0; for (const f of list) if (f.state !== 'DEAD') alive++;         // combo camera: once two hits link it stays with the pair and creeps closer, instead of letting go between moves
     for (const f of list) { const v = f.cHits > 1 ? vicOf(f) : null; if (!v) continue; const b = Math.min(1.45, 0.5 + 0.09 * f.cHits) * (alive > 2 ? 0.55 : 1); if (b > boost) { boost = b; bx = (f.x + v.x) / 2; by = (f.y + v.y) / 2 - f.h * 0.55; cz = Math.min(0.38, 0.09 + 0.032 * f.cHits) * (alive > 2 ? 0.4 : 1); } } }
   for (const f of list) {
-    if (f.ult && f.ult.vs[0]) { const v = f.ult.vs[0].v; boost = 2.1; bx = (f.x + v.x * 2) / 3; by = (f.y + v.y * 2) / 3 - f.h * 0.6; }
-    else if (f.state === 'CLASH' && boost < 2) { boost = 1.9; bx = f.x + f.facing * 46; by = f.y - f.h * 0.6; }
+    if (f.ult && f.ult.vs[0]) { const v = f.ult.vs[0].v; if (leftOut(list, [f, ...f.ult.vs.map(e => e.v)])) { boost = Math.min(boost, .3); cz = 0; continue; } boost = 2.1; bx = (f.x + v.x * 2) / 3; by = (f.y + v.y * 2) / 3 - f.h * 0.6; }
+    else if (f.state === 'CLASH' && boost < 2 && !leftOut(list, [f, bySlot(f.clashW)])) { boost = 1.9; bx = f.x + f.facing * 46; by = f.y - f.h * 0.6; }
   }
   if (boost > 1.5) { fov = Math.min(fov, 15.5); cx = bx; cy = by; }                          // ultimates and clashes: tight close-up
   else if (cz && boost < 1.5) { fov *= 1 - cz; const q = Math.min(0.85, cz * 2.6); cx = lerp(cx, bx, q); cy = lerp(cy, by, q); }      // the longer the combo, the closer we get
@@ -6976,7 +7005,7 @@ const dimMesh = new THREE.Mesh(new THREE.PlaneGeometry(200, 120), new THREE.Mesh
 dimMesh.renderOrder = 7; dimMesh.frustumCulled = false; dimMesh.visible = false; scene.add(dimMesh);
 let dimO = 0;
 function updateDim() {
-  const want = game.mode !== 'select' && game.dimT > 0 ? game.dimA * Math.min(1, game.dimT / 10) : 0; dimO += (want - dimO) * 0.3;
+  const want = game.mode !== 'select' && game.dimT > 0 ? game.dimA * Math.min(1, game.dimT / 10) * (fighters.length > 2 && fighters.some(f => f.ult && leftOut(fighters, [f, ...f.ult.vs.map(e => e.v)])) ? .55 : 1) : 0; dimO += (want - dimO) * 0.3;
   dimMesh.visible = dimO > 0.01 && !game.moon; if (!dimMesh.visible) return;
   dimMesh.material.color.set(game.dimC || '#000000'); dimMesh.material.opacity = dimO; dimMesh.position.set(camS.x, camS.y, -2);
 }
@@ -7003,9 +7032,9 @@ function renderFrame(list, a, fdt) {
 }
 
 // =====================================================================
-//  MATCH SETUP — 4 slots, Free-for-all or 2v2 Teams
+//  MATCH SETUP — 5 slots, Free-for-all or Teams
 // =====================================================================
-const SLOT_COL = ['#ff5a6e', '#4fb6ff', '#ffd24a', '#5be37a'], TEAM_COL = ['#ff4a5a', '#3a8cff'], TEAM_NAME = ['Red', 'Blue'];
+const SLOT_COL = ['#ff5a6e', '#4fb6ff', '#ffd24a', '#5be37a', '#c48bff'], TEAM_COL = ['#ff4a5a', '#3a8cff'], TEAM_NAME = ['Red', 'Blue'];
 const INPUTS = ['kb1', 'kb2', 'pad0', 'pad1', 'pad2', 'pad3'];
 const INPUT_NAME = { kb1: 'Keyboard 1', kb2: 'Keyboard 2', pad0: 'Gamepad 1', pad1: 'Gamepad 2', pad2: 'Gamepad 3', pad3: 'Gamepad 4' };
 const LV_NAME = ['Easy', 'Normal', 'Hard'];
@@ -7014,10 +7043,12 @@ let slots = [
   { type: 'human', input: 'kb1', char: 0, team: 0, lv: 2 },
   { type: 'cpu', input: 'kb2', char: 3, team: 1, lv: 1 },      // a first-timer's first opponent is an easy one
   { type: 'off', input: 'pad0', char: 2, team: 0, lv: 2 },
-  { type: 'off', input: 'pad1', char: 4, team: 1, lv: 2 }
+  { type: 'off', input: 'pad1', char: 4, team: 1, lv: 2 },
+  { type: 'off', input: 'pad2', char: 1, team: 0, lv: 2 }
 ];
+const SEATS = slots.length, fifth = () => ({ type: 'off', input: 'pad2', char: 1, team: 0, lv: 2 }), seat = a => { while (a.length < SEATS) a.push(fifth()); return a; };
 const qs = new URLSearchParams(location.search);
-try { const sv = JSON.parse(localStorage.getItem(SLOT_KEY) || 'null'); if (sv && Array.isArray(sv.slots) && sv.slots.length === 4) { slots = sv.slots; game.teams = !!sv.teams; } } catch (e) { }
+try { const sv = JSON.parse(localStorage.getItem(SLOT_KEY) || 'null'); if (sv && Array.isArray(sv.slots) && sv.slots.length >= 4) { slots = seat(sv.slots); game.teams = !!sv.teams; } } catch (e) { }
 const NAME_KEY = 'sparkclash.name', cleanName = n => String(n || '').replace(/[^\p{L}\p{N} _.!-]/gu, '').trim().slice(0, 10);
 let myName = ''; try { myName = cleanName(localStorage.getItem(NAME_KEY)); } catch (e) { }
 function myNames() { if (NET.role === 'client') return; const s = slots.find(x => x.type === 'human'); for (const x of slots) if (x.type !== 'net') x.name = x === s ? myName : ''; }      // on this screen, the first human is whoever typed the name
@@ -7025,8 +7056,8 @@ const slotName = (s, i) => s.type === 'cpu' ? 'CPU' : s.name || 'P' + (i + 1);
 function saveSlots() { if (NET.role) { netLobby(); return; } try { localStorage.setItem(SLOT_KEY, JSON.stringify({ slots, teams: game.teams })); } catch (e) { } try { window.claude?.hot?.snapshot?.(() => ({ slots, teams: game.teams })); } catch (e) { } }
 function paletteFor(key, n) {
   const ch = CHARS[key]; if (n === 0) return ch.col; if (n === 1) return ch.alt;
-  const base = n === 2 ? ch.col : ch.alt, o = {};
-  for (const k in base) { const c = new THREE.Color(base[k]); c.offsetHSL(0.17, 0, n === 2 ? 0.04 : -0.04); o[k] = '#' + c.getHexString(); }
+  const base = n % 2 === 0 ? ch.col : ch.alt, o = {};      // up to five of the same fighter, five sets of colours
+  for (const k in base) { const c = new THREE.Color(base[k]); c.offsetHSL(n === 4 ? 0.42 : 0.17, 0, n === 3 ? -0.04 : 0.04); o[k] = '#' + c.getHexString(); }
   return o;
 }
 let previews = [];
@@ -7034,19 +7065,19 @@ function syncPreviews() {
   myNames();
   const want = slots.map((s, i) => s.type === 'off' ? null : ROSTER[s.char] + '|' + i);
   const counts = {};
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < SEATS; i++) {
     const cur = previews[i], w = want[i];
     if (cur && w && cur.tagText !== slotName(slots[i], i)) { cur.tagText = slotName(slots[i], i); if (cur.rig) cur.rig.setTag(cur.tagText, cur.tagCol); }
     if (cur && (!w || cur._key !== w || cur._teams !== game.teams)) { disposeRig(cur); previews[i] = null; }
     if (w && !previews[i]) {
       const s = slots[i], key = ROSTER[s.char];
       const f = new Fighter(i, key, false, 1, true); f._key = w; f._teams = game.teams;
-      f.team = s.team; f.spawnAt([-300, -100, 100, 300][i], 0); f.grounded = true; f.state = 'IDLE'; f.facing = i < 2 ? 1 : -1;
+      f.team = s.team; f.spawnAt([-340, -170, 0, 170, 340][i], 0); f.grounded = true; f.state = 'IDLE'; f.facing = i < 2 ? 1 : -1;
       f.tagCol = game.teams ? TEAM_COL[s.team] : SLOT_COL[i]; f.tagText = slotName(s, i);
       previews[i] = f;
     }
   }
-  for (let i = 0; i < 4; i++) if (previews[i]) { const key = previews[i].key; const n = counts[key] = (counts[key] || 0) + 1; const col = paletteFor(key, n - 1); if (previews[i].col !== col) { previews[i].col = col; previews[i].trailCol = key === 'NINJA' ? '#eceaff' : col.glow; if (previews[i].rig) disposeRig(previews[i]); } }
+  for (let i = 0; i < SEATS; i++) if (previews[i]) { const key = previews[i].key; const n = counts[key] = (counts[key] || 0) + 1; const col = paletteFor(key, n - 1); if (previews[i].col !== col) { previews[i].col = col; previews[i].trailCol = key === 'NINJA' ? '#eceaff' : col.glow; if (previews[i].rig) disposeRig(previews[i]); } }
 }
 function previewStep() {
   for (const p of previews) {
@@ -7063,12 +7094,12 @@ function startMatch() {
   if (TOUCH.on && !NET.role && slots[0].type === 'human') slots[0].input = 'kb1';
   const act = slots.map((s, i) => Object.assign({ i }, s)).filter(s => s.type !== 'off');
   if (act.length < 2) { toast('Add at least two fighters (Human or CPU).'); return; }
-  if (game.teams && new Set(act.map(s => s.team)).size < 2) { toast('2v2 Teams needs fighters on both Red and Blue.'); return; }
+  if (game.teams && new Set(act.map(s => s.team)).size < 2) { toast('Teams needs fighters on both Red and Blue.'); return; }
   myNames(); if (NET.role === 'host') netHostStart();
   for (const f of fighters) disposeRig(f);
   for (const p of previews) if (p && p.rig) { p.rig.hide(); for (const g of p.gpool) g.hide(); if (p.orbMesh) p.orbMesh.visible = false; }
   projs = []; parts = []; dynPlats = []; LEDGES.forEach(L => L.occ = null);
-  const xs = { 2: [-200, 200], 3: [-260, 0, 260], 4: [-300, -100, 100, 300] }[act.length];
+  const xs = { 2: [-200, 200], 3: [-260, 0, 260], 4: [-300, -100, 100, 300], 5: [-340, -170, 0, 170, 340] }[act.length];
   const counts = {};
   fighters = act.map((s, k) => {
     const key = ROSTER[s.char], f = new Fighter(s.i, key, s.type === 'cpu' && NET.role !== 'client', s.lv);   // online clients never run AI: the host relays every fighter's inputs
@@ -7150,7 +7181,7 @@ function updateParticles() {
 function selectStep() {
   if (NET.role === 'client') { netClientSelect(); return; }   // online guest: only their own slot, the host starts
   // keyboard + gamepad character cycling for human slots
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < SEATS; i++) {
     const s = slots[i]; if (s.type !== 'human') continue;
     let d = 0;
     if (s.input.startsWith('kb')) { const b = BINDS[s.input]; if (b.left.some(c => keyPressed.has(c))) d = -1; if (b.right.some(c => keyPressed.has(c))) d = 1; }
@@ -7295,7 +7326,7 @@ const TUT_STEPS = [
 function tutStart() {
   if (NET.role) { toast('Leave the room first to use the tutorial.'); return; }
   const keep = slots, me = Math.max(0, slots[0].type === 'human' ? slots[0].char : 0), inp = slots[0].type === 'human' ? slots[0].input : 'kb1', tm = game.teams;
-  slots = [{ type: 'human', input: inp, char: me, team: 0, lv: 1 }, { type: 'cpu', input: 'kb2', char: me === 1 ? 2 : 1, team: 1, lv: 1 }, { type: 'off', input: 'pad0', char: 2, team: 0, lv: 1 }, { type: 'off', input: 'pad1', char: 4, team: 1, lv: 1 }]; game.teams = false;
+  slots = [{ type: 'human', input: inp, char: me, team: 0, lv: 1 }, { type: 'cpu', input: 'kb2', char: me === 1 ? 2 : 1, team: 1, lv: 1 }, { type: 'off', input: 'pad0', char: 2, team: 0, lv: 1 }, { type: 'off', input: 'pad1', char: 4, team: 1, lv: 1 }, fifth()]; game.teams = false;
   TUT.starting = true; try { startMatch(); } finally { TUT.starting = false; slots = keep; game.teams = tm; }
   const d = fighters[1]; d.ai = { step() { clearInput(d.inp); } }; game.countdown = 0; game.goT = 0; document.body.classList.add('tut'); TUT.on = true; TUT.i = -1; tutNext();
 }
@@ -7390,7 +7421,7 @@ function updateHUD() {
 
 // =====================================================================
 //  ONLINE — PeerJS (WebRTC) room codes · host-authoritative 60 Hz
-//  The host runs the real simulation and streams every frame: all four fighters' inputs (60 Hz) plus a compact
+//  The host runs the real simulation and streams every frame: every fighter's inputs (60 Hz) plus a compact
 //  state snapshot (30 Hz). Guests replay those frames through the same engine (so moves, FX, sounds and the
 //  Crimson Moon all play locally), then snap to the host's snapshot and smooth out any visual difference.
 // =====================================================================
@@ -7452,7 +7483,7 @@ function netRefreshUI() {
   $('quitBtn').textContent = guest ? 'Leave room' : 'Character select';
   $('vSelectBtn').textContent = guest ? 'Leave room' : 'Character select';
   $('netBadge').classList.toggle('hidden', !on);
-  if (host) { const n = 1 + NET.clients.filter(c => c.slot >= 0).length; netStatus(n > 1 ? `${n} of 4 players in` : netCanLink() ? 'Send your friends the link. It puts them right in here.' : 'Tell your friends this code', n > 1 ? 'ok' : 'wait'); }
+  if (host) { const n = 1 + NET.clients.filter(c => c.slot >= 0).length; netStatus(n > 1 ? `${n} of ${SEATS} players in` : netCanLink() ? 'Send your friends the link. It puts them right in here.' : 'Tell your friends this code', n > 1 ? 'ok' : 'wait'); }
   if (guest) netStatus(game.mode === 'select' ? 'You are in! Pick your fighter.' : 'In a match', 'ok');
 }
 function netErrText(err, what) {
@@ -7522,7 +7553,7 @@ function netHostSeat(cl) {
   if (cl.slot >= 0 || cl.gone) return;
   const reject = why => { netSend(cl.rel, ['full', why]); setTimeout(() => netHostDrop(cl), 400); };
   if (game.mode !== 'select') return reject('A match is in progress.');
-  const i = slots.findIndex((s, k) => k > 0 && (s.type === 'off' || s.type === 'cpu'));   // P2 → P4, replacing CPU bots or empty seats
+  const i = slots.findIndex((s, k) => k > 0 && (s.type === 'off' || s.type === 'cpu'));   // P2 → P5, replacing CPU bots or empty seats
   if (i < 0) return reject('This room is full.');
   slots[i] = { type: 'net', input: 'net', char: slots[i].char, team: slots[i].team, lv: slots[i].lv };
   cl.slot = i;
@@ -7828,7 +7859,7 @@ function frame(now) {
   if (window.__scHold) { last = now; return; }          // test hook: freeze the live loop
   let el = (now - last) / 1000; last = now; if (el > 0.25) el = 0.25;
   if (game.mode === 'fight' && !document.hidden) { slowN = el > 0.0215 ? slowN + 1 : Math.max(0, slowN - 0.6); if (slowN > 70 && SPR_K > 1.8) { slowN = 0; setArtRes(Math.max(1.75, SPR_K - 0.6)); if (PXCAP > 1) { PXCAP = 1; onResize(); } } }      // under ~46 fps for a while: lighten the art
-  if (game.slowT > 0 && !(game.hitstop > 0)) { game.slowT -= el; acc += el * 0.3; } else acc += el;   // KO slow-motion (local play)
+  if (game.slowT > 0 && !(game.hitstop > 0)) { game.slowT -= el; acc += el * (crowd() ? 0.7 : 0.3); } else acc += el;   // KO slow-motion (local play)
   let n = 0; while (acc >= dt - 0.0012 && n < 8) { step(); acc -= dt; n++; } if (n === 8) acc = 0; if (acc < 0) acc = 0;
   if (game.mode === 'select') { camS.x = lerp(camS.x, 0, 0.08); camS.y = lerp(camS.y, -0.55, 0.08); camS.fov = lerp(camS.fov, 17, 0.08); }
   renderFrame(game.mode === 'select' ? previews.filter(Boolean) : fighters, game.hitstop > 0 ? 1 : acc / dt, game.mode === 'select' ? 0 : el);
@@ -7844,9 +7875,9 @@ window.__sp_Fighter = Fighter; window.__sp_getMove = getMove; window.__sp_start 
 window.__scNet = NET; window.__scTut = TUT; window.__scTouch = touchOn;
 window.__sparkclash = { game, get fighters() { return fighters; }, step, startMatch, toSelect, keyDown, keyPressed, cam, get projs() { return projs; }, get slots() { return slots; }, renderFrame, renderer, scene, camera, SFX, SND, updateHUD, setArtRes };
 function boot(d) {
-  if (d && Array.isArray(d.slots)) { slots = d.slots; game.teams = !!d.teams; }
+  if (d && Array.isArray(d.slots)) { slots = seat(d.slots); game.teams = !!d.teams; }
   onResize(); camS.fov = 17; camS.y = -0.55;
-  if (qs.get('cpu')) { slots[0].type = 'cpu'; slots[1].type = 'cpu'; if (qs.get('n') === '4') { slots[2].type = slots[3].type = 'cpu'; } }
+  if (qs.get('cpu')) { slots[0].type = 'cpu'; slots[1].type = 'cpu'; for (let i = 2; i < Math.min(SEATS, +qs.get('n') || 2); i++) slots[i].type = 'cpu'; }
   showScreen('select'); renderSelect();
   if (qs.get('cpu')) startMatch();
   try { if (localStorage.getItem('sparkclash.learned')) $('learnBtn').textContent = 'How to play'; } catch (e) { }
