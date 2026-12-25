@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Spark Clash</title>
 <meta name="claude:search" content="Spark Clash is a 2.5D cel-shaded platform fighter in the style of Smash or Brawlhalla, for up to four players on keyboard, gamepad or against CPU bots, free-for-all or 2v2. Five fighters battle on a floating stage in crisp ink-and-colour anime art. Light strikes branch into launchers and linked aerials, grabs beat shields, a three-bar Spark Gauge buys combo cancels and cinematic ultimates, and two heavies that meet lock blades in a button-mashing clash. Friends can join online with a 4-letter room code.">
+<meta name="description" content="Fight your friends right in the browser. Five fighters, no download. Open the link and you are in.">
+<meta property="og:title" content="Spark Clash">
+<meta property="og:description" content="Fight your friends right in the browser. Five fighters, no download. Open the link and you are in.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://leagueoflegend426-arch.github.io/spark-clash/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0d0a16">
 <style>
 :root{color-scheme:dark;--ink:#f4f1ff;--panel:rgba(16,12,28,.9);--line:rgba(255,255,255,.14);--gold:#ffe27a}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -18,12 +25,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 <body>
 <div id="impactFX" style="position:fixed;inset:0;pointer-events:none;background:#fff;mix-blend-mode:difference;opacity:0;z-index:5"></div>
 <style>
-canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;outline:none}
+canvas#game{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;outline:none;touch-action:none}
 #labels{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 .lbl{position:absolute;left:0;top:0;font:900 24px "Arial Black","Trebuchet MS",sans-serif;-webkit-text-stroke:5px rgba(10,8,18,.85);paint-order:stroke fill;white-space:nowrap;display:none}
 #count{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font:900 min(22vw,180px)/1 "Arial Black",Impact,sans-serif;color:#fff;-webkit-text-stroke:10px #0a0812;paint-order:stroke fill;pointer-events:none;z-index:4;display:none}
 #count.on{display:block}#count.go{color:var(--gold)}
-#hint{position:fixed;left:16px;top:14px;font-size:13px;color:rgba(255,255,255,.88);text-shadow:0 1px 3px #000;pointer-events:none;z-index:4;opacity:0;max-width:calc(100vw - 260px)}
+#hint{position:fixed;left:16px;top:12px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;z-index:4;opacity:0;max-width:calc(100vw - 260px)}
+#hint span,#tut span{white-space:nowrap}
+kbd{display:inline-block;min-width:26px;padding:2px 7px;margin-right:5px;text-align:center;font:800 14px/1.35 "Trebuchet MS",system-ui,sans-serif;color:#1a1228;background:#fff;border-radius:6px;box-shadow:0 3px 0 #a99fc4;text-shadow:none}
 #toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-30px);background:var(--panel);border:1px solid var(--line);padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;z-index:20;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #topbar{position:fixed;right:14px;top:12px;display:flex;align-items:center;gap:8px;z-index:15;background:rgba(10,8,18,.6);border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px}
@@ -36,7 +45,7 @@ canvas#game{position:fixed;inset:0;width:100vw;height:100vh;display:block;outlin
 <div id="labels"></div>
 <div id="hype" aria-hidden="true"><div class="hn"><b></b><div><span class="hh"></span><span class="hd"></span></div></div><div class="hr"></div><div class="hb"><i></i></div></div>
 <div id="count"></div>
-<div id="hint">WASD move · Space jump · Z / Shift dash &amp; dodge · I / Ctrl guard &amp; parry · J strike (+ direction), tap as each hit lands for PERFECT · K special · L heavy · Guard + J grab · Guard + L Spark Drive · Guard + K ultimate · Esc pause</div>
+<div id="hint"></div>
 <div id="toast" role="status"></div>
 <div id="topbar">
   <button id="pauseBtn" aria-label="Pause"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg></button>
@@ -139,12 +148,16 @@ h1.logo{font:900 clamp(40px,7vw,78px)/1 "Arial Black",Impact,sans-serif;margin:2
 .modes{display:flex;gap:6px;background:rgba(0,0,0,.4);padding:4px;border-radius:999px;margin-bottom:12px;border:1px solid var(--line)}
 .modes button{border:0;background:none;padding:9px 18px;border-radius:999px;font-weight:800}
 .modes button.on{background:#fff;color:#1a1228}
+#learnBtn{border-color:var(--gold);color:var(--gold)}
+#myName{width:132px;text-align:center;font-weight:800;font-size:16px;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:9px 12px;color:#fff}
+#inviteBtn{font-size:16px;padding:10px 24px}
+.rdy{color:#7dffa8!important;border-color:#7dffa8!important}
 #slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;width:min(1080px,calc(100vw - 24px))}
 @media (max-width:760px){#slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .slot{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--sc);border-radius:14px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:250px}
 .slot.off{justify-content:center;border-style:dashed;border-top-style:solid;opacity:.85}
 .sh{display:flex;justify-content:space-between;align-items:center;width:100%}
-.sh b{color:var(--sc);font:900 18px "Arial Black",sans-serif}
+.sh b{color:var(--sc);font:900 18px "Arial Black",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip{border:1px solid var(--line);background:rgba(255,255,255,.08);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;min-height:36px}
 .chip:hover{background:rgba(255,255,255,.18)}.chip.ghost{background:none}
 .chip.team{border-color:var(--tc);color:var(--tc)}
@@ -174,7 +187,10 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
 #pause .list b{color:var(--gold);text-align:right}
 #victory .panel{text-align:center}
 #vTitle{font:900 clamp(34px,6vw,60px)/1.05 "Arial Black",Impact,sans-serif;-webkit-text-stroke:6px #0a0812;paint-order:stroke fill;margin:4px 0 6px}
-#vArt{width:200px;height:200px}
+#vArt{width:min(180px,26vh);height:min(180px,26vh)}
+#vScore{font:900 22px "Arial Black",sans-serif;margin:2px 0 10px}#vScore i{font-style:normal;opacity:.45;margin:0 10px}
+#vAwards{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:12px}
+#vAwards span{padding:6px 14px;border-radius:999px;background:rgba(255,226,122,.14);border:1px solid var(--gold);font-weight:700;font-size:14px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:middle}
 .otag{font:900 11px "Arial Black",sans-serif;letter-spacing:1.5px;color:rgba(255,255,255,.5)}
 .online{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center;margin-top:10px;padding:6px 10px;background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:999px;max-width:calc(100vw - 24px)}
@@ -196,17 +212,18 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
   <div class="head"><h1 class="logo">SPARK CLASH</h1><p>Up to 4 fighters · 3 stocks · last one standing wins</p></div>
   <div class="modes" role="group" aria-label="Match mode"><button id="modeFFA">Free-for-all</button><button id="modeTeams">2v2 Teams</button></div>
   <div id="slots"></div>
-  <div class="bar"><span class="otag">LOCAL PLAY</span><button class="btn" id="ctrlBtn">Controls &amp; rebinding</button><button class="btn main" id="fightBtn">FIGHT!</button></div>
+  <div class="bar"><button class="btn" id="learnBtn">Learn to play (1 min)</button><button class="btn main" id="fightBtn">FIGHT!</button><button class="btn" id="ctrlBtn">Controls</button></div>
   <div class="online" id="online" role="group" aria-label="Online multiplayer">
-    <span class="otag">ONLINE</span>
-    <button class="btn" id="hostBtn">Host Room</button>
+    <input id="myName" maxlength="10" placeholder="Your name" aria-label="Your name" autocomplete="off" spellcheck="false">
+    <button class="btn" id="hostBtn">Play with friends</button>
+    <button class="btn main hidden" id="inviteBtn">Copy invite link</button>
     <input id="roomCode" maxlength="4" placeholder="CODE" aria-label="4-letter room code" autocomplete="off" autocapitalize="characters" spellcheck="false">
-    <button class="btn" id="joinBtn">Join Room</button>
-    <button class="btn hidden" id="copyBtn">Copy Room Code</button>
+    <button class="btn" id="joinBtn">Join</button>
+    <button class="btn hidden" id="copyBtn">Copy code</button>
     <button class="btn hidden" id="leaveBtn">Leave room</button>
     <span id="netStatus" role="status"></span>
   </div>
-  <div class="foot">Click a slot to switch it between Human, CPU and Off · ‹ › or your Left / Right keys pick a fighter · Enter or a gamepad's Start begins · <span id="padInfo"></span></div>
+  <div class="foot">Up to 4 players on one screen: tap a slot to switch it between Human, CPU and Off · <span id="padInfo"></span></div>
 </div>
 <div id="controls" class="screen dim hidden">
   <div class="panel">
@@ -247,10 +264,46 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
   <div class="panel">
     <img id="vArt" alt="">
     <div id="vTitle"></div>
+    <div id="vScore"></div><div id="vAwards"></div>
     <div class="scroll"><table id="vStats"></table></div>
     <div class="bar"><button class="btn main" id="rematchBtn">Rematch</button><button class="btn" id="vSelectBtn">Character select</button></div>
   </div>
 </div>
+<style>
+#touch{display:none;position:fixed;inset:0;z-index:6;pointer-events:none;--b:clamp(56px,17vh,92px);-webkit-touch-callout:none}
+body.touch.fight #touch{display:block}
+#stick{position:absolute;left:0;bottom:0;width:44%;height:74%;pointer-events:auto;touch-action:none}
+#base{position:absolute;width:calc(var(--b)*1.7);height:calc(var(--b)*1.7);left:calc(var(--b)*.35 + env(safe-area-inset-left,0px));bottom:calc(var(--b)*.3);border-radius:50%;background:rgba(10,8,18,.34);border:3px solid rgba(255,255,255,.4)}
+#knob{position:absolute;left:50%;top:50%;width:46%;height:46%;margin:-23%;border-radius:50%;background:rgba(255,255,255,.82)}
+#touch button{position:absolute;width:var(--b);height:var(--b);padding:0;border-radius:50%;border:3px solid rgba(255,255,255,.6);background:rgba(10,8,18,.5);color:#fff;font:900 calc(var(--b)*.2)/1 "Trebuchet MS",system-ui,sans-serif;pointer-events:auto;touch-action:none;right:calc(var(--b)*var(--x) + 14px + env(safe-area-inset-right,0px));bottom:calc(var(--b)*var(--y) + 14px)}
+#touch button.dn{background:#fff;color:#1a1228;transform:scale(.94)}
+#touch .hit{background:rgba(214,48,64,.72)}#touch .hvy{background:rgba(226,122,18,.72)}#touch .spc{background:rgba(94,70,214,.72)}
+#tUlt{display:none;background:var(--gold)!important;color:#1a1228!important}#tUlt.on{display:block}
+body.touch #hud{top:8px;bottom:auto;left:8px;transform:none;gap:6px;max-width:calc(100vw - 110px)}
+body.touch .card{width:min(168px,calc((100vw - 130px)/var(--n,2)));padding:4px 8px}body.touch .card img,body.touch .badges{display:none}body.touch .pct{font-size:22px}body.touch .sg{margin-top:3px}
+body.touch #volume,body.touch #hint{display:none}body.touch #hype{top:27%}
+body.fight #topbar #volume{display:none}
+#rot{display:none;position:fixed;inset:0;z-index:30;background:#0d0a16;place-items:center;text-align:center;font:900 24px/1.3 "Arial Black",sans-serif;padding:24px}
+@media (orientation:portrait){body.touch.fight #rot{display:grid}}
+#tut{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:7;width:min(560px,calc(100vw - 24px));padding:14px 18px 12px;text-align:center;background:rgba(13,10,24,.92);border:2px solid rgba(255,255,255,.18);border-radius:14px}
+#tut h3{margin:0 0 4px;font:900 24px/1.15 "Arial Black",sans-serif}#tut p{margin:0 0 10px;font-size:16px}
+#tKeys{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;font-weight:700;margin-bottom:10px}#tKeys kbd{font-size:20px;padding:5px 12px}
+#tDots{display:flex;gap:5px;margin-bottom:10px}#tDots i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.18)}#tDots i.on{background:var(--gold)}
+#tut .btn{padding:8px 16px;min-height:40px}#tut .btn.main{font-size:17px;padding:10px 26px}#tut .bar{margin:0}
+#tut.ok{border-color:#7dffa8}#tut.ok h3{color:#7dffa8}
+body.tut #hud{top:12px;bottom:auto;left:14px;transform:none}body.tut #hype{top:27%}body.tut #hint{display:none}
+body.touch.tut #hud{display:none}
+body.touch #tut{top:8px;bottom:auto;width:min(470px,calc(100vw - 250px));padding:8px 12px}body.touch #tut #tBar{position:absolute;right:calc(100% + 6px);top:0;flex-direction:column;align-items:flex-start;gap:6px;margin:0}body.touch #tut #tBar .btn{font-size:13px;padding:6px 10px;width:104px;background:rgba(13,10,24,.8)}body.touch #tut h3{font-size:18px}body.touch #tut p{font-size:14px;margin-bottom:6px}body.touch #tut kbd{font-size:15px}body.touch #tKeys{margin-bottom:6px}body.touch #tDots{margin-bottom:6px}
+@media (orientation:portrait) and (max-width:760px){#select{justify-content:flex-start;padding-top:112px;background:rgba(8,6,14,.72)}#select .head{top:8px}h1.logo{font-size:34px;-webkit-text-stroke-width:6px;margin-top:52px}#select .head p{display:none}.slot{min-height:0}.pick{gap:2px}.pick img{width:72px;height:72px}.pick button{width:34px}}
+@media (max-height:560px){
+#select{justify-content:flex-start;padding-top:54px;background:rgba(8,6,14,.72)}#select .head{align-items:flex-start;left:16px}h1.logo{font-size:28px;margin:10px 0 0;-webkit-text-stroke-width:5px}#select .head p,#select .foot{display:none}
+.modes{margin-bottom:6px}.modes button{padding:6px 14px}.slot{min-height:0;padding:6px 8px;gap:2px}.pick img{width:58px;height:58px}.tt{display:none}.slot .nm{font-size:15px}.bar{margin-top:8px}.btn{padding:9px 18px}.btn.main{padding:9px 32px}.online{margin-top:8px}
+#vArt{display:none}.panel{padding:14px}}
+</style>
+<div id="touch" aria-hidden="true"><div id="stick"><div id="base"><div id="knob"></div></div></div>
+<button data-t="jump" style="--x:.05;--y:.75">JUMP</button><button data-t="atk" class="hit" style="--x:1.15;--y:.12">HIT</button><button data-t="smash" class="hvy" style="--x:1.2;--y:1.25">HEAVY</button><button data-t="spc" class="spc" style="--x:2.28;--y:.3">SKILL</button><button data-t="dodge" style="--x:.05;--y:1.88">DASH</button><button data-t="guard" style="--x:2.4;--y:1.42">BLOCK</button><button data-t="ult" id="tUlt" style="--x:1.25;--y:2.42">ULT!</button></div>
+<div id="tut" class="hidden" role="status"><div id="tDots"></div><h3 id="tTitle"></h3><p id="tSay"></p><div id="tKeys"></div><div class="bar" id="tBar"><button class="btn" id="tSkip">Skip this step</button><button class="btn" id="tQuit">Leave tutorial</button></div></div>
+<div id="rot">Turn your phone sideways to fight</div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js" async></script>
 <script>
@@ -552,10 +605,12 @@ function makeInput() {
   return { left: false, right: false, up: false, down: false, jump: false, dodge: false, guard: false, atk: false, spc: false, smash: false,
     p: { jump: 0, dodge: 0, guard: 0, atk: 0, spc: 0, smash: 0, up: 0, down: 0, left: 0, right: 0 }, age: {}, jumpHeld: 0 };
 }
+// phone buttons press pseudo-keys called 'T:jump' and so on, which count as the first keyboard player
+const TOUCH = { on: false };
 function readKeys(inp, map) {
-  const any = a => a.some(c => keyDown.has(c)), pr = a => a.some(c => keyPressed.has(c));
-  for (const k of ACTIONS) inp[k] = any(map[k]);
-  for (const k of ACTIONS) if (pr(map[k])) { inp.p[k] = BUF; if (k === 'atk') inp.aP = 1; }
+  const t = TOUCH.on && (map === BINDS.kb1 || NET.role === 'client'), any = k => map[k].some(c => keyDown.has(c)) || (t && keyDown.has('T:' + k)), pr = k => map[k].some(c => keyPressed.has(c)) || (t && keyPressed.has('T:' + k));
+  for (const k of ACTIONS) inp[k] = any(k);
+  for (const k of ACTIONS) if (pr(k)) { inp.p[k] = BUF; if (k === 'atk') inp.aP = 1; }
 }
 // sandboxed previews (iframes without the gamepad permission) throw a SecurityError from getGamepads(): treat that as "no pads"
 function safeGamepads() { try { return (navigator.getGamepads && navigator.getGamepads()) || []; } catch (e) { return []; } }
@@ -605,30 +660,30 @@ const dirY = inp => (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
 //  FIGHTERS — roster data
 // =====================================================================
 const CHARS = {
-  REND: { name: 'BRAMM', title: 'Cinder Vanguard', scale: 1.1, weight: 100, grav: 2750, fall: 780, airAccel: 1900, airMax: 320, airJump: -720,
+  REND: { name: 'BRAMM', title: 'Cinder Vanguard', scale: 1.1, weight: 84, grav: 2750, fall: 780, airAccel: 1900, airMax: 320, airJump: -720,
     col: { main: '#343b52', dark: '#141722', trim: '#8f9ab6', steel2: '#434b66', hi: '#eef2ff', skin: '#8f9ab6', skin2: '#434b66', accent: '#ff6a13', accent2: '#8f2f08', glow: '#ff8a2b', rim: '#7886ad', boot: '#2a3046', hand: '#2a3046', hair: '#ff6a13', eye: '#ff8a2b' },
     alt: { main: '#3b3a2e', dark: '#17160f', trim: '#bfae7c', steel2: '#6b5a30', hi: '#fff6d8', skin: '#d8c690', skin2: '#806b36', accent: '#3fd08a', accent2: '#12633f', glow: '#7dffbb', rim: '#8d8a66', boot: '#2c2b21', hand: '#2c2b21', hair: '#3fd08a', eye: '#7dffbb' },
-    weapon: 'greatsword', set: 'W', reach: 1.2, dmg: 1.05, spd: 1.15, wlen: 114, torsoW: 1.25,
+    weapon: 'greatsword', set: 'W', reach: 1.13, dmg: 0.9, spd: 1.15, wlen: 114, torsoW: 1.25,
     stance: { lean: 4, crouch: .2, fa1: 20, fa2: 55, ba1: 30, ba2: 45, fl1: 26, fl2: -26, bl1: -24, bl2: -10, wpn: -15, rot: 0 } },
-  KNOCKT: { name: 'SORREL', title: 'Sunwing Archer', scale: 0.98, weight: 86, grav: 2450, fall: 640, airAccel: 2300, airMax: 380, airJump: -760,
+  KNOCKT: { name: 'SORREL', title: 'Sunwing Archer', scale: 0.98, weight: 92, grav: 2450, fall: 640, airAccel: 2300, airMax: 380, airJump: -760,
     col: { main: '#453a4c', dark: '#15101a', scarf: '#c4213f', scarf2: '#5f0c20', trim: '#d9ccd2', steel2: '#7a6875', skin: '#d9a07a', skin2: '#96573f', accent: '#f5ae1e', accent2: '#8a5a10', glow: '#ffd766', rim: '#9a86a6', boot: '#241a2a', hand: '#241a2a', hair: '#f5ae1e', eye: '#ffffff' },
     alt: { main: '#1d5a78', dark: '#081c28', scarf: '#e6eef2', scarf2: '#7c93a0', trim: '#e6eef2', steel2: '#7c93a0', skin: '#d9a07a', skin2: '#96573f', accent: '#ff8a3c', accent2: '#8a3d10', glow: '#ffbb80', rim: '#5fb2d8', boot: '#10303f', hand: '#10303f', hair: '#ff8a3c', eye: '#ffffff' },
-    weapon: 'bow', set: 'W', reach: 1.0, dmg: 0.95, spd: 0.95, wlen: 40, torsoW: 0.95,
+    weapon: 'bow', set: 'W', reach: 1.0, dmg: 1.0, spd: 0.95, wlen: 40, torsoW: 0.95,
     stance: { lean: 3, crouch: .08, fa1: 25, fa2: 60, ba1: -25, ba2: 35, fl1: 16, fl2: -18, bl1: -12, bl2: -12, wpn: 95, rot: 0 } },
   EUREKA: { name: 'LUMEN', title: 'Comet Dancer', scale: 0.96, weight: 94, grav: 2600, fall: 700, airAccel: 2200, airMax: 370, airJump: -760,
     col: { main: '#12586b', dark: '#07222d', trim: '#dfe7ee', steel2: '#8296a8', skin: '#b87750', skin2: '#74402a', top: '#e8edf2', top2: '#91a4b6', accent: '#19d3e6', accent2: '#0b7a8c', glow: '#7df4ff', rim: '#2fa9c2', boot: '#0d2f3b', hand: '#b87750', hair: '#eef3fa', hair2: '#8fa3bf', eye: '#7df4ff' },
     alt: { main: '#4a2f78', dark: '#1a0f30', trim: '#efe6ff', steel2: '#9a86bd', skin: '#b87750', skin2: '#74402a', top: '#2a2338', top2: '#15101f', accent: '#ff5fa0', accent2: '#8f1f50', glow: '#ffa3cb', rim: '#8a62d0', boot: '#22153a', hand: '#b87750', hair: '#1f1830', hair2: '#0e0a18', eye: '#ffa3cb' },
     weapon: null, set: 'M', reach: 1.0, dmg: 1.0, spd: 0.92, wlen: 0, torsoW: 0.9,
     stance: { lean: 6, crouch: .12, fa1: 55, fa2: 100, ba1: 35, ba2: 105, fl1: 20, fl2: -22, bl1: -16, bl2: -12, wpn: 0, rot: 0 } },
-  NINJA: { name: 'VESPER', title: 'Dusk Duelist', scale: 0.97, weight: 100, grav: 2900, fall: 860, airAccel: 2400, airMax: 390, airJump: -780,
+  NINJA: { name: 'VESPER', title: 'Dusk Duelist', scale: 0.97, weight: 116, grav: 2900, fall: 860, airAccel: 2400, airMax: 390, airJump: -780,
     col: { main: '#3a2f5c', dark: '#130d24', trim: '#8678b8', steel2: '#453a6e', skin: '#3a2f5c', skin2: '#130d24', accent: '#b44dff', accent2: '#5a1c94', glow: '#c67dff', rim: '#7a5fc4', gold: '#e0b45a', gold2: '#7a5a1c', boot: '#1d1535', hand: '#1d1535', hair: '#130d24', eye: '#ffffff', scarf: '#b44dff', hat: '#2b2342', hat2: '#120c20' },
     alt: { main: '#c4cadb', dark: '#4a5372', trim: '#8f9bbd', steel2: '#5b678c', skin: '#c4cadb', skin2: '#4a5372', accent: '#ff3d57', accent2: '#8f1226', glow: '#ff8090', rim: '#ffffff', boot: '#3a4260', hand: '#3a4260', hair: '#4a5372', eye: '#ffffff', scarf: '#ff3d57', hat: '#e4e8f2', hat2: '#98a2c0' },
-    weapon: 'katana', set: 'W', reach: 0.85, dmg: 0.88, spd: 0.8, wlen: 62, torsoW: 0.92,
+    weapon: 'katana', set: 'W', reach: 0.85, dmg: 1.2, spd: 0.8, wlen: 62, torsoW: 0.92,
     stance: { lean: 22, crouch: .38, fa1: 55, fa2: 55, ba1: -40, ba2: 70, fl1: 30, fl2: -30, bl1: -20, bl2: -15, wpn: -25, rot: 0 } },
-  SARISSAE: { name: 'MARISOL', title: 'Tidelance', scale: 1.02, weight: 112, grav: 2650, fall: 740, airAccel: 2050, airMax: 350, airJump: -740,
+  SARISSAE: { name: 'MARISOL', title: 'Tidelance', scale: 1.02, weight: 124, grav: 2650, fall: 740, airAccel: 2050, airMax: 350, airJump: -740,
     col: { main: '#1f4aa0', dark: '#0a1a42', trim: '#e3eaf8', steel2: '#7d8fb8', skin: '#a5683f', skin2: '#653822', accent: '#ff5a4a', accent2: '#8f1f1a', glow: '#6fb4ff', rim: '#5c93f0', gold: '#ffcb5c', gold2: '#a8690f', boot: '#dfe7f7', hand: '#a5683f', hair: '#ff5a4a', eye: '#6fb4ff' },
     alt: { main: '#7a1f33', dark: '#270811', trim: '#f0ddb8', steel2: '#a3854f', skin: '#a5683f', skin2: '#653822', accent: '#1fc4a0', accent2: '#0b5a4a', glow: '#8dffe0', rim: '#d05570', boot: '#f0ddb8', hand: '#a5683f', hair: '#1fc4a0', eye: '#8dffe0' },
-    weapon: 'spear', set: 'W', reach: 1.5, dmg: 1.04, spd: 0.94, wlen: 130, torsoW: 1.0,
+    weapon: 'spear', set: 'W', reach: 1.5, dmg: 1.2, spd: 0.88, wlen: 130, torsoW: 1.0,
     stance: { lean: 5, crouch: .14, fa1: 40, fa2: 55, ba1: -15, ba2: 50, fl1: 22, fl2: -22, bl1: -18, bl2: -12, wpn: 25, rot: 0 } },
 };
 const ROSTER = ['REND', 'KNOCKT', 'EUREKA', 'NINJA', 'SARISSAE'];
@@ -1809,7 +1864,7 @@ function slamFX(f, m) {
 // =====================================================================
 //  WORLD STATE
 // =====================================================================
-const game = { mode: 'select', time: 0, frame: 0, hitstop: 0, flash: 0, shake: 0, countdown: 0, goT: 0, paused: false, winner: null, endT: 0, showHB: false,
+const game = { teams: false, mode: 'select', time: 0, frame: 0, hitstop: 0, flash: 0, shake: 0, countdown: 0, goT: 0, paused: false, winner: null, endT: 0, showHB: false,
   p2cpu: true, p1cpu: false, cpuLv: 2, sel: [0, 3], hintT: 0 };
 let fighters = [], projs = [], parts = [];
 const isFoe = (a, b) => a !== b && !(game.teams && a.team === b.team);
@@ -3235,6 +3290,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   else { freeze([v, isProj ? null : att], (!isProj && dmg >= 7 ? clamp(0.03 + dmg * 0.0045, 0.05, 0.1) : clamp(0.018 + dmg * 0.0028, 0.02, 0.055)) * heavyBlade); game.shake = Math.max(game.shake, 2 + dmg * 0.35 * heavyBlade); v.lightHS = 0; }
 }
 function parrySuccess(v, a) {
+  v.parN = (v.parN || 0) + 1;
   addMeter(v, 40);
   setState(v, v.grounded ? 'IDLE' : 'AIR'); v.invuln = 12; v.canSparkCancel = true; v.sparkWindow = SPARK_WINDOW;
   if (a) { setState(a, 'PARRIED'); a.hitstun = PARRY_STUN; a.vx *= 0.2; if (!a.grounded) a.vy = Math.min(a.vy, 0) * 0.3; }
@@ -3504,7 +3560,7 @@ function comboHit(att, v, hb, dmg, px, py, isProj, I) {
   if (I.crit) { textFX(v.x, v.y - v.h - 74, 'CRITICAL!', '#d9a8ff'); inkImpact(att, v, px, py, 0); }
   if (!att) return;
   if (!hb.ult) addMeter(att, (dmg * 1.6 + (I.same ? 0 : 2)) * (I.rep ? 0.4 : 1) * (v.driven ? 0 : 1)); addMeter(v, dmg * 0.8);
-  if (!I.linked || v.comboBy !== att.slot || att.cHits === 0) { att.cHits = 1; att.cDmg = dmg; att.cVar = 1; att.cTick = 0; } else { att.cHits++; att.cDmg += dmg; if (I.same) att.cTick++; else if (!I.rep) att.cVar++; }
+  if (!I.linked || v.comboBy !== att.slot || att.cHits === 0) { att.cHits = 1; att.cDmg = dmg; att.cVar = 1; att.cTick = 0; } else { att.cHits++; att.cDmg += dmg; att.best = Math.max(att.best || 0, att.cHits); if (I.same) att.cTick++; else if (!I.rep) att.cVar++; }
   v.comboBy = att.slot; att.lastVic = v.slot; att.cT = 70;
   if (isProj || !att.move || !att.move.jStrike) return;
   const key = att.move.key; if (att.grounded) v.pullT = 24;                    // a skid along the floor between string hits is a stagger, not a knockdown
@@ -6250,12 +6306,12 @@ class SpriteRig {
   }
   setSil(col) { this.mat.uniforms.uSil.value = col ? (col === '#000000' ? 2 : 1) : 0; }       // Tier-1 inverted B&W silhouette pulse (ink stays)
   setTag(text, color) {
-    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d');
-    g.font = '900 34px "Arial Black", Trebuchet MS'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#0a0812'; g.strokeText(text, 64, 36); g.fillStyle = color; g.fillText(text, 64, 36);
-    g.beginPath(); g.moveTo(52, 44); g.lineTo(76, 44); g.lineTo(64, 60); g.closePath(); g.fill();
+    const c = document.createElement('canvas'); c.width = 384; c.height = 64; const g = c.getContext('2d');
+    g.font = '900 34px "Arial Black", Trebuchet MS'; g.textAlign = 'center'; g.lineWidth = 7; g.strokeStyle = '#0a0812'; g.strokeText(text, 192, 36); g.fillStyle = color; g.fillText(text, 192, 36);
+    g.beginPath(); g.moveTo(180, 44); g.lineTo(204, 44); g.lineTo(192, 60); g.closePath(); g.fill();
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     if (this.tag) { this.tag.material.map.dispose(); this.tag.material.map = t; this.tag.material.needsUpdate = true; return; }
-    this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, fog: false })); this.tag.scale.set(0.42, 0.21, 1); this.tag.renderOrder = 20; this.parent.add(this.tag);
+    this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, fog: false })); this.tag.scale.set(1.26, 0.21, 1); this.tag.renderOrder = 20; this.parent.add(this.tag);
   }
   // one fresh painting per simulation frame (none while frozen in hitstop), rotated through LIVE_RING canvases
   liveFor(f) {
@@ -6813,12 +6869,16 @@ const LV_NAME = ['Easy', 'Normal', 'Hard'];
 const SLOT_KEY = 'sparkclash.slots.v1';
 let slots = [
   { type: 'human', input: 'kb1', char: 0, team: 0, lv: 2 },
-  { type: 'cpu', input: 'kb2', char: 3, team: 1, lv: 2 },
+  { type: 'cpu', input: 'kb2', char: 3, team: 1, lv: 1 },      // a first-timer's first opponent is an easy one
   { type: 'off', input: 'pad0', char: 2, team: 0, lv: 2 },
   { type: 'off', input: 'pad1', char: 4, team: 1, lv: 2 }
 ];
 const qs = new URLSearchParams(location.search);
 try { const sv = JSON.parse(localStorage.getItem(SLOT_KEY) || 'null'); if (sv && Array.isArray(sv.slots) && sv.slots.length === 4) { slots = sv.slots; game.teams = !!sv.teams; } } catch (e) { }
+const NAME_KEY = 'sparkclash.name', cleanName = n => String(n || '').replace(/[^\p{L}\p{N} _.!-]/gu, '').trim().slice(0, 10);
+let myName = ''; try { myName = cleanName(localStorage.getItem(NAME_KEY)); } catch (e) { }
+function myNames() { if (NET.role === 'client') return; const s = slots.find(x => x.type === 'human'); for (const x of slots) if (x.type !== 'net') x.name = x === s ? myName : ''; }      // on this screen, the first human is whoever typed the name
+const slotName = (s, i) => s.type === 'cpu' ? 'CPU' : s.name || 'P' + (i + 1);
 function saveSlots() { if (NET.role) { netLobby(); return; } try { localStorage.setItem(SLOT_KEY, JSON.stringify({ slots, teams: game.teams })); } catch (e) { } try { window.claude?.hot?.snapshot?.(() => ({ slots, teams: game.teams })); } catch (e) { } }
 function paletteFor(key, n) {
   const ch = CHARS[key]; if (n === 0) return ch.col; if (n === 1) return ch.alt;
@@ -6828,16 +6888,18 @@ function paletteFor(key, n) {
 }
 let previews = [];
 function syncPreviews() {
+  myNames();
   const want = slots.map((s, i) => s.type === 'off' ? null : ROSTER[s.char] + '|' + i);
   const counts = {};
   for (let i = 0; i < 4; i++) {
     const cur = previews[i], w = want[i];
+    if (cur && w && cur.tagText !== slotName(slots[i], i)) { cur.tagText = slotName(slots[i], i); if (cur.rig) cur.rig.setTag(cur.tagText, cur.tagCol); }
     if (cur && (!w || cur._key !== w || cur._teams !== game.teams)) { disposeRig(cur); previews[i] = null; }
     if (w && !previews[i]) {
       const s = slots[i], key = ROSTER[s.char];
       const f = new Fighter(i, key, false, 1, true); f._key = w; f._teams = game.teams;
       f.team = s.team; f.spawnAt([-300, -100, 100, 300][i], 0); f.grounded = true; f.state = 'IDLE'; f.facing = i < 2 ? 1 : -1;
-      f.tagCol = game.teams ? TEAM_COL[s.team] : SLOT_COL[i]; f.tagText = s.type === 'cpu' ? 'CPU' : 'P' + (i + 1);
+      f.tagCol = game.teams ? TEAM_COL[s.team] : SLOT_COL[i]; f.tagText = slotName(s, i);
       previews[i] = f;
     }
   }
@@ -6853,11 +6915,13 @@ function previewStep() {
   }
 }
 function startMatch() {
-  if (NET.role === 'client' && !NET.starting) { toast('Waiting for the host to start the match…'); return; }
+  if (NET.role === 'client' && !NET.starting) { netReady(); return; }
+  if (!TUT.starting) tutStop(); goFull();
+  if (TOUCH.on && !NET.role && slots[0].type === 'human') slots[0].input = 'kb1';
   const act = slots.map((s, i) => Object.assign({ i }, s)).filter(s => s.type !== 'off');
   if (act.length < 2) { toast('Add at least two fighters (Human or CPU).'); return; }
   if (game.teams && new Set(act.map(s => s.team)).size < 2) { toast('2v2 Teams needs fighters on both Red and Blue.'); return; }
-  if (NET.role === 'host') netHostStart();
+  myNames(); if (NET.role === 'host') netHostStart();
   for (const f of fighters) disposeRig(f);
   for (const p of previews) if (p && p.rig) { p.rig.hide(); for (const g of p.gpool) g.hide(); if (p.orbMesh) p.orbMesh.visible = false; }
   projs = []; parts = []; dynPlats = []; LEDGES.forEach(L => L.occ = null);
@@ -6868,13 +6932,13 @@ function startMatch() {
     f.input = NET.role === 'client' || s.type === 'net' ? 'net' : s.input; f.team = game.teams ? s.team : s.i; f.netSeen = 0;
     const n = counts[key] = (counts[key] || 0) + 1; f.col = paletteFor(key, n - 1); f.trailCol = key === 'NINJA' ? '#eceaff' : f.col.glow;
     f.spawnAt(xs[k], 0); f.grounded = true; f.state = 'IDLE'; f.facing = xs[k] < 0 ? 1 : -1;
-    f.tagCol = game.teams ? TEAM_COL[s.team] : SLOT_COL[s.i]; f.tagText = s.type === 'cpu' ? 'CPU' : 'P' + (s.i + 1) + (netIsMine(s) ? ' · YOU' : '');
+    f.tagCol = game.teams ? TEAM_COL[s.team] : SLOT_COL[s.i]; f.tagText = slotName(s, s.i) + (!s.name && netIsMine(s) ? ' · YOU' : '');
     return f;
   });
   game.mode = 'fight'; game.countdown = 180; game.goT = 0; game.paused = false; game.winner = null; game.winTeam = null; game.hitstop = 0; game.slowT = 0; game.hintT = 600; game.punch = 0; game.dimT = 0; game.roll = 0; game.hypeF = -999; game.hypeV = 0; game.slowQ = 0; game.skyCut = 0; hideCutin();
-  showScreen(null); buildHUD(); SFX.beep(false); saveSlots();
+  showScreen(null); buildHUD(); setHint(); SFX.beep(false); if (!TUT.starting) saveSlots();
 }
-function toSelect() { if (NET.role === 'host') netSendAll(['back'], true); for (const f of fighters) disposeRig(f); fighters = []; projs = []; parts = []; game.mode = 'select'; game.paused = false; hideCutin(); $('clash').classList.add('hidden'); document.getElementById('hud').classList.add('hidden'); showScreen('select'); renderSelect(); }
+function toSelect() { tutStop(); if (NET.role === 'host') netSendAll(['back'], true); for (const f of fighters) disposeRig(f); fighters = []; projs = []; parts = []; game.mode = 'select'; game.paused = false; hideCutin(); $('clash').classList.add('hidden'); document.getElementById('hud').classList.add('hidden'); showScreen('select'); renderSelect(); }
 
 // =====================================================================
 //  STEP — fixed 60 Hz simulation
@@ -6905,7 +6969,7 @@ function step() {
   }
   if (NET.role === 'host') netCountInputs();
   keyPressed.clear();
-  simCore();
+  simCore(); if (TUT.on) tutTick();
   if (NET.role === 'host') netHostBroadcast();
 }
 // one 60 Hz simulation frame, after every fighter's inputs are in (shared by local play, the online host and online clients)
@@ -6959,7 +7023,7 @@ function selectStep() {
 const $ = id => document.getElementById(id);
 const screens = ['select', 'controls', 'pause', 'victory'];
 let controlsReturn = 'select';
-function showScreen(name) { for (const s of screens) $(s).classList.toggle('hidden', s !== name); }
+function showScreen(name) { document.body.classList.toggle('fight', !name); for (const s of screens) $(s).classList.toggle('hidden', s !== name); }
 function screenOpen(name) { return !$(name).classList.contains('hidden'); }
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600); }
 function setPaused(p) { game.paused = p && !NET.role; showScreen(p ? 'pause' : null); SFX.ui(); }   // online: the menu opens but the match keeps running for everyone
@@ -6967,7 +7031,7 @@ function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 function slotLabel(s) { return s.type === 'off' ? 'Off' : s.type === 'cpu' ? 'CPU' : s.type === 'net' ? 'Online' : 'Human'; }
 function renderSelect() {
   syncPreviews();
-  $('modeFFA').classList.toggle('on', !game.teams); $('modeTeams').classList.toggle('on', game.teams);
+  $('modeFFA').classList.toggle('on', !game.teams); $('modeTeams').classList.toggle('on', !!game.teams);
   const pads = [...safeGamepads()].filter(Boolean).length;
   const guest = NET.role === 'client';
   $('modeFFA').parentNode.classList.toggle('ro', guest);
@@ -6977,17 +7041,17 @@ function renderSelect() {
     const chip = (a, txt, cls = '', st = '') => ro || (remote && a !== 'team') ? `<span class="chip ro ${cls}" style="${st}">${txt}</span>` : `<button data-i="${i}" data-a="${a}" class="chip ${cls}" style="${st}">${txt}</button>`;
     if (s.type === 'off') return guest ? `<div class="slot off" style="--sc:${col}"><div class="sh"><b>P${i + 1}</b></div><p class="tiny">Open slot</p></div>`
       : `<div class="slot off" style="--sc:${col}"><div class="sh"><b>P${i + 1}</b></div><button class="add" data-i="${i}" data-a="type">+ Add fighter</button><p class="tiny">Human or CPU${NET.role === 'host' ? ' · friends who join take open slots' : ''}</p></div>`;
-    const sub = mine ? chip('input', esc(INPUT_NAME[NET.localInput] || 'Keyboard 1'))
+    const sub = mine ? chip('input', esc(TOUCH.on && NET.localInput === 'kb1' ? 'This phone' : INPUT_NAME[NET.localInput] || 'Keyboard 1'))
       : s.type === 'net' ? `<span class="chip ro">${esc(netPingText(i))}</span>`
-      : s.type === 'human' ? chip('input', esc(INPUT_NAME[s.input] || s.input)) : chip('lv', `CPU · ${LV_NAME[s.lv - 1]}`);
+      : s.type === 'human' ? chip('input', esc(TOUCH.on && s.input === 'kb1' ? 'This phone' : INPUT_NAME[s.input] || s.input)) : chip('lv', `CPU · ${LV_NAME[s.lv - 1]}`);
     const team = game.teams ? chip('team', `${TEAM_NAME[s.team]} team`, 'team', `--tc:${TEAM_COL[s.team]}`) : '';
     const typeChip = s.type === 'net' || ro ? `<span class="chip ghost ro">${mine ? 'You' : s.type === 'net' ? 'Online' : slotLabel(s)}</span>` : `<button data-i="${i}" data-a="type" class="chip ghost">${slotLabel(s)}</button>`;
     const lock = ro || remote ? ' disabled' : '';
-    return `<div class="slot" style="--sc:${col}"><div class="sh"><b>P${i + 1}</b>${typeChip}</div>
+    return `<div class="slot" style="--sc:${col}"><div class="sh"><b>${esc(s.type === 'cpu' ? 'P' + (i + 1) : slotName(s, i))}</b>${typeChip}</div>
       <div class="pick"><button data-i="${i}" data-a="prev" aria-label="Previous fighter"${lock}>‹</button><img alt="${esc(ch.name)}" src="${portraitURL(ROSTER[s.char], ch.col)}"><button data-i="${i}" data-a="next" aria-label="Next fighter"${lock}>›</button></div>
       <div class="nm">${esc(ch.name)}</div><div class="tt">${esc(ch.title)}</div><div class="row2">${sub}${team}</div></div>`;
   }).join('');
-  $('padInfo').textContent = pads ? `${pads} gamepad${pads > 1 ? 's' : ''} connected` : 'No gamepads detected — press a button on a controller to connect it';
+  $('padInfo').textContent = pads ? `${pads} gamepad${pads > 1 ? 's' : ''} connected` : 'Controllers work too, just press a button on one';
 }
 $('slots').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return; const i = +b.dataset.i, s = slots[i], a = b.dataset.a; SFX.ui();
@@ -7003,7 +7067,9 @@ $('slots').addEventListener('click', e => {
 });
 $('modeFFA').onclick = () => { if (NET.role === 'client') return; game.teams = false; saveSlots(); renderSelect(); SFX.ui(); };
 $('modeTeams').onclick = () => { if (NET.role === 'client') return; game.teams = true; saveSlots(); renderSelect(); SFX.ui(); };
-$('fightBtn').onclick = () => startMatch();
+$('fightBtn').onclick = () => { audioKick(); startMatch(); };
+$('learnBtn').onclick = () => { audioKick(); tutStart(); };
+$('tQuit').onclick = () => toSelect(); $('tSkip').onclick = () => tutNext();
 $('ctrlBtn').onclick = () => openControls('select');
 $('resumeBtn').onclick = () => setPaused(false);
 $('restartBtn').onclick = () => { setPaused(false); startMatch(); };
@@ -7044,15 +7110,85 @@ function syncVol() { SFX.setVol(+$('volume').value / 100, SFX.muted); for (const
 for (const id of ['volume', 'pVolume']) $(id).addEventListener('input', e => { audioKick(); const v = e.target.value; $('volume').value = $('pVolume').value = v; if (SFX.muted && +v > 0) SFX.muted = false; syncVol(); });
 for (const id of ['muteBtn', 'pMuteBtn']) $(id).onclick = () => { audioKick(); SFX.muted = !SFX.muted; syncVol(); };
 syncVol();
+// ---------- what to press, in the words of whatever the player is holding ----------
+const PAD_NAME = { move: 'Stick', left: 'Stick', up: 'Up', down: 'Down', jump: 'A', dodge: 'RB', guard: 'LB', atk: 'X', spc: 'B', smash: 'RT' }, TOUCH_NAME = { move: 'Left stick', up: 'Stick up', down: 'Stick down', jump: 'JUMP', dodge: 'DASH', guard: 'BLOCK', atk: 'HIT', spc: 'SKILL', smash: 'HEAVY' };
+function keyName(a) {
+  if (TOUCH.on) return TOUCH_NAME[a]; const src = NET.role === 'client' ? NET.localInput : (slots.find(s => s.type === 'human') || { input: 'kb1' }).input; if (src.startsWith('pad')) return PAD_NAME[a];
+  const b = BINDS[src] || BINDS.kb1, n = k => b[k][0] ? KEY_NICE(b[k][0]) : '?'; return a === 'move' ? n('left') + ' ' + n('right') : n(a);
+}
+const kbd = a => (a === 'move' && / /.test(keyName(a)) && !TOUCH.on ? keyName(a).split(' ') : [keyName(a)]).map(k => `<kbd>${esc(k)}</kbd>`).join('');
+function setHint() { $('hint').innerHTML = [['move', 'run'], ['jump', 'jump'], ['atk', 'hit'], ['smash', 'heavy'], ['spc', 'special'], ['dodge', 'dash'], ['guard', 'block']].map(q => `<span>${kbd(q[0])}${q[1]}</span>`).join('') + '<span>Add a direction to any attack</span>'; if (TUT.starting) game.hintT = 0; }
+// ---------- phones and tablets ----------
+function goFull() { if (!TOUCH.on || document.fullscreenElement) return; try { const q = document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); if (q && q.then) q.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => { })).catch(() => { }); } catch (e) { } }
+function touchOn() { if (TOUCH.on) return; TOUCH.on = true; document.body.classList.add('touch'); if (NET.localInput !== 'kb1') NET.localInput = 'kb1'; if (PXCAP > 1.25) { PXCAP = 1.25; onResize(); } if (SPR_K > 2) setArtRes(2); if (game.mode === 'select' && screenOpen('select')) renderSelect(); }      // a phone screen is small: finer art than this is only heat
+{
+  const dn = a => { if (!keyDown.has('T:' + a)) { keyDown.add('T:' + a); keyPressed.add('T:' + a); } }, up = a => keyDown.delete('T:' + a), DIR = ['left', 'right', 'up', 'down'];
+  const st = $('stick'), base = $('base'), knob = $('knob'); let id = null, ox = 0, oy = 0, R0 = 50;
+  const aim = e => { const dx = e.clientX - ox, dy = e.clientY - oy, d = Math.hypot(dx, dy), q = Math.min(1, R0 / (d || 1)); knob.style.transform = `translate(${dx * q}px,${dy * q}px)`; const far = d > R0 * .32, a = Math.atan2(dy, dx), c = Math.cos(a), n = Math.sin(a); const on = { left: far && c < -.42, right: far && c > .42, up: far && n < -.5, down: far && n > .5 }; for (const k of DIR) on[k] ? dn(k) : up(k); };
+  st.addEventListener('pointerdown', e => { e.preventDefault(); audioKick(); if (id !== null) return; id = e.pointerId; try { st.setPointerCapture(id); } catch (x) { } const b = base.getBoundingClientRect(); R0 = b.width * .5; ox = e.clientX; oy = e.clientY; base.style.translate = `${ox - b.left - b.width / 2}px ${oy - b.top - b.height / 2}px`; aim(e); });
+  st.addEventListener('pointermove', e => { if (e.pointerId === id) aim(e); });
+  const end = e => { if (e.pointerId !== id) return; id = null; base.style.translate = knob.style.transform = ''; DIR.forEach(up); }; st.addEventListener('pointerup', end); st.addEventListener('pointercancel', end);
+  for (const b of document.querySelectorAll('#touch button')) { const t = b.dataset.t, ks = t === 'ult' ? ['guard', 'spc'] : [t];
+    b.addEventListener('pointerdown', e => { e.preventDefault(); audioKick(); try { b.setPointerCapture(e.pointerId); } catch (x) { } b.classList.add('dn'); ks.forEach(dn); try { navigator.vibrate && navigator.vibrate(8); } catch (x) { } });
+    const off = () => { b.classList.remove('dn'); ks.forEach(up); }; b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); }
+  addEventListener('blur', () => { id = null; base.style.translate = knob.style.transform = ''; for (const b of document.querySelectorAll('#touch button')) b.classList.remove('dn'); });
+  addEventListener('touchstart', touchOn, { passive: true, once: true }); if (matchMedia('(pointer: coarse)').matches) setTimeout(touchOn, 0);
+}
+// ---------- learn to play: one thing at a time, against a fighter who does not hit back ----------
+const TUT = { on: false, starting: false, i: 0, wait: 0, s: {} };
+const inAct = (f, q) => f.state === 'ATTACK' && f.move && q(f.move);
+const TUT_STEPS = [
+  ['Run', 'Run left and right.', () => [[kbd('move'), 'run']], (m, d, s) => (s.d = (s.d || 0) + Math.abs(m.vx) / 60) > 300],
+  ['Jump', 'Jump, then jump again while you are in the air. You get 3 air jumps.', () => [[kbd('jump') + kbd('jump'), 'double jump']], m => !m.grounded && m.jumps < AIR_JUMPS],
+  ['Hit', 'Get close and keep tapping. Each hit you land leads into the next one.', () => [[kbd('atk') + kbd('atk') + kbd('atk'), 'combo']], m => m.cHits >= 3],
+  ['Launch them', 'Send them up, then jump after them and hit them in the air.', () => [[kbd('up') + kbd('atk'), 'launch'], [kbd('jump') + kbd('atk'), 'chase']], (m, d, s) => { if (inAct(m, v => v.key.startsWith('uj')) && m.hasHit) s.up = 1; return s.up && inAct(m, v => v.air && v.jStrike) && m.hasHit; }],
+  ['Heavy', 'Slow but huge. The higher their %, the further they fly. This is how you win.', () => [[kbd('smash'), 'heavy, hold it to charge']], (m, d) => { if (d.state !== 'HITSTUN') d.damage = Math.max(d.damage, 110); return inAct(m, v => v.sig) && m.hasHit; }],
+  ['Special', 'Every fighter has their own. A direction gives you a different one.', () => [[kbd('spc'), 'special'], [kbd('left') + kbd('spc'), 'side special']], m => inAct(m, v => v.special && !v.sig)],
+  ['Dodge and block', 'Dash away from trouble, then hold block. Tap block just before a hit to parry it.', () => [[kbd('dodge'), 'dash'], [kbd('guard'), 'block']], (m, d, s) => { if (['DASH', 'SPOTDODGE', 'AIRDODGE', 'ROLL'].includes(m.state)) s.a = 1; if (m.state === 'SHIELD' && m.stateT > 8) s.b = 1; return s.a && s.b; }],
+  ['Get back up', 'Knocked off the stage? This flies you back.', () => [[kbd('up') + kbd('spc'), 'fly up']], m => m.state === 'UP_SPECIAL' || inAct(m, v => v.flight)],
+  ['Ultimate', 'Hitting fills your 3 spark bars. When they are full, let it rip.', () => TOUCH.on ? [['<kbd>ULT!</kbd>', 'ultimate']] : [[kbd('guard') + '+ ' + kbd('spc'), 'ultimate']], (m, d, s) => { if (!s.u) m.meter = METER_MAX; if (inAct(m, v => v.key.startsWith('ult'))) s.u = 1; return s.u && !m.move; }]
+];
+function tutStart() {
+  if (NET.role) { toast('Leave the room first to use the tutorial.'); return; }
+  const keep = slots, me = Math.max(0, slots[0].type === 'human' ? slots[0].char : 0), inp = slots[0].type === 'human' ? slots[0].input : 'kb1', tm = game.teams;
+  slots = [{ type: 'human', input: inp, char: me, team: 0, lv: 1 }, { type: 'cpu', input: 'kb2', char: me === 1 ? 2 : 1, team: 1, lv: 1 }, { type: 'off', input: 'pad0', char: 2, team: 0, lv: 1 }, { type: 'off', input: 'pad1', char: 4, team: 1, lv: 1 }]; game.teams = false;
+  TUT.starting = true; try { startMatch(); } finally { TUT.starting = false; slots = keep; game.teams = tm; }
+  const d = fighters[1]; d.ai = { step() { clearInput(d.inp); } }; game.countdown = 0; game.goT = 0; document.body.classList.add('tut'); TUT.on = true; TUT.i = -1; tutNext();
+}
+function tutStop() { TUT.on = false; document.body.classList.remove('tut'); $('tut').classList.add('hidden'); }
+function tutNext() {
+  if (!TUT.on) return; TUT.i++; TUT.wait = 0; TUT.s = {}; const q = TUT_STEPS[TUT.i], el = $('tut'); el.classList.remove('hidden', 'ok'); $('tBar').classList.remove('hidden'); if ($('tEnd')) $('tEnd').classList.add('hidden');
+  $('tDots').innerHTML = TUT_STEPS.map((_, i) => `<i class="${i < TUT.i ? 'on' : ''}"></i>`).join('');
+  if (q) { $('tTitle').textContent = q[0]; $('tSay').textContent = q[1]; $('tKeys').innerHTML = q[2]().map(k => `<span>${k[0]}${k[1]}</span>`).join(''); return; }
+  try { localStorage.setItem('sparkclash.learned', '1'); } catch (e) { } SFX.ready(true);
+  $('tTitle').textContent = 'You are ready'; $('tSay').textContent = 'That is everything you need. The rest is practice and trash talk.'; $('tKeys').innerHTML = '';
+  $('tBar').classList.add('hidden'); let b = $('tEnd'); if (!b) { b = document.createElement('div'); b.id = 'tEnd'; b.className = 'bar'; b.innerHTML = '<button class="btn main" id="tFight">Fight an easy CPU</button><button class="btn" id="tMenu">Menu</button>'; el.append(b); $('tMenu').onclick = () => toSelect(); $('tFight').onclick = () => { const c = fighters[0] ? ROSTER.indexOf(fighters[0].key) : 0; toSelect(); slots[0].type = 'human'; slots[0].char = c; slots[1].type = 'cpu'; slots[1].lv = 1; slots[2].type = slots[3].type = 'off'; startMatch(); }; } b.classList.remove('hidden');
+}
+function tutTick() {
+  const m = fighters[0], d = fighters[1]; if (!m || !d) return; m.stocks = d.stocks = 3; if (m.state !== 'HITSTUN') m.damage = 0;
+  if (d.state !== 'HITSTUN' && d.damage > 60 && (TUT_STEPS[TUT.i] || [])[0] !== 'Heavy') d.damage = 20;
+  if (TUT.wait) { if (--TUT.wait === 0) tutNext(); return; }
+  const q = TUT_STEPS[TUT.i]; if (!q || game.countdown > 0 || !q[3](m, d, TUT.s)) return;
+  TUT.wait = TUT.i === TUT_STEPS.length - 1 ? 20 : 55; $('tut').classList.add('ok'); $('tTitle').textContent = 'Nice!'; const o = $('tDots').children[TUT.i]; if (o) o.className = 'on'; SFX.ready(false);
+}
 // ---------- victory ----------
+const SERIES = {};      // wins since this group sat down, so a rematch means something
 function showVictory() {
   const w = game.winner, teams = game.teams && game.winTeam !== null;
-  $('vTitle').textContent = !w ? 'NO CONTEST' : teams ? `${TEAM_NAME[game.winTeam].toUpperCase()} TEAM WINS` : `${w.ch.name} WINS`;
+  $('vTitle').textContent = !w ? 'NO CONTEST' : teams ? `${TEAM_NAME[game.winTeam].toUpperCase()} TEAM WINS` : `${/^(CPU|P\d)/.test(w.tagText) ? w.ch.name : w.tagText.toUpperCase()} WINS`;
   $('vTitle').style.color = !w ? '#fff' : teams ? TEAM_COL[game.winTeam] : w.col.glow;
   $('vArt').src = w ? portraitURL(w.key, w.col, true) : '';
+  const key = f => f.slot + ':' + f.tagText, side = f => game.teams ? TEAM_NAME[f.team] : key(f); if (w) SERIES[side(w)] = (SERIES[side(w)] || 0) + 1;
+  const sides = game.teams ? [0, 1].map(t => [TEAM_NAME[t], TEAM_COL[t], TEAM_NAME[t]]) : fighters.map(f => [f.tagText.replace(' · YOU', ''), f.tagCol, key(f)]), tot = sides.reduce((a, q) => a + (SERIES[q[2]] || 0), 0);
+  $('vScore').innerHTML = tot > 1 ? sides.map(q => `<span style="color:${q[1]}">${esc(q[0])} ${SERIES[q[2]] || 0}</span>`).join('<i>·</i>') : '';
+  const who = f => esc(f.tagText === 'CPU' ? f.ch.name : f.tagText.replace(' · YOU', '')), top = (g, min) => { let b = null; for (const f of fighters) if (g(f) >= min && (!b || g(f) > g(b))) b = f; return b; }, A = [];
+  if (w && !teams && w.stocks === 3) A.push(`Flawless: ${who(w)} never lost a stock`); else if (w && !teams && w.stocks === 1 && w.damage >= 70) A.push(`Clutch: ${who(w)} won it on ${Math.round(w.damage)}%`);
+  const bc = top(f => f.best || 0, 4); if (bc) A.push(`Longest combo: ${who(bc)}, ${bc.best} hits`);
+  const pr = top(f => f.parN || 0, 2); if (pr) A.push(`Best defence: ${who(pr)}, ${pr.parN} parries`);
+  $('vAwards').innerHTML = A.map(a => `<span>${a}</span>`).join('');
   const rows = fighters.slice().sort((a, b) => (b.stocks - a.stocks) || (b.kos - a.kos));
-  $('vStats').innerHTML = `<tr><th>Fighter</th><th>KOs</th><th>Falls</th><th>Damage dealt</th><th>Stocks left</th></tr>` + rows.map(f => `<tr><td><span class="dot" style="background:${f.tagCol}"></span>${esc(f.tagText)} · ${esc(f.ch.name)}</td><td>${f.kos}</td><td>${f.falls}</td><td>${Math.round(f.dealt)}%</td><td>${Math.max(0, f.stocks)}</td></tr>`).join('');
-  showScreen('victory');
+  $('vStats').innerHTML = `<tr><th>Fighter</th><th>KOs</th><th>Falls</th><th>Damage</th><th>Best combo</th><th>Stocks left</th></tr>` + rows.map(f => `<tr><td><span class="dot" style="background:${f.tagCol}"></span>${esc(f.tagText)} · ${esc(f.ch.name)}</td><td>${f.kos}</td><td>${f.falls}</td><td>${Math.round(f.dealt)}%</td><td>${f.best || 0}</td><td>${Math.max(0, f.stocks)}</td></tr>`).join('');
+  showScreen('victory'); netRefreshUI();
 }
 
 // =====================================================================
@@ -7088,6 +7224,7 @@ function updateHUD() {
     const bs = f.burstAvail ? 'BURST READY' : f.meter >= BURST_COST ? 'BURST: 2 BARS' : 'BURST USED';
     if (bs !== h.b) { h.b = bs; h.burst.classList.toggle('used', bs === 'BURST USED'); h.burst.textContent = bs; }
     const mt = Math.round(f.meter);
+    if (TOUCH.on && netIsMe(f)) $('tUlt').classList.toggle('on', mt >= METER_MAX);
     if (mt !== h.m) { h.m = mt; h.sg.forEach((el, i) => { const q = clamp((mt - i * BAR) / BAR, 0, 1); el.style.setProperty('--q', q); el.classList.toggle('on', q >= 1); }); h.sgBox.classList.toggle('max', mt >= METER_MAX); }
     const ch = f.cHits > 1 && f.cT > 0 ? f.cHits + ':' + Math.round(f.cDmg) : 0;
     if (ch !== h.ch) { if (ch) { const [b, sp, em] = h.cmb.children; b.textContent = f.cHits; sp.textContent = `HITS  ${Math.round(f.cDmg)}%`; em.textContent = comboRank(f); if (f.cHits !== h.chN) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } h.chN = f.cHits; } h.cmb.classList.toggle('on', !!ch); h.ch = ch; }
@@ -7148,22 +7285,31 @@ function netIsMine(s) {
   if (NET.role === 'host') return s.type === 'human' && slots.filter(x => x.type === 'human').length === 1;
   return false;
 }
-function netPingText(i) { const cl = NET.clients.find(c => c.slot === i); return cl && cl.rtt ? `Online · ${Math.round(cl.rtt)} ms` : 'Online player'; }
+const netIsMe = f => NET.role === 'client' ? f.slot === NET.mySlot : f.input === 'kb1';
+function netPingText(i) { const cl = NET.clients.find(c => c.slot === i); return cl && cl.ready ? 'Ready!' : cl && cl.rtt ? `Online · ${Math.round(cl.rtt)} ms` : 'Online player'; }
+const netWho = i => (slots[i] && slots[i].name) || 'P' + (i + 1);
+// a link that drops a friend straight into the room. Only a real web address can do that, not a saved file or a preview frame
+const netCanLink = () => /^https?:$/.test(location.protocol) && window.top === window && !/claude/.test(location.hostname);
+const netLink = () => location.origin + location.pathname + '?join=' + NET.code;
+function netReady() {
+  if (!NET.host || NET.rdy) return; NET.rdy = true; goFull(); netSend(NET.host.rel, ['ready']); netRefreshUI(); SFX.ui();
+}
+function netUrl(code) { try { const u = new URL(location.href); if (code) u.searchParams.set('join', code); else u.searchParams.delete('join'); history.replaceState(null, '', u); } catch (e) { } }
 function netSend(c, msg) { try { if (c && c.open) c.send(msg); } catch (e) { } }
 function netSendAll(msg, rel) { if (NET.role !== 'host') return; for (const cl of NET.clients) if (cl.slot >= 0) netSend(rel ? cl.rel : cl.fast, msg); }
 function netRefreshUI() {
   const on = !!NET.role, host = NET.role === 'host', guest = NET.role === 'client';
   $('hostBtn').classList.toggle('hidden', on); $('joinBtn').classList.toggle('hidden', on);
-  $('copyBtn').classList.toggle('hidden', !on); $('leaveBtn').classList.toggle('hidden', !on && !NET.peer);
+  $('copyBtn').classList.toggle('hidden', !host); $('inviteBtn').classList.toggle('hidden', !host || !netCanLink()); $('learnBtn').classList.toggle('hidden', on); $('leaveBtn').classList.toggle('hidden', !on && !NET.peer);
   const rc = $('roomCode'); rc.readOnly = on; if (on) rc.value = NET.code;
-  $('fightBtn').disabled = guest; $('fightBtn').textContent = guest ? 'Waiting for host…' : 'FIGHT!';
+  const inRoom = NET.clients.filter(c => c.slot >= 0), nr = inRoom.filter(c => c.ready).length;
+  for (const b of ['fightBtn', 'rematchBtn']) { $(b).disabled = guest && !!NET.rdy; $(b).textContent = guest ? (NET.rdy ? 'Waiting for host…' : b === 'fightBtn' ? "I'm ready" : 'Rematch!') : (b === 'fightBtn' ? 'FIGHT!' : 'Rematch') + (host && nr ? ` (${nr}/${inRoom.length} ready)` : ''); }
   $('restartBtn').classList.toggle('hidden', guest);
-  $('rematchBtn').disabled = guest; $('rematchBtn').textContent = guest ? 'Host starts the rematch' : 'Rematch';
   $('quitBtn').textContent = guest ? 'Leave room' : 'Character select';
   $('vSelectBtn').textContent = guest ? 'Leave room' : 'Character select';
   $('netBadge').classList.toggle('hidden', !on);
-  if (host) { const n = 1 + NET.clients.filter(c => c.slot >= 0).length; netStatus(n > 1 ? `Room ${NET.code} · Connected (${n}/4)` : `Room ${NET.code} · Waiting for players…`, n > 1 ? 'ok' : 'wait'); }
-  if (guest) netStatus(`Room ${NET.code} · You are P${NET.mySlot + 1} · ${game.mode === 'select' ? 'waiting for the host to start' : 'in match'}`, 'ok');
+  if (host) { const n = 1 + NET.clients.filter(c => c.slot >= 0).length; netStatus(n > 1 ? `${n} of 4 players in` : netCanLink() ? 'Send your friends the link. It puts them right in here.' : 'Tell your friends this code', n > 1 ? 'ok' : 'wait'); }
+  if (guest) netStatus(game.mode === 'select' ? 'You are in! Pick your fighter.' : 'In a match', 'ok');
 }
 function netErrText(err, what) {
   const t = err && err.type;
@@ -7182,7 +7328,7 @@ function netReset(msg, cls = '') {
   if (NET.stash) { slots = NET.stash.slots; game.teams = NET.stash.teams; NET.stash = null; }
   for (const f of fighters) { if (f.input === 'net') f.input = 'kb1'; }
   if (wasOn && game.mode !== 'select') toSelect(); else if (game.mode === 'select') renderSelect();
-  $('roomCode').value = ''; netRefreshUI(); netStatus(msg || '', cls);
+  NET.rdy = false; for (const k in SERIES) delete SERIES[k]; netUrl(''); $('roomCode').value = ''; netRefreshUI(); netStatus(msg || '', cls);
 }
 function netLeave() {
   if (NET.role === 'client' && NET.host) netSend(NET.host.rel, ['bye']);
@@ -7191,7 +7337,7 @@ function netLeave() {
 }
 // ---------- hosting ----------
 async function netHost() {
-  if (NET.role || NET.peer) return;
+  clearTimeout(NET.retry); if (NET.role || NET.peer) return;
   netStatus('Opening a room…', 'wait');
   try { await netLoadPeer(); } catch (e) { netStatus('Could not load PeerJS from unpkg.com — check your connection.', 'bad'); return; }
   netTryHost(0);
@@ -7231,13 +7377,13 @@ function netHostAccept(c) {
 function netHostSeat(cl) {
   if (cl.slot >= 0 || cl.gone) return;
   const reject = why => { netSend(cl.rel, ['full', why]); setTimeout(() => netHostDrop(cl), 400); };
-  if (game.mode !== 'select') return reject('A match is in progress. Try again when the host is back at character select.');
+  if (game.mode !== 'select') return reject('A match is in progress.');
   const i = slots.findIndex((s, k) => k > 0 && (s.type === 'off' || s.type === 'cpu'));   // P2 → P4, replacing CPU bots or empty seats
   if (i < 0) return reject('This room is full.');
   slots[i] = { type: 'net', input: 'net', char: slots[i].char, team: slots[i].team, lv: slots[i].lv };
   cl.slot = i;
   netSend(cl.rel, ['welcome', { slot: i, code: NET.code }]);
-  toast(`P${i + 1} joined the room`); SFX.ui();
+  toast('A friend joined!'); SFX.ready(false); for (const k in SERIES) delete SERIES[k];
   renderSelect(); netLobby();
 }
 function netHostDrop(cl) {
@@ -7246,7 +7392,7 @@ function netHostDrop(cl) {
   NET.clients = NET.clients.filter(c => c !== cl);
   if (NET.role !== 'host' || cl.slot < 0) return;
   const i = cl.slot, s = slots[i];
-  if (game.mode === 'select') { s.type = 'off'; toast(`P${i + 1} left the room`); }
+  if (game.mode === 'select') { s.type = 'off'; toast(`${netWho(i)} left the room`); }
   else {                                                         // mid-match: a CPU takes over so the room keeps playing
     s.type = 'cpu';
     const f = fighters.find(x => x.slot === i);
@@ -7269,20 +7415,22 @@ function netHostData(cl, d) {
       const s = slots[cl.slot], o = d[1] || {};
       if (Number.isInteger(o.char) && o.char >= 0 && o.char < ROSTER.length) s.char = o.char;
       if (o.team === 0 || o.team === 1) s.team = o.team;
+      if (typeof o.name === 'string') s.name = cleanName(o.name);
       renderSelect(); netLobby(); break;
     }
+    case 'ready': if (cl.slot >= 0 && !cl.ready) { cl.ready = true; toast(`${netWho(cl.slot)} is ready`); SFX.ui(); if (game.mode === 'select') renderSelect(); netRefreshUI(); } break;
     case 'bye': netHostDrop(cl); break;
   }
 }
 function netLobby() {
   if (NET.role !== 'host') return;
-  const msg = ['lobby', { slots: slots.map(s => ({ type: s.type, char: s.char, team: s.team, lv: s.lv, input: s.type === 'human' ? s.input : 'net' })), teams: game.teams }];
+  const msg = ['lobby', { slots: slots.map(s => ({ type: s.type, char: s.char, team: s.team, lv: s.lv, name: s.name || '', input: s.type === 'human' ? s.input : 'net' })), teams: game.teams }];
   netSendAll(msg, true); netRefreshUI();
 }
 function netHostStart() {
   NET.mid++; NET.hf = 0;
-  for (const cl of NET.clients) cl.seen = cl.cnt;          // ignore presses made in the lobby
-  netSendAll(['start', { mid: NET.mid, slots: slots.map(s => ({ type: s.type, char: s.char, team: s.team, lv: s.lv, input: s.type === 'human' ? s.input : 'net' })), teams: game.teams }], true);
+  for (const cl of NET.clients) { cl.seen = cl.cnt; cl.ready = false; }          // ignore presses made in the lobby
+  netSendAll(['start', { mid: NET.mid, slots: slots.map(s => ({ type: s.type, char: s.char, team: s.team, lv: s.lv, name: s.name || '', input: s.type === 'human' ? s.input : 'net' })), teams: game.teams }], true);
   netRefreshUI();
 }
 // input packets: 10 actions → held bitmask + a 3-bit press counter per action (loss- and reorder-proof)
@@ -7332,7 +7480,7 @@ function netHostBroadcast() {
 }
 // ---------- joining ----------
 async function netJoin() {
-  if (NET.role || NET.peer) return;
+  clearTimeout(NET.retry); if (NET.role || NET.peer) return;
   const code = $('roomCode').value.toUpperCase().replace(/[^A-Z]/g, '');
   $('roomCode').value = code;
   if (code.length !== 4) { netStatus('Type the 4-letter room code first.', 'bad'); $('roomCode').focus(); return; }
@@ -7355,7 +7503,7 @@ async function netJoin() {
   });
   peer.on('disconnected', () => { });                   // signalling lost: the direct connection to the host keeps working
   peer.on('error', err => {
-    if (err.type === 'peer-unavailable') fail(`No room called ${code} is open right now.`);
+    if (err.type === 'peer-unavailable') fail(`That room has closed. Ask your friend for a new link.`);
     else if (NET.role !== 'client') fail(netErrText(err, 'be joined'));
   });
 }
@@ -7374,19 +7522,20 @@ function netClientData(d) {
     case 'welcome':
       netStashSlots(); NET.role = 'client'; NET.mySlot = d[1].slot; NET.code = d[1].code; NET.lastRx = netNow();
       if (game.mode !== 'select') toSelect();
-      toast(`Joined room ${NET.code} as P${NET.mySlot + 1}`); SFX.ui(); netRefreshUI(); renderSelect(); break;
+      NET.rdy = false; netUrl(NET.code); if (myName) netSend(NET.host.rel, ['pick', { name: myName }]); else setTimeout(() => $('myName').focus(), 50);
+      toast('You are in! Pick your fighter.'); SFX.ui(); netRefreshUI(); renderSelect(); break;
     case 'lobby':
       slots = d[1].slots; game.teams = !!d[1].teams;
       if (game.mode === 'select') renderSelect(); netRefreshUI(); break;
     case 'start': {
-      const o = d[1]; slots = o.slots; game.teams = !!o.teams; NET.mid = o.mid;
+      NET.rdy = false; const o = d[1]; slots = o.slots; game.teams = !!o.teams; NET.mid = o.mid;
       NET.q = NET.early.filter(p => p[1] === o.mid).sort((a, b) => a[2] - b[2]); NET.early = []; NET.lf = 0; NET.stall = 0; NET.go = false;
       NET.starting = true; try { startMatch(); } finally { NET.starting = false; }
       netRefreshUI(); break;
     }
-    case 'back': if (game.mode !== 'select') toSelect(); netRefreshUI(); break;
+    case 'back': NET.rdy = false; if (game.mode !== 'select') toSelect(); netRefreshUI(); break;
     case 'drop': { const f = bySlot(d[1]); if (f) { f.tagText = 'CPU'; if (f.rig) f.rig.setTag('CPU', f.tagCol); if (f.hud) f.hud.card.querySelector('.tag').textContent = 'CPU'; } toast(`P${d[1] + 1} disconnected — a CPU took over`); break; }
-    case 'full': netReset(d[1] || 'The room is full.', 'bad'); break;
+    case 'full': { const code = NET.code; netReset(d[1] || 'The room is full.', 'bad'); if (/in progress/.test(d[1] || '')) { netStatus('They are mid-match. You will get in as soon as it ends.', 'wait'); $('roomCode').value = code; NET.retry = setTimeout(netJoin, 5000); } break; }
     case 'closed': netReset('The host closed the room.', 'bad'); break;
     case 'P': netSend(NET.host.fast, ['Q', d[1]]); break;
     case 'q': { const r = netNow() - d[1]; NET.rtt = NET.rtt ? lerp(NET.rtt, r, 0.3) : r; break; }
@@ -7513,8 +7662,15 @@ $('copyBtn').onclick = async () => {
   let ok = false;
   try { await navigator.clipboard.writeText(code); ok = true; } catch (e) { }
   if (!ok) { const rc = $('roomCode'); rc.readOnly = false; rc.select(); try { ok = document.execCommand('copy'); } catch (e) { } rc.readOnly = true; rc.blur(); }
-  toast(ok ? `Room code ${code} copied — friends open this page and press Join Room` : `Room code: ${code}`); SFX.ui();
+  toast(ok ? `Code ${code} copied` : `Room code: ${code}`); SFX.ui();
 };
+$('inviteBtn').onclick = async () => {
+  const url = netLink(); SFX.ui(); if (TOUCH.on && navigator.share) { try { await navigator.share({ title: 'Spark Clash', text: 'Fight me', url }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('Link copied. Paste it to your friends.'); } catch (e) { toast(url); }
+};
+$('myName').value = myName;
+$('myName').addEventListener('input', e => { myName = cleanName(e.target.value); try { localStorage.setItem(NAME_KEY, myName); } catch (x) { } if (NET.role === 'client') { netSend(NET.host.rel, ['pick', { name: myName }]); return; } if (NET.role) netLobby(); if (game.mode === 'select') renderSelect(); });
+$('myName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
 addEventListener('pagehide', () => { if (NET.role === 'client' && NET.host) netSend(NET.host.rel, ['bye']); if (NET.role === 'host') netSendAll(['closed'], true); });
 for (const s of slots) if (s.type === 'net') s.type = 'off';          // a saved online seat means nothing after a reload
 netRefreshUI();
@@ -7541,7 +7697,7 @@ setInterval(() => {
   let n = 0; while (acc >= dt && n < 60) { step(); acc -= dt; n++; } if (n === 60) acc = 0;
 }, 50);
 window.__sp_Fighter = Fighter; window.__sp_getMove = getMove; window.__sp_start = startMove; window.__sp_doSmash = doSmash; window.__sp_samplePose = samplePose; window.__sp_cj = computeJoints; window.__sp_chains = updateChains; window.__sp_dispose = disposeRig; window.__sp_trailPts = trailPts; window.__sp_sig = (f, d) => SIGS[f.key][d](f);
-window.__scNet = NET;
+window.__scNet = NET; window.__scTut = TUT; window.__scTouch = touchOn;
 window.__sparkclash = { game, get fighters() { return fighters; }, step, startMatch, toSelect, keyDown, keyPressed, cam, get projs() { return projs; }, get slots() { return slots; }, renderFrame, renderer, scene, camera, SFX, SND, updateHUD, setArtRes };
 function boot(d) {
   if (d && Array.isArray(d.slots)) { slots = d.slots; game.teams = !!d.teams; }
@@ -7549,6 +7705,8 @@ function boot(d) {
   if (qs.get('cpu')) { slots[0].type = 'cpu'; slots[1].type = 'cpu'; if (qs.get('n') === '4') { slots[2].type = slots[3].type = 'cpu'; } }
   showScreen('select'); renderSelect();
   if (qs.get('cpu')) startMatch();
+  try { if (localStorage.getItem('sparkclash.learned')) $('learnBtn').textContent = 'How to play'; } catch (e) { }
+  const jc = (qs.get('join') || '').toUpperCase().replace(/[^A-Z]/g, ''); if (jc.length === 4) { $('roomCode').value = jc; netJoin(); }
   requestAnimationFrame(frame);
 }
 try { window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {}); } catch (e) { boot({}); }
