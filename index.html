@@ -345,13 +345,21 @@ let W = innerWidth, H = innerHeight;
 const STAGE = {
   left: -430, right: 430, top: 0, bottom: 250,
   plats: [{ x1: -290, x2: -110, y: -140 }, { x1: 110, x2: 290, y: -140 }, { x1: -85, x2: 85, y: -272 }],
-  blast: { l: -1180, r: 1180, t: -940, b: 780 }
+  blast: { l: -1180, r: 1180, t: -940, b: 780 }, k: 1
 };
 const MAPS = [
   { name: 'Sunset Coliseum', plats: STAGE.plats, block: [[.50, .35, .56], [.30, .17, .38], [.62, .30, .38]], plat: [[.60, .42, .62], [.26, .14, .35], [.62, .30, .38]], trim: [1, .74, .44], rock: [.24, .12, .31] },
   { name: 'Moonlit Harbour', plats: [{ x1: -165, x2: 165, y: -150 }], block: [[.36, .47, .58], [.15, .23, .37], [.24, .38, .50]], plat: [[.55, .47, .44], [.25, .18, .20], [.36, .27, .27]], trim: [.72, .95, .98], rock: [.10, .17, .29] },
   { name: 'Blossom Shrine', plats: [{ x1: -330, x2: -170, y: -112 }, { x1: -72, x2: 88, y: -212 }, { x1: 180, x2: 330, y: -150 }], block: [[.62, .58, .70], [.40, .27, .38], [.58, .42, .50]], plat: [[.80, .36, .33], [.46, .14, .18], [.60, .22, .24]], trim: [1, .93, .82], rock: [.30, .20, .32] }
 ];
+// The island grows with the number of fighters: a duel keeps the original size, every extra fighter adds a little more floor.
+// Platforms keep their layout, and the blast zones move out with the edge so the space off the stage always plays the same.
+const STAGE_W = 430, STAGE_OFF = 750, STAGE_GROW = [1, 1, 1, 1.12, 1.24, 1.35];
+function sizeStage(n, plats) {
+  const k = STAGE_GROW[clamp(n | 0, 0, STAGE_GROW.length - 1)]; STAGE.k = k; STAGE.right = Math.round(STAGE_W * k); STAGE.left = -STAGE.right; STAGE.blast.r = STAGE.right + STAGE_OFF; STAGE.blast.l = -STAGE.blast.r;
+  const q = v => sign(v) * Math.round(Math.abs(v) * k);
+  STAGE.plats = k === 1 ? plats : plats.map(p => ({ x1: q(p.x1), x2: q(p.x2), y: p.y })); for (const L of LEDGES) L.x = L.side * STAGE.right;
+}
 const LEDGES = [{ x: STAGE.left, y: STAGE.top, side: -1, occ: null }, { x: STAGE.right, y: STAGE.top, side: 1, occ: null }];
 let dynPlats = [];
 const allPlats = () => dynPlats.length ? STAGE.plats.concat(dynPlats) : STAGE.plats;
@@ -4719,7 +4727,7 @@ function resetGear(f) {
 }
 function respawn(f) {
   const keep = { stocks: f.stocks, kos: f.kos, falls: f.falls, dealt: f.dealt, meter: f.meter, stale: f.stale, team: f.team };
-  f.spawnAt([-90, 90, -220, 220][f.slot] || 0, -330);
+  f.spawnAt(([-90, 90, -220, 220][f.slot] || 0) * STAGE.k, -330);
   Object.assign(f, keep); f.damage = 0; f.burstAvail = true; f.shieldHP = 100; f.lastHitBy = null;
   f.facing = f.x < 0 ? 1 : -1;
   setState(f, 'RESPAWN');
@@ -6725,8 +6733,12 @@ function buildWorld() {
   const block = new THREE.Mesh(new THREE.BoxGeometry(w, h, 3.24), stone(...MAPS[0].block, w, h, 1)); WORLD.block = block; block.position.set(0, -h / 2, 0); block.add(new THREE.Mesh(block.geometry, ink)); scene.add(block);
   const under = new THREE.ShaderMaterial({ fog: false, uniforms: U3, vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 vP; uniform float uH; uniform vec3 uTint, uRock; void main(){ vec3 c = vP.x > 0.0 ? uRock : uRock * 0.66; c = mix(c, c * 0.45 + uTint * 0.05, uH); gl_FragColor = vec4(c, 1.0); }' });
   const ROCK = new THREE.ConeGeometry(1, 1, 5);
-  for (const [x, sx, sy] of [[-3.3, 0.8, 1.7], [-1.9, 1.15, 2.9], [0, 1.5, 4.2], [1.8, 1.2, 3.1], [3.3, 0.8, 1.5]]) { const cr = new THREE.Mesh(ROCK, under); cr.scale.set(sx, sy, 1.1); cr.rotation.x = Math.PI; cr.position.set(x * w / 8, -h - sy / 2 + 0.05, 0); cr.add(new THREE.Mesh(ROCK, ink)); scene.add(cr); }
-  for (const L of LEDGES) { const g = new THREE.Mesh(SPH_LO, basic('#ffe9b8')); g.scale.setScalar(0.06); g.position.set(L.x * U, 0.02, 1.62); scene.add(g); }
+  for (const [x, sx, sy] of [[-3.3, 0.8, 1.7], [-1.9, 1.15, 2.9], [0, 1.5, 4.2], [1.8, 1.2, 3.1], [3.3, 0.8, 1.5]]) { const cr = new THREE.Mesh(ROCK, under); (WORLD.rocks = WORLD.rocks || []).push([cr, x * w / 8, sx]); cr.scale.set(sx, sy, 1.1); cr.rotation.x = Math.PI; cr.position.set(x * w / 8, -h - sy / 2 + 0.05, 0); cr.add(new THREE.Mesh(ROCK, ink)); scene.add(cr); }
+  for (const L of LEDGES) { const g = new THREE.Mesh(SPH_LO, basic('#ffe9b8')); g.scale.setScalar(0.06); g.position.set(L.x * U, 0.02, 1.62); scene.add(g); (WORLD.lips = WORLD.lips || []).push([g, L]); }
+  WORLD.setWidth = () => {      // new stone, not stretched stone: the bricks and the trim keep their size
+    const w = (STAGE.right - STAGE.left) * U, u = block.material.uniforms.uSz.value; if (Math.abs(u.x - w) < 1e-6) return; u.x = w;
+    block.geometry.dispose(); block.geometry = new THREE.BoxGeometry(w, h, 3.24); block.children[0].geometry = block.geometry;
+    for (const [m, x, sx] of WORLD.rocks) { m.position.x = x * STAGE.k; m.scale.x = sx * STAGE.k; } for (const [m, L] of WORLD.lips) m.position.x = L.x * U; };
   WORLD.setPlats = () => { for (const m of WORLD.plats || []) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } WORLD.plats = STAGE.plats.map(p => { const pw = (p.x2 - p.x1) * U, pl = new THREE.Mesh(new THREE.BoxGeometry(pw, 0.15, 1.9), stone(...MAPS[WORLD.uMap.value].plat, pw, 0.15, 0)); pl.position.set((p.x1 + p.x2) / 2 * U, -p.y * U - 0.075, 0); pl.add(new THREE.Mesh(pl.geometry, ink)); scene.add(pl); return pl; }); }; WORLD.setPlats();
   // embers rising through the arena
   const N = 46, pos = new Float32Array(N * 3), sd = new Float32Array(N); for (let i = 0; i < N; i++) { pos[i * 3] = ((i * 7.31) % 1 - 0.5) * 30 + ((i * 3.7) % 5) - 2.5; pos[i * 3 + 1] = 0; pos[i * 3 + 2] = -9 + (i * 5.3) % 8; sd[i] = (i * 0.6180339) % 1; }
@@ -6747,7 +6759,7 @@ function updateWorld3D(fdt) {
 }
 const _wn0 = scene.children.length;
 function setMap(i) {
-  i = clamp(i | 0, 0, MAPS.length - 1); const m = MAPS[i]; if (WORLD.uMap.value === i && STAGE.plats === m.plats) return; WORLD.uMap.value = i; STAGE.plats = m.plats; WORLD.uTrim.value.set(...m.trim); WORLD.uRock.value.set(...m.rock);
+  const n = slots.filter(s => s.type !== 'off').length, key = (i = clamp(i | 0, 0, MAPS.length - 1)) + '|' + STAGE_GROW[Math.min(n, STAGE_GROW.length - 1)], m = MAPS[i]; if (WORLD.mapKey === key) return; WORLD.mapKey = key; WORLD.uMap.value = i; sizeStage(n, m.plats); WORLD.setWidth(); WORLD.uTrim.value.set(...m.trim); WORLD.uRock.value.set(...m.rock);
   const u = WORLD.block.material.uniforms; u.uTop.value.set(...m.block[0]); u.uFront.value.set(...m.block[1]); u.uSide.value.set(...m.block[2]); WORLD.setPlats();
 }
 buildWorld();
@@ -7042,12 +7054,13 @@ function updateCamera3D(list, fdt) {
   let minX = -170, maxX = 170, minY = -230, maxY = 40;
   for (const f of list) {
     if (f.state === 'DEAD') continue;
-    const en = f.move && f.move.enter !== undefined, x = en ? f.move.enter : clamp(f.x, -1000, 1000), y = en ? -60 : clamp(f.y, -720, 560);
+    const en = f.move && f.move.enter !== undefined, x = en ? f.move.enter : clamp(f.x, STAGE.blast.l + 180, STAGE.blast.r - 180), y = en ? -60 : clamp(f.y, -720, 560);
     minX = Math.min(minX, x - 50); maxX = Math.max(maxX, x + 50); minY = Math.min(minY, y - f.h - 50); maxY = Math.max(maxY, y + 30);
   }
   const aspect = W / Math.max(1, H), padX = 92, padY = 88;
   const halfH = Math.max((maxY - minY) / 2 + padY, ((maxX - minX) / 2 + padX) / aspect) * U;
-  let fov = clamp(2 * Math.atan(halfH / CAM_Z) / D2R, FOV_MIN, FOV_MAX);
+  const far = Math.atan(Math.tan(FOV_MAX * D2R / 2) * (1 + (STAGE.right - STAGE_W) / 621)) * 2 / D2R;      // a wider island may pull the camera back just enough to keep the same view past its edges
+  let fov = clamp(2 * Math.atan(halfH / CAM_Z) / D2R, FOV_MIN, far);
   let cx = (minX + maxX) / 2, cy = (minY + maxY) / 2 + 30, boost = 0, bx = 0, by = 0, cz = 0, wide = 0;
   for (const f of list) if ((f.state === 'ATTACK' || f.state === 'UP_SPECIAL') && f.move && f.move.sig && f.moveF <= f.move.sig + 2) { const p = clamp((f.moveF + (f.chargeHeld ? f.charge * 0.5 : 0)) / f.move.sig, 0, 1); if (p > boost) { boost = p; bx = f.x; by = f.y - f.h * 0.6; } }
   for (const f of list) if (f.state === 'ATTACK' && f.move && f.move.jStrike && f.comboType && f.hasHit && f.maxSteps > 1) {   // a string in progress: the camera leans in a little more each hit
@@ -7320,7 +7333,7 @@ function startMatch() {
   for (const f of fighters) disposeRig(f);
   for (const p of previews) if (p && p.rig) { p.rig.hide(); for (const g of p.gpool) g.hide(); if (p.orbMesh) p.orbMesh.visible = false; }
   projs = []; parts = []; dynPlats = []; LEDGES.forEach(L => L.occ = null);
-  const xs = { 2: [-200, 200], 3: [-260, 0, 260], 4: [-300, -100, 100, 300], 5: [-340, -170, 0, 170, 340] }[act.length];
+  const xs = { 2: [-200, 200], 3: [-260, 0, 260], 4: [-300, -100, 100, 300], 5: [-340, -170, 0, 170, 340] }[act.length].map(x => Math.round(x * STAGE.k));
   const counts = {};
   fighters = act.map((s, k) => {
     const key = ROSTER[s.char], f = new Fighter(s.i, key, s.type === 'cpu' && NET.role !== 'client', s.lv);   // online clients never run AI: the host relays every fighter's inputs
@@ -7428,7 +7441,7 @@ function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 function slotLabel(s) { return s.type === 'off' ? 'Off' : s.type === 'cpu' ? 'CPU' : s.type === 'net' ? 'Online' : 'Human'; }
 function renderSelect() {
   syncPreviews();
-  $('modeFFA').classList.toggle('on', !game.teams); $('modeTeams').classList.toggle('on', !!game.teams); $('modeMap').textContent = game.map >= 0 ? MAPS[game.map].name : 'Map: Random'; if (game.map >= 0) setMap(game.map);
+  $('modeFFA').classList.toggle('on', !game.teams); $('modeTeams').classList.toggle('on', !!game.teams); $('modeMap').textContent = game.map >= 0 ? MAPS[game.map].name : 'Map: Random'; if (game.mode === 'select') setMap(game.map >= 0 ? game.map : WORLD.uMap.value);
   const pads = [...safeGamepads()].filter(Boolean).length;
   const guest = NET.role === 'client';
   $('modeFFA').parentNode.classList.toggle('ro', guest);
@@ -8134,7 +8147,7 @@ setInterval(() => {
 }, 50);
 window.__sp_Fighter = Fighter; window.__sp_getMove = getMove; window.__sp_start = startMove; window.__sp_doSmash = doSmash; window.__sp_samplePose = samplePose; window.__sp_cj = computeJoints; window.__sp_chains = updateChains; window.__sp_dispose = disposeRig; window.__sp_trailPts = trailPts; window.__sp_sig = (f, d) => SIGS[f.key][d](f);
 window.__scNet = NET; window.__scTut = TUT; window.__scTouch = touchOn;
-window.__sparkclash = { game, get map() { return WORLD.uMap.value; }, get plats() { return STAGE.plats.length; }, get fighters() { return fighters; }, step, startMatch, toSelect, keyDown, keyPressed, cam, get projs() { return projs; }, get slots() { return slots; }, renderFrame, renderer, scene, camera, SFX, SND, updateHUD, setArtRes, QL, PACE, setQuality, warmUp };
+window.__sparkclash = { game, get map() { return WORLD.uMap.value; }, get plats() { return STAGE.plats.length; }, STAGE, LEDGES, get fighters() { return fighters; }, step, startMatch, toSelect, keyDown, keyPressed, cam, get projs() { return projs; }, get slots() { return slots; }, renderFrame, renderer, scene, camera, SFX, SND, updateHUD, setArtRes, QL, PACE, setQuality, warmUp };
 function boot(d) {
   if (d && Array.isArray(d.slots)) { slots = seat(d.slots); game.teams = !!d.teams; }
   onResize(); camS.fov = 17; camS.y = -0.55;
