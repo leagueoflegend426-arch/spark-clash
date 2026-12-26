@@ -212,7 +212,7 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
   <div class="head"><h1 class="logo">SPARK CLASH</h1><p>Up to 5 fighters · 3 stocks · last one standing wins</p></div>
   <div class="modes" role="group" aria-label="Match mode"><button id="modeFFA">Free-for-all</button><button id="modeTeams">Teams</button><button id="modeMap" title="Tap to change the map">Map: Random</button></div>
   <div id="slots"></div>
-  <div class="bar"><button class="btn" id="learnBtn">Learn to play (1 min)</button><button class="btn main" id="fightBtn">FIGHT!</button><button class="btn" id="ctrlBtn">Controls</button></div>
+  <div class="bar"><button class="btn" id="learnBtn">Learn to play (1 min)</button><button class="btn main" id="fightBtn">FIGHT!</button><button class="btn" id="ctrlBtn">Controls</button><button class="btn" id="picBtn">Picture: Auto</button></div>
   <div class="online" id="online" role="group" aria-label="Online multiplayer">
     <input id="myName" maxlength="10" placeholder="Your name" aria-label="Your name" autocomplete="off" spellcheck="false">
     <button class="btn" id="hostBtn">Play with friends</button>
@@ -258,7 +258,7 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
       <b>Z in hitstun</b><span>tech roll off the ground or a wall</span>
     </div>
     <div class="vol"><button class="btn" id="pMuteBtn" aria-label="Mute"><span>Mute</span></button><label>Master volume <input id="pVolume" type="range" min="0" max="100"></label></div>
-    <div class="bar"><button class="btn main" id="resumeBtn">Resume</button><button class="btn" id="restartBtn">Restart</button><button class="btn" id="pauseCtrlBtn">Controls</button><button class="btn" id="quitBtn">Character select</button></div>
+    <div class="bar"><button class="btn main" id="resumeBtn">Resume</button><button class="btn" id="restartBtn">Restart</button><button class="btn" id="pauseCtrlBtn">Controls</button><button class="btn" id="pausePicBtn">Picture: Auto</button><button class="btn" id="quitBtn">Character select</button></div>
   </div>
 </div>
 <div id="victory" class="screen dim hidden">
@@ -5791,7 +5791,7 @@ let SPR_K = (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory
 let SPR_N = Math.round(416 * SPR_K), SPR_CX = SPR_N / 2, SPR_CY = Math.round(290 * SPR_K); const SPR_MAX = 18, CROPS = [168, 256, 416], FULLCROP = new THREE.Vector3(0, 0, 1);
 function setQuality(l, keep) {
   QL.l = clamp(l, 0, QL.pr.length - 1); if (!QL.k) QL.k = SPR_K; const k = QL.k * QL.kk[QL.l]; if (Math.abs(k - SPR_K) > .01) setArtRes(k); onResize();
-  if (keep) try { localStorage.setItem('sparkclash.q', JSON.stringify([QL.l, Date.now(), innerWidth * devicePixelRatio | 0])); } catch (e) { }
+  if (keep) try { localStorage.setItem('sparkclash.q2', JSON.stringify([QL.l, Date.now(), innerWidth * devicePixelRatio | 0])); } catch (e) { }
 }
 function setArtRes(k) {                         // same world size, different pixel count: used when a machine can't keep up
   SPR_K = k; SPR_N = Math.round(416 * k); SPR_CX = SPR_N / 2; SPR_CY = Math.round(290 * k);
@@ -8183,7 +8183,7 @@ netRefreshUI();
 // =====================================================================
 let acc = 0, last = performance.now();
 // PACE: per = this screen's own refresh interval. Browser frame times wobble by a millisecond or two; the picture must not
-const PACE = { per: 1 / 60, debt: 0, off: 0, lock: false, div: 1, n: 0, win: 0, slow: 0, cnt: 0, skip: .8 };
+const PACE = { per: 1 / 60, debt: 0, off: 0, lock: false, div: 1, n: 0, win: 0, slow: 0, cnt: 0, skip: 1.6, bad: 0, good: 0, hold: 8, since: 99, futile: 0, trial: null };
 function pace(el) {
   const k = PACE; k.n++;
   if (el > .0005 && el < k.per * 1.5 && el > k.per * .5) { k.per += (el - k.per) * .03; k.off = 0; } else if (el > .0005 && el < .06 && ++k.off > 24) { k.per = el; k.off = 0; }
@@ -8193,12 +8193,31 @@ function pace(el) {
   const lock = Math.abs(k.per - dt) < (k.lock ? .0011 : .0006) && !(game.slowT > 0) && NET.role !== 'client';      // a 60 Hz screen: one step of the game per picture, always the newest one
   k.lock = lock; return lock && n >= 1 && n < 5 ? n * dt : use;
 }
-// under ~46 fps for a third of the time: take a step down in sharpness, never the speed of the game
+// Under ~46 fps for a third of the time, twice running: a step down in sharpness, never the speed of the game. It is only ever a loan:
+// once the machine keeps up again the sharpness comes back, and if a softer picture did not help (a browser saving battery at 30 fps,
+// a slow processor) it is given straight back, because then all it did was look worse.
+const SHARP = { on: false };
 function watchSpeed(el) {      // counted in seconds, so a very slow machine is not left waiting longest
-  const k = PACE; if (game.mode !== 'fight' || document.hidden || el > .24) { k.win = k.slow = k.cnt = 0; k.skip = .8; return; }
+  const k = PACE; if (SHARP.on) return; if (game.mode !== 'fight' || document.hidden || el > .24) { k.win = k.slow = k.cnt = 0; k.skip = 1.6; return; }
   if (k.skip > 0) { k.skip -= el; return; }
-  k.win += el; k.cnt++; if (el > .0225) k.slow++;
-  if (k.win >= 1.4) { if (k.slow > k.cnt * .33 && QL.l < QL.pr.length - 1) { setQuality(QL.l + 1, true); k.skip = .6; } k.win = k.slow = k.cnt = 0; }
+  k.win += el; k.cnt++; if (el > .0225) k.slow++; if (k.futile > 0) k.futile -= el; k.since += el;
+  if (k.win < 1.4) return;
+  const share = k.slow / k.cnt, avg = k.win / k.cnt, l = QL.l, max = QL.pr.length - 1; k.win = k.slow = k.cnt = 0;
+  if (share > .33) {
+    k.good = 0; k.bad++; const t = k.trial;
+    if (t && l - t.l >= 2 && avg > t.avg * .92) { k.trial = null; k.bad = 0; k.futile = 180; k.skip = .6; setQuality(t.l, true); return; }      // softer, and no faster
+    if (t && l - t.l >= 2) k.trial = null;
+    if (k.futile > 0 || l >= max || (k.bad < 2 && !k.trial)) return;
+    if (k.since < 8) k.hold = Math.min(240, k.hold * 2);      // it had only just been turned up: wait longer before trying that again
+    if (!k.trial) k.trial = { l, avg }; k.bad = 0; k.skip = .6; setQuality(l + 1, true);
+  } else {
+    k.bad = 0; k.trial = null; k.good = share < .05 ? k.good + 1.4 : 0;
+    if (l > 0 && k.good >= k.hold) { k.good = 0; k.since = 0; k.skip = .6; setQuality(l - 1, true); }
+  }
+}
+function setSharp(on, quiet) {
+  SHARP.on = !!on; Object.assign(PACE, { win: 0, slow: 0, cnt: 0, bad: 0, good: 0, trial: null, futile: 0 }); if (on || !quiet) setQuality(0, true);
+  for (const id of ['picBtn', 'pausePicBtn']) $(id).textContent = 'Picture: ' + (on ? 'Always sharp' : 'Auto'); try { localStorage.setItem('sparkclash.sharp', on ? '1' : '0'); } catch (e) { }
 }
 // every shader and picture the fight will need, made while the menu is up. The first hit, the first launch off the screen and
 // the first ultimate used to stop the game to build theirs
@@ -8230,7 +8249,7 @@ setInterval(() => {
 }, 50);
 window.__sp_Fighter = Fighter; window.__sp_getMove = getMove; window.__sp_start = startMove; window.__sp_doSmash = doSmash; window.__sp_samplePose = samplePose; window.__sp_cj = computeJoints; window.__sp_chains = updateChains; window.__sp_dispose = disposeRig; window.__sp_trailPts = trailPts; window.__sp_sig = (f, d) => SIGS[f.key][d](f);
 window.__scNet = NET; window.__scTut = TUT; window.__scTouch = touchOn;
-window.__sparkclash = { game, get map() { return WORLD.uMap.value; }, get plats() { return STAGE.plats.length; }, STAGE, LEDGES, get fighters() { return fighters; }, step, startMatch, toSelect, keyDown, keyPressed, cam, get projs() { return projs; }, get slots() { return slots; }, renderFrame, renderer, scene, camera, SFX, SND, updateHUD, setArtRes, QL, PACE, setQuality, warmUp };
+window.__sparkclash = { game, get map() { return WORLD.uMap.value; }, get plats() { return STAGE.plats.length; }, STAGE, LEDGES, get fighters() { return fighters; }, step, startMatch, toSelect, keyDown, keyPressed, cam, get projs() { return projs; }, get slots() { return slots; }, watchSpeed, SHARP, renderFrame, renderer, scene, camera, SFX, SND, updateHUD, setArtRes, QL, PACE, setQuality, warmUp };
 function boot(d) {
   if (d && Array.isArray(d.slots)) { slots = seat(d.slots); game.teams = !!d.teams; }
   onResize(); camS.fov = 17; camS.y = -0.55;
@@ -8239,7 +8258,8 @@ function boot(d) {
   if (qs.get('cpu')) startMatch();
   try { if (localStorage.getItem('sparkclash.learned')) $('learnBtn').textContent = 'How to play'; } catch (e) { }
   const jc = (qs.get('join') || '').toUpperCase().replace(/[^A-Z]/g, ''); if (jc.length === 4) { $('roomCode').value = jc; netJoin(); }
-  try { const q = JSON.parse(localStorage.getItem('sparkclash.q') || 'null'); if (q && Date.now() - q[1] < 864e5 && q[2] === (innerWidth * devicePixelRatio | 0)) setQuality(q[0]); } catch (e) { }
+  try { const q = JSON.parse(localStorage.getItem('sparkclash.q2') || 'null'); if (q && Date.now() - q[1] < 864e5 && q[2] === (innerWidth * devicePixelRatio | 0)) setQuality(q[0]); } catch (e) { }
+  let sharp = false; try { sharp = localStorage.getItem('sparkclash.sharp') === '1'; } catch (e) { } setSharp(sharp, true); for (const id of ['picBtn', 'pausePicBtn']) $(id).onclick = () => { setSharp(!SHARP.on); toast(SHARP.on ? 'Always full sharpness. If it lags, switch back to Auto.' : 'Auto: only softens the picture while the game is lagging.', 4000); SFX.ui(); };
   setTimeout(warmUp, 60); requestAnimationFrame(frame);
 }
 try { window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {}); } catch (e) { boot({}); }
