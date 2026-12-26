@@ -7791,11 +7791,21 @@ const NET = {
 };
 try { const li = localStorage.getItem('sparkclash.netInput'); if (INPUTS.includes(li)) NET.localInput = li; } catch (e) { }
 function netPeerOpts() {   // ?peerhost=… lets you point at your own PeerServer (for example one on Render)
-  const o = { debug: 1, config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478?transport=tcp'], username: 'peerjs', credential: 'peerjsp' }] } }, h = qs.get('peerhost');
+  const o = { debug: 1, config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, ...(NET.turn ? [NET.turn] : []), { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }] } }, h = qs.get('peerhost');
   if (h) { o.host = h; o.secure = qs.get('peersecure') ? qs.get('peersecure') !== '0' : location.protocol === 'https:'; o.port = +(qs.get('peerport') || (o.secure ? 443 : 80)); o.path = qs.get('peerpath') || '/'; }
   return o;
 }
-function netLoadPeer() {
+// When two home networks refuse each other, the game goes through a relay instead. This is Metered's free public one: its shared key is
+// published for anybody to use (metered.ca/tools/openrelay), and it answers on the same ports as ordinary web pages
+async function netTurn() {
+  if (NET.turn && NET.turnT > Date.now()) return;
+  try {
+    const E = new TextEncoder(), user = Math.floor(Date.now() / 1000) + 172800 + ':sparkclash', k = await crypto.subtle.importKey('raw', E.encode('openrelayprojectsecret'), { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+    const h = 'staticauth.openrelay.metered.ca'; NET.turn = { urls: [`turn:${h}:80`, `turn:${h}:443?transport=tcp`, `turns:${h}:443?transport=tcp`], username: user, credential: btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign('HMAC', k, E.encode(user))))) }; NET.turnT = Date.now() + 36e5 * 12;
+  } catch (e) { NET.turn = null; }      // no relay, then: everything else still works
+}
+function netLoadPeer() { return Promise.all([netLoadLib(), netTurn()]); }
+function netLoadLib() {
   if (window.Peer) return Promise.resolve();
   if (NET.loading) return NET.loading;
   return (NET.loading = new Promise((res, rej) => {
@@ -7910,7 +7920,7 @@ function netHostAccept(c) {
 function netFindHelper(cl, now) {
   if (game.mode !== 'select' || now - cl.askT < 7000 || !(cl.bad || now - cl.born > 4500)) return;
   const h = NET.clients.filter(c => c.slot >= 0 && !c.via && !c.gone && c.rel && c.rel.open && c.canCarry && !cl.tried.includes(c.id)).sort((a, b) => (a.rtt || 999) - (b.rtt || 999))[0];
-  if (!h) { if (cl.tried.length && now - cl.askT > 7000) cl.tried = []; return; } cl.askT = now; cl.tried.push(h.id); netSend(h.rel, ['bridge', cl.id]);
+  if (!h) { if (cl.tried.length && now - cl.askT > 7000) cl.tried = []; if (!cl.told && now - cl.born > 9000) { cl.told = true; toast('A friend is trying to join, but your networks are blocking each other. Get another friend in first, or let somebody else host.', 9000); } return; } cl.askT = now; cl.tried.push(h.id); netSend(h.rel, ['bridge', cl.id]);
 }
 function netVia(h, id, quick) { return { open: true, get dataChannel() { const c = netFast(h); return c && (c.dataChannel || c._dc); }, send(m) { netSend(quick ? netFast(h) : h.rel, ['V', id, quick, m]); }, close() { if (!this.open) return; this.open = false; if (!quick) netSend(h.rel, ['unbridge', id]); } }; }
 function netBridged(h, id) {
@@ -8057,7 +8067,7 @@ async function netJoin() {
     const rel = peer.connect(NET_NS + code, { label: 'rel', reliable: true, serialization: 'json', metadata: meta });
     const fast = peer.connect(NET_NS + code, { label: 'fast', reliable: false, serialization: 'json', metadata: meta });
     NET.code = code; wire({ rel, fast });
-    setTimeout(() => { if (NET.peer === peer && NET.role !== 'client') netStatus(`Still trying room ${code}… your networks do not like each other, so a friend who is already in may carry you.`, 'wait'); }, 9000);
+    setTimeout(() => { if (NET.peer === peer && NET.role !== 'client') netStatus(`Still trying room ${code}… Your networks are blocking each other. It helps if another friend is already in the room.`, 'wait'); }, 9000);
     setTimeout(() => { if (NET.peer === peer && NET.role !== 'client') fail(`Could not reach room ${code}. Let another friend host, or try a phone hotspot or no VPN.`); }, 40000);
   });
   // whichever way in answers first becomes the way in: straight to the host, or through a friend
