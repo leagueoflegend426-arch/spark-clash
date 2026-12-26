@@ -6739,6 +6739,7 @@ function buildWorld() {
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(420, 260), new THREE.ShaderMaterial({ depthWrite: false, fog: false, uniforms: U3,
     vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `varying vec2 vP; uniform float uT, uH, uCut, uMap; uniform vec3 uTint; uniform vec2 uDir; uniform vec3 uSun;` + W_NOISE + `
+    float vn1(float x, float y){ float i = floor(x), f = x - i; return mix(h2(vec2(i, y)), h2(vec2(i + 1.0, y)), f * f * (3.0 - 2.0 * f)); }      // vn along a whole-number row
     float edge(float d, float w){ return smoothstep(w, -w, d); }
     float box(vec2 p, vec2 b){ vec2 d = abs(p) - b; return max(d.x, d.y); }
     // harbour: a lighthouse on its rock, and tall ships at anchor
@@ -6746,7 +6747,7 @@ function buildWorld() {
       for (int i = 0; i < 3; i++) { float fi = float(i) - 1.0, mx = fi * 1.75, mh = 6.4 - abs(fi) * 1.3; d = min(d, box(p - vec2(mx, mh * .5), vec2(.075, mh * .5)));
         for (int j = 0; j < 3; j++) { float fj = float(j), sy = mh * (.30 + .235 * fj), sw = .80 - .17 * fj - abs(fi) * .08, sh = mh * .098; vec2 q = p - vec2(mx + .1, sy); float bel = .16 * (1.0 - (q.y / sh) * (q.y / sh)); d = min(d, max(abs(q.y) - sh, abs(q.x - bel * .6) - sw - .10 * (-q.y / sh))); } }
       vec2 b = p - vec2(3.7, 1.25); d = min(d, max(abs(b.y - b.x * .42) - .06, abs(b.x) - 1.1)); return d * k; }
-    float light(vec2 p){ p.x += 12.2; float d = max(abs(p.x) - .98 + (p.y + 8.0) * .052, max(p.y - 2.5, -p.y - 9.0)); d = min(d, box(p - vec2(0.0, 2.62), vec2(.82, .12))); d = min(d, max(box(p - vec2(0.0, 3.2), vec2(.46, .55)), -box(p - vec2(0.0, 3.2), vec2(.34, .36)))); d = min(d, max(abs(p.x) - (4.65 - p.y) * .75, 3.72 - p.y)); float rk = p.y + 5.4 + .10 * p.x * p.x - vn(vec2(p.x * 1.3, 2.0)) * 1.4; return min(d, rk); }
+    float light(vec2 p){ p.x += 12.2; float d = max(abs(p.x) - .98 + (p.y + 8.0) * .052, max(p.y - 2.5, -p.y - 9.0)); d = min(d, box(p - vec2(0.0, 2.62), vec2(.82, .12))); d = min(d, max(box(p - vec2(0.0, 3.2), vec2(.46, .55)), -box(p - vec2(0.0, 3.2), vec2(.34, .36)))); d = min(d, max(abs(p.x) - (4.65 - p.y) * .75, 3.72 - p.y)); float rk = p.y + 5.4 + .10 * p.x * p.x - vn1(p.x * 1.3, 2.0) * 1.4; return min(d, rk); }
     // shrine: gates and a pagoda
     float torii(vec2 p, float k){ p /= k; float x = abs(p.x), d = max(abs(x - 1.75 + p.y * .02) - .21, p.y - 4.2); d = min(d, box(p - vec2(0.0, 3.35), vec2(2.35, .17))); d = min(d, box(p - vec2(0.0, 3.8), vec2(.2, .35))); float c = p.y - 4.42 - .045 * x * x; d = min(d, max(abs(c) - .26, x - 3.0 - c * .5)); return d * k; }
     float pagoda(vec2 p, float k){ p /= k; float d = box(p - vec2(0.0, 6.6), vec2(.06, 1.1)); for (int i = 0; i < 4; i++) { float fi = float(i), w = 2.1 - fi * .36, y0 = fi * 1.45; d = min(d, box(p - vec2(0.0, y0 + .5), vec2(w * .58, .55))); float x = abs(p.x), q = p.y - y0 - 1.02 - .10 * x * x * (1.0 + fi * .3); d = min(d, max(max(-q, q - .42 + x * .20), x - w)); } return d * k; }
@@ -6754,7 +6755,7 @@ function buildWorld() {
       vec2 SUN = uSun.xy; float R = uSun.z; vec2 p = vP; float px = fwidth(vP.x) * 0.8;
       vec2 nn = vec2(-uDir.y, uDir.x); float side = dot(p - SUN, nn), seam = abs(side) - uCut * 0.55;
       p -= uDir * sign(side) * uCut * 1.9 + nn * sign(side) * uCut * 0.5;
-      float n = smoothstep(0.0, 1.0, uH), y = p.y + (vn(vec2(p.x * 0.05 + uT * 0.02, 3.0)) - 0.5) * 2.2;
+      float n = smoothstep(0.0, 1.0, uH), y = p.y + (vn1(p.x * 0.05 + uT * 0.02, 3.0) - 0.5) * 2.2;
       // sky: flat painted bands, not a gradient
       float b = floor(clamp((y + 9.0) / 30.0, 0.0, 1.0) * 11.0) / 11.0;
       vec3 day = mix(vec3(0.96, 0.52, 0.36), vec3(0.80, 0.28, 0.44), smoothstep(0.0, 0.3, b)); day = mix(day, vec3(0.42, 0.16, 0.46), smoothstep(0.25, 0.6, b)); day = mix(day, vec3(0.13, 0.07, 0.29), smoothstep(0.55, 1.0, b));
@@ -6763,42 +6764,45 @@ function buildWorld() {
       if (M1 > 0.5) { day = mix(vec3(0.44, 0.74, 0.76), vec3(0.20, 0.50, 0.64), smoothstep(0.0, 0.28, b)); day = mix(day, vec3(0.11, 0.28, 0.49), smoothstep(0.22, 0.55, b)); day = mix(day, vec3(0.05, 0.11, 0.28), smoothstep(0.5, 1.0, b)); }
       if (M2 > 0.5) { day = mix(vec3(1.0, 0.84, 0.72), vec3(0.97, 0.66, 0.68), smoothstep(0.0, 0.28, b)); day = mix(day, vec3(0.66, 0.54, 0.76), smoothstep(0.25, 0.62, b)); day = mix(day, vec3(0.36, 0.38, 0.68), smoothstep(0.58, 1.0, b)); }
       vec3 c = mix(day, night, n);
+      vec3 sw = vec3(-99.0); if (p.y < -5.75 + px) { vec3 F = vec3(0.0, 1.0, 2.0); sw = -8.2 - F * 1.5 + abs(sin(p.x * (0.36 - F * 0.07) + uT * (0.10 + F * 0.06) + F * 2.0)) * 0.9 + vec3(vn1(p.x * 0.3 + uT * 0.05, 5.0), vn1(p.x * 0.3 + 7.0 + uT * 0.05, 5.0), vn1(p.x * 0.3 + 14.0 + uT * 0.05, 5.0)) * 1.5; }
+      if (p.y > max(sw.x, max(sw.y, sw.z)) - px) {      // not wholly under the cloud sea
       // stars
       vec2 g = p * 0.9, gi = floor(g); float sr = h2(gi), tw = 0.5 + 0.5 * sin(uT * 2.0 + sr * 60.0); vec2 so = fract(g) - vec2(0.3 + 0.4 * h2(gi + 3.1), 0.3 + 0.4 * h2(gi + 7.7));
-      c += step(0.86, sr) * edge(abs(so.x) + abs(so.y) - 0.07 * (0.4 + 0.6 * tw), px * 0.9) * smoothstep(2.0, 12.0, p.y + n * 9.0 + M1 * 7.0) * (0.35 + 0.65 * max(n, M1 * 0.8)) * (1.0 - M2 * (1.0 - n)) * vec3(1.0, 0.95, 0.9);
+      if (sr >= 0.86) c += edge(abs(so.x) + abs(so.y) - 0.07 * (0.4 + 0.6 * tw), px * 0.9) * smoothstep(2.0, 12.0, p.y + n * 9.0 + M1 * 7.0) * (0.35 + 0.65 * max(n, M1 * 0.8)) * (1.0 - M2 * (1.0 - n)) * vec3(1.0, 0.95, 0.9);
       // sun, three hard halos, and the moon that crosses it
-      vec2 q = p - SUN; float r = length(q), a = atan(q.y, q.x);
+      vec2 q = p - SUN; float r = length(q);
       c += (edge(r - R * 1.9, px) * 0.05 + edge(r - R * 1.5, px) * 0.06 + edge(r - R * 1.2, px) * 0.08) * mix(mix(vec3(1.0, 0.75, 0.5), vec3(0.62, 0.9, 1.0), M1), uTint * 1.6 + 0.2, n) * (1.0 + n * 0.8);
       if (M1 > 0.5) { vec2 lp = p - vec2(-12.2, 3.2); float la = sin(uT * 0.42) * 0.42 + 0.02, al = dot(lp, vec2(cos(la), sin(la))), ac = abs(dot(lp, vec2(-sin(la), cos(la)))); c += edge(ac - 0.12 - al * 0.075, px) * step(0.0, al) * vec3(0.34, 0.33, 0.20) * (1.0 - smoothstep(4.0, 34.0, al)) * (1.0 - n); }
       float total = smoothstep(0.72, 0.98, n);
-      float ray = pow(vn(vec2(a * 7.0, uT * 0.9)), 1.6) * 1.0 + pow(vn(vec2(a * 19.0 + 4.0, uT * 1.7)), 2.0) * 0.6;          // corona: flames of the attacker's colour
+      if (total > 0.0) { float a = atan(q.y, q.x), ray = pow(vn(vec2(a * 7.0, uT * 0.9)), 1.6) * 1.0 + pow(vn(vec2(a * 19.0 + 4.0, uT * 1.7)), 2.0) * 0.6;          // corona: flames of the attacker's colour
       c = mix(c, mix(uTint, vec3(1.0), 0.18), total * edge(r - R * (1.08 + ray * 0.95), px * 1.5));
-      c = mix(c, vec3(1.0), total * edge(r - R * (1.035 + ray * 0.24), px));
+      c = mix(c, vec3(1.0), total * edge(r - R * (1.035 + ray * 0.24), px)); }
       vec3 sc = mix(mix(vec3(1.0, 0.90, 0.68), mix(vec3(0.93, 0.98, 1.0), vec3(1.0, 0.97, 0.90), M2), max(M1, M2)), vec3(1.0), n);
-      if (M1 > 0.5) { float cr = vn(q * 0.62 + 3.0) + 0.5 * vn(q * 1.3); sc = mix(sc, vec3(0.76, 0.88, 0.94), step(0.98, cr) * (1.0 - n)); } c = mix(c, sc, edge(r - R, px));
+      if (M1 > 0.5 && r < R + px) { float cr = vn(q * 0.62 + 3.0) + 0.5 * vn(q * 1.3); sc = mix(sc, vec3(0.76, 0.88, 0.94), step(0.98, cr) * (1.0 - n)); } c = mix(c, sc, edge(r - R, px));
       vec2 mo = q - vec2(1.0, 0.42) * R * 2.15 * (1.0 - n); float mr = length(mo) - R * 1.005;
       c = mix(c, vec3(0.075, 0.03, 0.17), edge(mr, px) * smoothstep(0.02, 0.12, n) * max(edge(r - R * 1.01, px), 0.55 * smoothstep(0.1, 0.5, n)));
       // long blade-shaped clouds
-      for (int i = 0; i < 2; i++) { float fi = float(i); vec2 cp = vec2(p.x * (0.035 + fi * 0.02) + uT * (0.010 + fi * 0.008) + fi * 9.0, p.y * (0.55 + fi * 0.3)); float row = floor(cp.y), cv = vn(vec2(cp.x * 2.2 + h1(row) * 40.0, row)); float th = (cv - 0.56) * 1.5 - abs(fract(cp.y) - 0.5);
-        vec3 cc = mix(mix(mix(vec3(1.0, 0.66, 0.46), vec3(0.60, 0.22, 0.46), smoothstep(-3.0, 9.0, p.y)), mix(mix(vec3(0.34, 0.62, 0.70), vec3(0.12, 0.26, 0.45), smoothstep(-3.0, 9.0, p.y)), mix(vec3(1.0, 0.93, 0.88), vec3(0.86, 0.72, 0.84), smoothstep(-3.0, 9.0, p.y)), M2), max(M1, M2)), mix(vec3(0.08, 0.03, 0.17), uTint * 0.5, 0.25), n); c = mix(c, cc, smoothstep(-px * 0.5, px * 0.5, th) * 0.85); }
-      if (M2 > 0.5) for (int i = 0; i < 3; i++) {      // snow peaks, one behind the other
-        float fi = float(i), x = p.x * (0.115 + fi * 0.035) + fi * 5.3, t = abs(fract(x) - 0.5) * 2.0, cell = floor(x), pk = (1.0 - t) * (5.2 + 3.4 * h1(cell + fi * 3.0)) * (1.0 - fi * 0.22), jag = vn(vec2(p.x * 1.1 + fi * 9.0, 2.0)) * 0.9, hgt = -5.6 - fi * 1.1 - n * 3.0 + pk + jag;
-        vec3 rc = mix(vec3(0.72, 0.60, 0.80), vec3(0.50, 0.38, 0.62), fi * 0.5), sn = mix(vec3(1.0, 0.95, 0.95), vec3(0.88, 0.80, 0.92), fi * 0.5); float line = hgt - 1.5 - vn(vec2(p.x * 2.4, fi)) * 1.5; rc = mix(rc, sn, step(max(line, -1.9 + vn(vec2(p.x * 1.7, fi + 4.0)) * 1.9 + abs(fract(p.x * 0.8) - 0.5)), p.y)); rc *= 1.0 - 0.10 * step(0.5, fract(x));
+      for (int i = 0; i < 2; i++) { float fi = float(i); vec2 cp = vec2(p.x * (0.035 + fi * 0.02) + uT * (0.010 + fi * 0.008) + fi * 9.0, p.y * (0.55 + fi * 0.3)); float row = floor(cp.y), cv = vn1(cp.x * 2.2 + h1(row) * 40.0, row); float th = (cv - 0.56) * 1.5 - abs(fract(cp.y) - 0.5);
+        if (th > -px * 0.5) { vec3 cc = mix(mix(mix(vec3(1.0, 0.66, 0.46), vec3(0.60, 0.22, 0.46), smoothstep(-3.0, 9.0, p.y)), mix(mix(vec3(0.34, 0.62, 0.70), vec3(0.12, 0.26, 0.45), smoothstep(-3.0, 9.0, p.y)), mix(vec3(1.0, 0.93, 0.88), vec3(0.86, 0.72, 0.84), smoothstep(-3.0, 9.0, p.y)), M2), max(M1, M2)), mix(vec3(0.08, 0.03, 0.17), uTint * 0.5, 0.25), n); c = mix(c, cc, smoothstep(-px * 0.5, px * 0.5, th) * 0.85); } }
+      if (M2 > 0.5 && p.y < 4.0 + px) for (int i = 0; i < 3; i++) {      // snow peaks, one behind the other
+        float fi = float(i), x = p.x * (0.115 + fi * 0.035) + fi * 5.3, t = abs(fract(x) - 0.5) * 2.0, cell = floor(x), pk = (1.0 - t) * (5.2 + 3.4 * h1(cell + fi * 3.0)) * (1.0 - fi * 0.22), jag = vn1(p.x * 1.1 + fi * 9.0, 2.0) * 0.9, hgt = -5.6 - fi * 1.1 - n * 3.0 + pk + jag;
+        if (p.y - hgt >= px) continue; vec3 rc = mix(vec3(0.72, 0.60, 0.80), vec3(0.50, 0.38, 0.62), fi * 0.5), sn = mix(vec3(1.0, 0.95, 0.95), vec3(0.88, 0.80, 0.92), fi * 0.5); float line = hgt - 1.5 - vn1(p.x * 2.4, fi) * 1.5; rc = mix(rc, sn, step(max(line, -1.9 + vn1(p.x * 1.7, fi + 4.0) * 1.9 + abs(fract(p.x * 0.8) - 0.5)), p.y)); rc *= 1.0 - 0.10 * step(0.5, fract(x));
         c = mix(c, mix(rc, mix(vec3(0.10, 0.04, 0.20), uTint * 0.22, 0.4 - fi * 0.15), n), edge(p.y - hgt, px)); }
-      if (M1 > 0.5) { float hgt = -5.4 - n * 2.6 + vn(vec2(p.x * 0.16, 1.0)) * 3.0 * smoothstep(2.0, 16.0, abs(p.x)); c = mix(c, mix(vec3(0.14, 0.33, 0.47), vec3(0.07, 0.04, 0.16), n), edge(p.y - hgt, px)); }
-      if (uMap < 0.5)
-      for (int i = 0; i < 2; i++) { float fi = float(i), hgt = -6.2 - n * 2.6 - fi * 1.6 + (vn(vec2(p.x * (0.11 + fi * 0.05) + fi * 20.0, 1.0)) * 5.2 * (1.0 - n * 0.5) + abs(fract(p.x * (0.09 + fi * 0.04) + 0.2) - 0.5) * 3.4) * (1.0 - fi * 0.25);
+      if (M1 > 0.5 && p.y < -2.35 + px) { float hgt = -5.4 - n * 2.6 + vn1(p.x * 0.16, 1.0) * 3.0 * smoothstep(2.0, 16.0, abs(p.x)); c = mix(c, mix(vec3(0.14, 0.33, 0.47), vec3(0.07, 0.04, 0.16), n), edge(p.y - hgt, px)); }
+      if (uMap < 0.5 && p.y < 0.75 + px)
+      for (int i = 0; i < 2; i++) { float fi = float(i), hgt = -6.2 - n * 2.6 - fi * 1.6 + (vn1(p.x * (0.11 + fi * 0.05) + fi * 20.0, 1.0) * 5.2 * (1.0 - n * 0.5) + abs(fract(p.x * (0.09 + fi * 0.04) + 0.2) - 0.5) * 3.4) * (1.0 - fi * 0.25);
         c = mix(c, mix(mix(vec3(0.72, 0.27, 0.42), vec3(0.50, 0.17, 0.40), fi), mix(vec3(0.10, 0.04, 0.20), uTint * 0.22, 0.4 - fi * 0.2), n), edge(p.y - hgt, px)); }
       // the broken coliseum, in silhouette
-      if (uMap < 0.5) { float cell = floor(p.x / 3.0), fx = fract(p.x / 3.0) - 0.5, br = h1(cell + 2.0), topY = -1.4 - n * 4.6 - br * br * 6.5 - 0.0045 * p.x * p.x; float arch = max(abs(fx * 3.0) - 0.92, 0.0);
+      if (uMap < 0.5 && p.y < -1.35 + px) { float cell = floor(p.x / 3.0), fx = fract(p.x / 3.0) - 0.5, br = h1(cell + 2.0), topY = -1.4 - n * 4.6 - br * br * 6.5 - 0.0045 * p.x * p.x; float arch = max(abs(fx * 3.0) - 0.92, 0.0);
         float ay = -5.0 - n * 4.0 + sqrt(max(0.0, 0.85 - fx * fx * 9.0)); float hole = step(abs(fx * 3.0), 0.92) * step(p.y, ay); float hi = p.y + 0.35 * step(0.5, h2(vec2(floor(p.x * 1.6), cell)));
         float m = edge(hi - topY, px) * (1.0 - hole); vec3 cc = mix(vec3(0.33, 0.11, 0.34), vec3(0.055, 0.022, 0.12), n); cc += mix(vec3(0.55, 0.22, 0.12), uTint * 0.6, n) * step(topY - 0.16, hi) * 0.8; c = mix(c, cc, m); }
-      if (M1 > 0.5) { vec2 z = p + vec2(0.0, n * 3.6); float bob = sin(uT * 0.7) * 0.14; float d = light(z); if (abs(z.x + 5.0) < 6.2) d = min(d, ship(z - vec2(-5.6, -6.0 + bob), 0.98)); else if (abs(z.x - 15.0) < 5.4) d = min(d, ship(vec2(-1.0, 1.0) * (z - vec2(15.5, -6.2 - bob)), 0.80)); vec3 cc = mix(vec3(0.045, 0.12, 0.23), vec3(0.03, 0.02, 0.10), n); cc += mix(vec3(0.10, 0.20, 0.22), uTint * 0.5, n) * step(-0.09, d); c = mix(c, cc, edge(d, px));
+      if (M1 > 0.5) { vec2 z = p + vec2(0.0, n * 3.6); float bob = sin(uT * 0.7) * 0.14; float d = z.y < (abs(z.x + 12.2) < 3.0 ? 5.2 : -3.6) ? light(z) : 9.0; if (z.y > 1.2) { } else if (abs(z.x + 5.0) < 6.2) d = min(d, ship(z - vec2(-5.6, -6.0 + bob), 0.98)); else if (abs(z.x - 15.0) < 5.4) d = min(d, ship(vec2(-1.0, 1.0) * (z - vec2(15.5, -6.2 - bob)), 0.80)); vec3 cc = mix(vec3(0.045, 0.12, 0.23), vec3(0.03, 0.02, 0.10), n); cc += mix(vec3(0.10, 0.20, 0.22), uTint * 0.5, n) * step(-0.09, d); c = mix(c, cc, edge(d, px));
         c = mix(c, mix(vec3(1.0, 0.93, 0.66), uTint, n), edge(box(z - vec2(-12.2, 3.2), vec2(0.28, 0.30)), px)); for (int i = 0; i < 4; i++) c = mix(c, vec3(1.0, 0.86, 0.50), edge(box(z - vec2(-7.4 + float(i) * 1.15, -6.0 + bob), vec2(0.11, 0.11)), px) * (1.0 - n)); }
-      if (M2 > 0.5) { vec2 z = p + vec2(0.0, n * 3.6); float d = 9.0, g = 9.0; if (abs(z.x + 9.8) < 5.6) d = torii(z - vec2(-9.8, -7.6), 1.62); else if (abs(z.x - 16.6) < 4.0) d = torii(z - vec2(16.6, -7.4), 1.12); if (abs(z.x + 1.2) < 2.6) g = pagoda(z - vec2(-1.2, -6.9), 1.02); vec3 pc = mix(vec3(0.42, 0.26, 0.44), vec3(0.05, 0.02, 0.11), n) + mix(vec3(0.30, 0.18, 0.14), uTint * 0.5, n) * step(-0.09, g); c = mix(c, pc, edge(g, px)); vec3 tc = mix(vec3(0.80, 0.24, 0.22), vec3(0.09, 0.02, 0.10), n) + mix(vec3(0.18, 0.20, 0.14), uTint * 0.6, n) * step(-0.10, d); c = mix(c, tc, edge(d, px));
-        for (int i = 0; i < 2; i++) { float fi = float(i), side = smoothstep(3.0, 19.0, abs(p.x - 1.0)), hgt = -8.6 - n * 2.0 + side * (5.6 - fi * 2.2) + (vn(vec2(p.x * 0.7 + fi * 11.0, uT * 0.05)) + 0.5 * vn(vec2(p.x * 2.1, fi + uT * 0.12))) * 2.0; c = mix(c, mix(mix(vec3(0.98, 0.70, 0.78), vec3(0.90, 0.52, 0.66), fi), mix(vec3(0.12, 0.03, 0.16), uTint * 0.3, 0.3), n), edge(p.y - hgt, px)); } }      // cherry trees, and the wind in them
+      if (M2 > 0.5) { vec2 z = p + vec2(0.0, n * 3.6); float d = 9.0, g = 9.0; if (z.y < 2.0) { if (abs(z.x + 9.8) < 5.6) d = torii(z - vec2(-9.8, -7.6), 1.62); else if (abs(z.x - 16.6) < 4.0) d = torii(z - vec2(16.6, -7.4), 1.12); if (abs(z.x + 1.2) < 2.6) g = pagoda(z - vec2(-1.2, -6.9), 1.02); } vec3 pc = mix(vec3(0.42, 0.26, 0.44), vec3(0.05, 0.02, 0.11), n) + mix(vec3(0.30, 0.18, 0.14), uTint * 0.5, n) * step(-0.09, g); c = mix(c, pc, edge(g, px)); vec3 tc = mix(vec3(0.80, 0.24, 0.22), vec3(0.09, 0.02, 0.10), n) + mix(vec3(0.18, 0.20, 0.14), uTint * 0.6, n) * step(-0.10, d); c = mix(c, tc, edge(d, px));
+        if (p.y < 0.1 + px) for (int i = 0; i < 2; i++) { float fi = float(i), side = smoothstep(3.0, 19.0, abs(p.x - 1.0)), hgt = -8.6 - n * 2.0 + side * (5.6 - fi * 2.2) + (vn(vec2(p.x * 0.7 + fi * 11.0, uT * 0.05)) + 0.5 * vn(vec2(p.x * 2.1, fi + uT * 0.12))) * 2.0; c = mix(c, mix(mix(vec3(0.98, 0.70, 0.78), vec3(0.90, 0.52, 0.66), fi), mix(vec3(0.12, 0.03, 0.16), uTint * 0.3, 0.3), n), edge(p.y - hgt, px)); } }      // cherry trees, and the wind in them
+      }
       // a sea of cloud under everything
-      for (int i = 0; i < 3; i++) { float fi = float(i), w = -8.2 - fi * 1.5 + abs(sin(p.x * (0.36 - fi * 0.07) + uT * (0.10 + fi * 0.06) + fi * 2.0)) * 0.9 + vn(vec2(p.x * 0.3 + fi * 7.0 + uT * 0.05, 5.0)) * 1.5;
+      if (p.y < -5.75 + px) for (int i = 0; i < 3; i++) { float fi = float(i), w = i == 0 ? sw.x : i == 1 ? sw.y : sw.z; if (p.y - w >= px) continue;
         c = mix(c, mix(mix(mix(vec3(0.94, 0.55, 0.50), vec3(0.58, 0.24, 0.46), fi * 0.5), mix(mix(vec3(0.22, 0.50, 0.60), vec3(0.07, 0.20, 0.36), fi * 0.5) + vec3(0.42, 0.44, 0.40) * step(w - 0.13, p.y), mix(vec3(1.0, 0.92, 0.92), vec3(0.80, 0.62, 0.78), fi * 0.5), M2), max(M1, M2)), mix(uTint * 0.42, vec3(0.05, 0.02, 0.12), 0.35 + fi * 0.3), n), edge(p.y - w, px)); }
       c = mix(c, vec3(1.0), step(0.004, uCut) * edge(seam, px)); c = mix(c, uTint, step(0.004, uCut) * edge(abs(seam) - 0.05 - uCut * 0.12, px) * 0.9);
       gl_FragColor = vec4(c, 1.0);
@@ -7768,7 +7772,7 @@ const NET = {
 };
 try { const li = localStorage.getItem('sparkclash.netInput'); if (INPUTS.includes(li)) NET.localInput = li; } catch (e) { }
 function netPeerOpts() {   // ?peerhost=… lets you point at your own PeerServer (for example one on Render)
-  const o = { debug: 1 }, h = qs.get('peerhost');
+  const o = { debug: 1, config: { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }, { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478?transport=tcp'], username: 'peerjs', credential: 'peerjsp' }] } }, h = qs.get('peerhost');
   if (h) { o.host = h; o.secure = qs.get('peersecure') ? qs.get('peersecure') !== '0' : location.protocol === 'https:'; o.port = +(qs.get('peerport') || (o.secure ? 443 : 80)); o.path = qs.get('peerpath') || '/'; }
   return o;
 }
@@ -7800,8 +7804,9 @@ function netReady() {
 }
 function netUrl(code) { try { const u = new URL(location.href); if (code) u.searchParams.set('join', code); else u.searchParams.delete('join'); history.replaceState(null, '', u); } catch (e) { } }
 const netWaiting = c => { const d = c && (c.dataChannel || c._dc); return d ? d.bufferedAmount || 0 : 0; };
+const netFast = o => o.fast && o.fast.open ? o.fast : o.rel;      // the quick line, or the steady one if the quick one never opened
 function netSend(c, msg) { try { if (c && c.open) c.send(msg); } catch (e) { } }
-function netSendAll(msg, rel) { if (NET.role !== 'host') return; for (const cl of NET.clients) if (cl.slot >= 0) netSend(rel ? cl.rel : cl.fast, msg); }
+function netSendAll(msg, rel) { if (NET.role !== 'host') return; for (const cl of NET.clients) if (cl.slot >= 0) netSend(rel ? cl.rel : netFast(cl), msg); }
 function netRefreshUI() {
   const on = !!NET.role, host = NET.role === 'host', guest = NET.role === 'client';
   $('hostBtn').classList.toggle('hidden', on); $('joinBtn').classList.toggle('hidden', on);
@@ -7827,7 +7832,8 @@ function netStashSlots() { if (!NET.stash) NET.stash = JSON.parse(JSON.stringify
 function netReset(msg, cls = '') {
   const p = NET.peer; NET.peer = null;
   for (const cl of NET.clients) { try { cl.rel && cl.rel.close(); cl.fast && cl.fast.close(); } catch (e) { } }
-  if (NET.host) { try { NET.host.rel.close(); NET.host.fast.close(); } catch (e) { } }
+  for (const k in NET.br || {}) { const b = NET.br[k]; delete NET.br[k]; for (const c of [b.rel, b.fast]) try { c && c.close(); } catch (e) { } }
+  if (NET.host) for (const c of [NET.host.rel, NET.host.fast]) try { c && c.close(); } catch (e) { }
   try { p && p.destroy(); } catch (e) { }
   const wasOn = NET.role; NET.role = null; NET.clients = []; NET.host = null; NET.mySlot = -1; NET.q = []; NET.early = []; NET.code = '';
   if (NET.stash) { slots = NET.stash.slots; game.teams = NET.stash.teams; NET.stash = null; }
@@ -7872,12 +7878,37 @@ function netHostAccept(c) {
   const meta = c.metadata || {};
   if (meta.g !== 'sparkclash') { try { c.close(); } catch (e) { } return; }
   let cl = NET.clients.find(x => x.id === c.peer);
-  if (!cl) { cl = { id: c.peer, slot: -1, rel: null, fast: null, held: 0, cnt: 0, seen: 0, seq: -1, rtt: 0, last: netNow(), gone: false }; NET.clients.push(cl); }
+  if (!cl) { cl = { id: c.peer, slot: -1, rel: null, fast: null, held: 0, cnt: 0, seen: 0, seq: -1, rtt: 0, last: netNow(), born: netNow(), gone: false, tried: [], askT: 0 }; NET.clients.push(cl); }
+  if (cl.via) { try { c.close(); } catch (e) { } return; }
   if (c.label === 'fast') cl.fast = c; else cl.rel = c;
   c.on('data', d => netHostData(cl, d));
-  c.on('close', () => netHostDrop(cl));
-  c.on('error', () => netHostDrop(cl));
-  c.on('open', () => { cl.last = netNow(); if (c.label !== 'fast') netHostSeat(cl); });
+  const lost = () => { if (c !== cl.rel && c !== cl.fast) return; if (cl.slot < 0) { cl.bad = true; return; } if (c === cl.fast && cl.rel && cl.rel.open) { cl.fast = null; return; } netHostDrop(cl); };      // never got through: a friend may still carry it
+  c.on('close', lost); c.on('error', lost);
+  c.on('open', () => { cl.last = netNow(); if (c.label !== 'fast' && !cl.via) netHostSeat(cl); });
+}
+// ---------- a friend whose network refuses the host's comes in through somebody who is already in ----------
+// host → helper ['bridge', id] · helper opens lines to that friend and answers ['bridged', id] · then every message travels as ['V', id, quick?, message]
+function netFindHelper(cl, now) {
+  if (game.mode !== 'select' || now - cl.askT < 7000 || !(cl.bad || now - cl.born > 4500)) return;
+  const h = NET.clients.filter(c => c.slot >= 0 && !c.via && !c.gone && c.rel && c.rel.open && c.canCarry && !cl.tried.includes(c.id)).sort((a, b) => (a.rtt || 999) - (b.rtt || 999))[0];
+  if (!h) { if (cl.tried.length && now - cl.askT > 7000) cl.tried = []; return; } cl.askT = now; cl.tried.push(h.id); netSend(h.rel, ['bridge', cl.id]);
+}
+function netVia(h, id, quick) { return { open: true, get dataChannel() { const c = netFast(h); return c && (c.dataChannel || c._dc); }, send(m) { netSend(quick ? netFast(h) : h.rel, ['V', id, quick, m]); }, close() { if (!this.open) return; this.open = false; if (!quick) netSend(h.rel, ['unbridge', id]); } }; }
+function netBridged(h, id) {
+  const cl = NET.clients.find(c => c.id === id); if (!cl || cl.gone || cl.slot >= 0) { netSend(h.rel, ['unbridge', id]); return; }
+  const old = [cl.rel, cl.fast]; cl.via = h; cl.rel = netVia(h, id, 0); cl.fast = netVia(h, id, 1); cl.last = netNow(); for (const c of old) try { c && c.close(); } catch (e) { }
+  netHostSeat(cl);
+}
+// the helper's side
+function netBridge(id) {
+  const B = NET.br || (NET.br = {}), P = NET.peer; if (!P || B[id]) return;
+  try { if (P.disconnected && !P.destroyed) P.reconnect(); } catch (e) { }
+  const go = () => { if (NET.peer !== P || NET.role !== 'client' || B[id]) return; const b = B[id] = {}, mt = { g: 'sparkclash', via: NET.code };
+    const end = () => { if (B[id] !== b) return; delete B[id]; for (const c of [b.rel, b.fast]) try { c && c.close(); } catch (e) { } if (NET.host) netSend(NET.host.rel, ['unbridge', id]); };
+    b.end = end; b.rel = P.connect(id, { label: 'rel', reliable: true, serialization: 'json', metadata: mt }); b.fast = P.connect(id, { label: 'fast', reliable: false, serialization: 'json', metadata: mt }); if (!b.rel || !b.fast) { end(); return; }
+    for (const c of [b.rel, b.fast]) { const q = c === b.fast ? 1 : 0; c.on('data', m => { if (NET.host) netSend(q ? netFast(NET.host) : NET.host.rel, ['V', id, q, m]); }); const off = () => { if (!q || !b.rel.open) end(); }; c.on('close', off); c.on('error', off); }
+    b.rel.on('open', () => { if (NET.host) netSend(NET.host.rel, ['bridged', id]); }); setTimeout(() => { if (B[id] === b && !b.rel.open) end(); }, 12000); };
+  if (P.disconnected) setTimeout(go, 1200); else go();
 }
 function netOldBuild(cl) { cl.old = true; if (cl.slot >= 0) toast(`${netWho(cl.slot)} has a different version of the game. Everyone refresh the page, then join again.`, 7000); }
 function netHostSeat(cl) {
@@ -7894,6 +7925,7 @@ function netHostSeat(cl) {
 }
 function netHostDrop(cl) {
   if (cl.gone) return; cl.gone = true;
+  for (const c of NET.clients.filter(c => c.via === cl)) netHostDrop(c);      // whoever came in through them goes too
   try { cl.rel && cl.rel.close(); cl.fast && cl.fast.close(); } catch (e) { }
   NET.clients = NET.clients.filter(c => c !== cl);
   if (NET.role !== 'host' || cl.slot < 0) return;
@@ -7914,7 +7946,7 @@ function netHostData(cl, d) {
   cl.last = netNow();
   switch (d[0]) {
     case 'i': if (d[1] > cl.seq) { cl.seq = d[1]; cl.held = d[2] | 0; cl.cnt = d[3] | 0; } break;
-    case 'p': netSend(cl.fast || cl.rel, ['q', d[1]]); break;
+    case 'p': netSend(netFast(cl), ['q', d[1]]); break;
     case 'Q': { const r = netNow() - d[1]; cl.rtt = cl.rtt ? lerp(cl.rtt, r, 0.3) : r; if (d[2] !== undefined) cl.fps = d[2]; break; }
     case 'pick': {
       if (game.mode !== 'select' || cl.slot < 0) break;
@@ -7924,7 +7956,10 @@ function netHostData(cl, d) {
       if (typeof o.name === 'string') s.name = cleanName(o.name);
       renderSelect(); netLobby(); break;
     }
-    case 'build': cl.build = String(d[1]); if (cl.build !== BUILD) netOldBuild(cl); break;
+    case 'V': { const c = NET.clients.find(x => x.id === d[1]); if (c && c.via === cl) netHostData(c, d[3]); break; }
+    case 'bridged': netBridged(cl, d[1]); break;
+    case 'unbridge': { const c = NET.clients.find(x => x.id === d[1]); if (c && c.via === cl) netHostDrop(c); else if (c) c.askT = 0; break; }
+    case 'build': cl.canCarry = !!d[2]; cl.build = String(d[1]); if (cl.build !== BUILD) netOldBuild(cl); break;
     case 'ready': if (cl.slot >= 0 && !cl.ready) { cl.ready = true; toast(`${netWho(cl.slot)} is ready`); SFX.ui(); if (game.mode === 'select') renderSelect(); netRefreshUI(); } break;
     case 'bye': netHostDrop(cl); break;
   }
@@ -7985,7 +8020,7 @@ function netHostBroadcast() {
   if (fr === 1) NET.old = [];
   const pkt = ['s', NET.mid, fr, inp, fr % NET_STATE_EVERY === 0 ? netState() : 0, NET.old.slice()]; NET.old.unshift(inp); if (NET.old.length > 3) NET.old.pop();      // the last three frames ride along: one lost packet costs nothing
   let lite = null; for (const cl of NET.clients) if (cl.slot >= 0) {      // what has not left yet only makes everything after it later: a friend on a slow line skips snapshots until the queue is gone
-    const w = netWaiting(cl.fast); if (w > 24000 && fr % 6) continue; netSend(cl.fast, w > 6000 && pkt[4] && fr % 12 ? lite || (lite = [...pkt.slice(0, 4), 0, pkt[5]]) : pkt); }
+    const w = netWaiting(netFast(cl)); if (w > 24000 && fr % 6) continue; netSend(netFast(cl), w > 6000 && pkt[4] && fr % 12 ? lite || (lite = [...pkt.slice(0, 4), 0, pkt[5]]) : pkt); }
 }
 // ---------- joining ----------
 async function netJoin() {
@@ -8002,24 +8037,31 @@ async function netJoin() {
     const meta = { g: 'sparkclash', v: 1 };
     const rel = peer.connect(NET_NS + code, { label: 'rel', reliable: true, serialization: 'json', metadata: meta });
     const fast = peer.connect(NET_NS + code, { label: 'fast', reliable: false, serialization: 'json', metadata: meta });
-    NET.host = { rel, fast }; NET.code = code;
-    for (const c of [rel, fast]) {
-      c.on('data', d => netClientData(d));
-      c.on('close', () => { if (NET.peer === peer) fail(NET.role === 'client' ? 'The host closed the room.' : `Could not join room ${code}.`); });
-      c.on('error', () => fail('Connection to the host failed.'));
-    }
-    setTimeout(() => { if (NET.peer === peer && NET.role !== 'client') fail(`Could not reach room ${code}. Check the code, or the host's network may block direct connections.`); }, 15000);
+    NET.code = code; wire({ rel, fast });
+    setTimeout(() => { if (NET.peer === peer && NET.role !== 'client') netStatus(`Still trying room ${code}… your networks do not like each other, so a friend who is already in may carry you.`, 'wait'); }, 9000);
+    setTimeout(() => { if (NET.peer === peer && NET.role !== 'client') fail(`Could not reach room ${code}. Let another friend host, or try a phone hotspot or no VPN.`); }, 40000);
   });
+  // whichever way in answers first becomes the way in: straight to the host, or through a friend
+  const hook = (w, c) => {
+    c.on('data', d => { if (NET.peer !== peer) return; if (NET.host !== w) { if (NET.role === 'client' || !w.rel) return; NET.host = w; } netClientData(d); });
+    const off = () => { if (NET.peer !== peer || NET.host !== w || NET.role !== 'client' || c === w.fast && w.rel.open) return; const via = w.via, k = NET.code; fail(via ? 'The friend passing your connection along dropped out. Joining again…' : 'The host closed the room.'); if (via) { $('roomCode').value = k; NET.retry = setTimeout(netJoin, 1500); } };
+    c.on('close', off); c.on('error', off); }, wire = w => { hook(w, w.rel); hook(w, w.fast); };
+  const carried = {};
+  peer.on('connection', c => { const mt = c.metadata || {}; if (mt.g !== 'sparkclash' || mt.via !== code || NET.role === 'client') { try { c.close(); } catch (e) { } return; }
+    const w = carried[c.peer] || (carried[c.peer] = { via: true, rel: null, fast: null }); if (c.label === 'fast') w.fast = c; else w.rel = c; hook(w, c); });
   peer.on('disconnected', () => { });                   // signalling lost: the direct connection to the host keeps working
   peer.on('error', err => {
-    if (err.type === 'peer-unavailable') fail(`That room has closed. Ask your friend for a new link.`);
-    else if (NET.role !== 'client') fail(netErrText(err, 'be joined'));
+    if (err.type === 'peer-unavailable') { if (NET.role !== 'client') fail(`That room has closed. Ask your friend for a new link.`); }
+    else if (NET.role !== 'client' && err.type !== 'webrtc') fail(netErrText(err, 'be joined'));
   });
 }
 function netClientData(d) {
   if (!Array.isArray(d)) return;
   NET.lastRx = netNow();
   switch (d[0]) {
+    case 'bridge': netBridge(String(d[1])); break;
+    case 'V': { const b = NET.br && NET.br[d[1]]; if (b) netSend(d[2] ? netFast(b) : b.rel, d[3]); break; }
+    case 'unbridge': { const b = NET.br && NET.br[d[1]]; if (b) setTimeout(b.end, 300); break; }
     case 's': {
       if (d[1] > NET.mid) { if (NET.early.length < 240) NET.early.push(d); break; }   // the match start is still on its way
       if (d[1] !== NET.mid || d[2] <= NET.lf || game.mode === 'select') break;
@@ -8034,7 +8076,7 @@ function netClientData(d) {
       netStashSlots(); NET.role = 'client'; NET.mySlot = d[1].slot; NET.code = d[1].code; NET.lastRx = netNow();
       if (game.mode !== 'select') toSelect();
       NET.rdy = false; netUrl(NET.code); if (myName) netSend(NET.host.rel, ['pick', { name: myName }]); else setTimeout(() => $('myName').focus(), 50);
-      netSend(NET.host.rel, ['build', BUILD]); if (d[1].build === BUILD) toast('You are in! Pick your fighter.'); else toast('You and the host have different versions of the game. Everyone refresh the page, then join again.', 7000); SFX.ui(); netRefreshUI(); renderSelect(); break;
+      netSend(NET.host.rel, ['build', BUILD, 1]); if (d[1].build === BUILD) toast('You are in! Pick your fighter.'); else toast('You and the host have different versions of the game. Everyone refresh the page, then join again.', 7000); SFX.ui(); netRefreshUI(); renderSelect(); break;
     case 'lobby':
       slots = d[1].slots; game.teams = !!d[1].teams; game.map = d[1].map ?? -1;
       if (game.mode === 'select') renderSelect(); netRefreshUI(); break;
@@ -8048,7 +8090,7 @@ function netClientData(d) {
     case 'drop': { const f = bySlot(d[1]); if (f) { f.tagText = 'CPU'; if (f.rig) f.rig.setTag('CPU', f.tagCol); if (f.hud) f.hud.card.querySelector('.tag').textContent = 'CPU'; } toast(`P${d[1] + 1} disconnected — a CPU took over`); break; }
     case 'full': { const code = NET.code; netReset(d[1] || 'The room is full.', 'bad'); if (/in progress/.test(d[1] || '')) { netStatus('They are mid-match. You will get in as soon as it ends.', 'wait'); $('roomCode').value = code; NET.retry = setTimeout(netJoin, 5000); } break; }
     case 'closed': netReset('The host closed the room.', 'bad'); break;
-    case 'P': netSend(NET.host.fast, ['Q', d[1], SPEEDO.fps]); if (d[2] !== undefined) NET.hostFps = d[2]; break;
+    case 'P': netSend(netFast(NET.host), ['Q', d[1], SPEEDO.fps]); if (d[2] !== undefined) NET.hostFps = d[2]; break;
     case 'q': { const r = netNow() - d[1]; NET.rtt = NET.rtt ? lerp(NET.rtt, r, 0.3) : r; break; }
   }
 }
@@ -8075,7 +8117,7 @@ function netSendLocalInput() {
   const held = netHeld(inp);
   for (let i = 0; i < ACTIONS.length; i++) if (inp.p[ACTIONS[i]] === BUF) NET.myCnt = netBump(NET.myCnt, i);
   NET.iseq++;
-  if (held !== NET.lastHeld || NET.myCnt !== NET.lastSentCnt || NET.iseq % 4 === 0) { netSend(NET.host.fast, ['i', NET.iseq, held, NET.myCnt]); NET.lastHeld = held; NET.lastSentCnt = NET.myCnt; }
+  if (held !== NET.lastHeld || NET.myCnt !== NET.lastSentCnt || NET.iseq % 4 === 0) { netSend(netFast(NET.host), ['i', NET.iseq, held, NET.myCnt]); NET.lastHeld = held; NET.lastSentCnt = NET.myCnt; }
 }
 // guest: replay the host's frames in order, a few frames behind. How many depends on how unevenly they arrive, and the replay
 // runs a hair fast or slow to stay there, so it never has to stop and never has to jump
@@ -8180,15 +8222,15 @@ function netTick() {
   const now = netNow();
   if (now - NET.pingT > 1000) {
     NET.pingT = now;
-    if (NET.role === 'client' && NET.host) netSend(NET.host.fast, ['p', now]);
-    if (NET.role === 'host') for (const cl of NET.clients) netSend(cl.fast || cl.rel, ['P', now, SPEEDO.fps]);
+    if (NET.role === 'client' && NET.host) netSend(netFast(NET.host), ['p', now]);
+    if (NET.role === 'host') for (const cl of NET.clients) netSend(netFast(cl), ['P', now, SPEEDO.fps]);
     netRelayCheck();
     if (NET.role === 'host') {
       const cs = NET.clients.filter(c => c.slot >= 0);
       if (game.mode === 'select') for (const cl of cs) { const chip = document.querySelector(`#slots .slot:nth-child(${cl.slot + 1}) .row2 .chip.ro`); if (chip) chip.textContent = netPingText(cl.slot); }
     }
     if (NET.role === 'client' && now - NET.lastRx > NET_TIMEOUT) netReset('Lost the connection to the host.', 'bad');
-    if (NET.role === 'host') for (const cl of NET.clients.slice()) if (now - cl.last > NET_TIMEOUT) netHostDrop(cl);
+    if (NET.role === 'host') for (const cl of NET.clients.slice()) if (cl.slot < 0) { if (now - cl.born > 45000) netHostDrop(cl); else netFindHelper(cl, now); } else if (now - cl.last > NET_TIMEOUT) netHostDrop(cl);
   }
 }
 $('hostBtn').onclick = () => { audioKick(); netHost(); };
