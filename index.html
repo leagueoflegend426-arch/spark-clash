@@ -7861,6 +7861,7 @@ function netStashSlots() { if (!NET.stash) NET.stash = JSON.parse(JSON.stringify
 function netReset(msg, cls = '') {
   const p = NET.peer; NET.peer = null;
   for (const cl of NET.clients) { try { cl.rel && cl.rel.close(); cl.fast && cl.fast.close(); } catch (e) { } }
+  if (NET.ws) { const w = NET.ws; NET.ws = null; try { w.close(); } catch (e) { } }
   for (const k in NET.br || {}) { const b = NET.br[k]; delete NET.br[k]; for (const c of [b.rel, b.fast]) try { c && c.close(); } catch (e) { } }
   if (NET.host) for (const c of [NET.host.rel, NET.host.fast]) try { c && c.close(); } catch (e) { }
   try { p && p.destroy(); } catch (e) { }
@@ -7891,7 +7892,7 @@ function netTryHost(attempt) {
     if (slots[0].type !== 'human') slots[0].type = 'human';           // the host is always P1
     for (const s of slots) if (s.type === 'net') s.type = 'off';
     if (game.mode !== 'select') toSelect();
-    renderSelect(); netRefreshUI(); SFX.ui();
+    renderSelect(); netRefreshUI(); SFX.ui(); netRelayHost();
   });
   peer.on('connection', c => netHostAccept(c));
   peer.on('disconnected', () => { if (NET.peer === peer && !peer.destroyed) setTimeout(() => { try { if (NET.peer === peer && !peer.destroyed) peer.reconnect(); } catch (e) { } }, 1500); });   // signalling dropped: matches in progress keep running
@@ -8051,6 +8052,36 @@ function netHostBroadcast() {
   let lite = null; for (const cl of NET.clients) if (cl.slot >= 0) {      // what has not left yet only makes everything after it later: a friend on a slow line skips snapshots until the queue is gone
     const w = netWaiting(netFast(cl)); if (w > 24000 && fr % 6) continue; netSend(netFast(cl), w > 6000 && pkt[4] && fr % 12 ? lite || (lite = [...pkt.slice(0, 4), 0, pkt[5]]) : pkt); }
 }
+// ---------- through the game's own server (server.js), for networks that refuse everything else ----------
+const RELAY_URL = '', netRelayUrl = q => (RELAY_URL || location.origin.replace(/^http/, 'ws')) + '/relay?' + q;
+function netRelayHost() {
+  if (!RELAY_URL && !netCanLink()) return; const code = NET.code, key = [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join(''); let ever = false, tries = 0;
+  const go = () => {
+    if (NET.role !== 'host' || NET.code !== code) return; let w; try { w = new WebSocket(netRelayUrl(`host=${code}&key=${key}`)); } catch (e) { return; } NET.ws = w;
+    w.onopen = () => { ever = true; tries = 0; };
+    w.onmessage = e => { const m = String(e.data), k = m.indexOf('|'), id = m.slice(0, k), body = m.slice(k + 1), cl = NET.clients.find(c => c.id === id);
+      if (body === '+') netRelayGuest(id, cl); else if (!cl || cl.via !== 'server') return; else if (body === '-') cl.last = Math.min(cl.last, netNow() - NET_TIMEOUT + 6000);      // a few seconds to come back
+      else { let d; try { d = JSON.parse(body); } catch (x) { return; } netHostData(cl, d); } };
+    w.onclose = () => { if (NET.ws === w && (ever || ++tries < 2)) setTimeout(go, 800); };      // a plain website has no relay: stop asking
+  }; go();
+}
+function netRelayGuest(id, cl) {
+  const say = m => { const w = NET.ws; if (w && w.readyState === 1) w.send(id + '|' + m); };
+  if (cl && cl.slot >= 0) { if (cl.via === 'server') cl.last = netNow(); else say(''); return; }
+  if (!cl) { cl = { id, slot: -1, rel: null, fast: null, held: 0, cnt: 0, seen: 0, seq: -1, rtt: 0, last: netNow(), born: netNow(), gone: false, tried: [], askT: 0 }; NET.clients.push(cl); }
+  const old = [cl.rel, cl.fast]; cl.via = 'server'; cl.relay = true; cl.last = netNow();
+  cl.rel = cl.fast = { open: true, get dataChannel() { return { bufferedAmount: NET.ws ? NET.ws.bufferedAmount : 0 }; }, send(m) { say(JSON.stringify(m)); }, close() { if (this.open) { this.open = false; say(''); } } };
+  for (const c of old) try { c && c.close(); } catch (e) { } netHostSeat(cl);
+}
+// the friend's end: looks like any other line. If it drops it is picked up again under the same name, and the match goes on
+function netRelayLine(code, id, alive) {
+  const H = { data: [], close: [], error: [] }, fire = (k, x) => H[k].forEach(f => f(x)); let w = null, up = false, t0 = 0;
+  const c = { open: false, label: 'server', on(k, f) { (H[k] || (H[k] = [])).push(f); }, get dataChannel() { return { bufferedAmount: w ? w.bufferedAmount : 0 }; }, send(m) { if (w && w.readyState === 1) w.send(JSON.stringify(m)); }, close() { c.open = false; c.done = true; try { w && w.close(); } catch (e) { } } };
+  const go = () => { if (c.done || !alive()) { c.close(); return; } try { w = new WebSocket(netRelayUrl(`join=${code}&pid=${id}`)); } catch (e) { return; }
+    w.onopen = () => { up = c.open = true; t0 = 0; }; w.onmessage = e => { let d; try { d = JSON.parse(e.data); } catch (x) { return; } fire('data', d); };
+    w.onclose = e => { if (c.done) return; const now = netNow(); t0 = t0 || now; if ((up || e.code === 4004) && e.code !== 4001 && now - t0 < 9000) { setTimeout(go, 700); return; } c.open = false; c.done = true; fire('close'); }; };
+  c.start = go; return c;
+}
 // ---------- joining ----------
 async function netJoin() {
   clearTimeout(NET.retry); if (NET.role || NET.peer) return;
@@ -8060,28 +8091,31 @@ async function netJoin() {
   netStatus(`Joining room ${code}…`, 'wait');
   try { await netLoadPeer(); } catch (e) { netStatus('Could not load PeerJS from unpkg.com — check your connection.', 'bad'); return; }
   const peer = new Peer(netPeerOpts()); NET.peer = peer; netRefreshUI();
-  const fail = msg => { if (NET.peer === peer) netReset(msg, 'bad'); };
+  const fail = msg => { if (NET.peer === peer) netReset(msg, 'bad'); }, waiting = () => NET.peer === peer && NET.role !== 'client'; NET.code = code;
+  let line = null; const viaServer = () => { if (line || !waiting() || !RELAY_URL && !netCanLink()) return; line = netRelayLine(code, /^[\w-]{4,64}$/.test(peer.id || '') ? peer.id : 'x' + Math.random().toString(36).slice(2, 12), () => NET.peer === peer && (NET.role !== 'client' || NET.host === W)); const W = { via: true, rel: line, fast: line }; hook(W, line); line.start(); };
+  setTimeout(viaServer, 4000);
+  setTimeout(() => { if (waiting()) netStatus(`Still trying room ${code}… Your networks are blocking each other. It helps if another friend is already in the room.`, 'wait'); }, 11000);
+  setTimeout(() => { if (waiting()) fail(`Could not reach room ${code}. Let another friend host, or try a phone hotspot or no VPN.`); }, 40000);
   peer.on('open', () => {
     if (NET.peer !== peer) return;
     const meta = { g: 'sparkclash', v: 1 };
     const rel = peer.connect(NET_NS + code, { label: 'rel', reliable: true, serialization: 'json', metadata: meta });
     const fast = peer.connect(NET_NS + code, { label: 'fast', reliable: false, serialization: 'json', metadata: meta });
-    NET.code = code; wire({ rel, fast });
-    setTimeout(() => { if (NET.peer === peer && NET.role !== 'client') netStatus(`Still trying room ${code}… Your networks are blocking each other. It helps if another friend is already in the room.`, 'wait'); }, 9000);
-    setTimeout(() => { if (NET.peer === peer && NET.role !== 'client') fail(`Could not reach room ${code}. Let another friend host, or try a phone hotspot or no VPN.`); }, 40000);
+    wire({ rel, fast });
   });
   // whichever way in answers first becomes the way in: straight to the host, or through a friend
-  const hook = (w, c) => {
+  function hook(w, c) {
     c.on('data', d => { if (NET.peer !== peer) return; if (NET.host !== w) { if (NET.role === 'client' || !w.rel) return; NET.host = w; } netClientData(d); });
-    const off = () => { if (NET.peer !== peer || NET.host !== w || NET.role !== 'client' || c === w.fast && w.rel.open) return; const via = w.via, k = NET.code; fail(via ? 'The friend passing your connection along dropped out. Joining again…' : 'The host closed the room.'); if (via) { $('roomCode').value = k; NET.retry = setTimeout(netJoin, 1500); } };
-    c.on('close', off); c.on('error', off); }, wire = w => { hook(w, w.rel); hook(w, w.fast); };
+    const off = () => { if (NET.peer !== peer || NET.host !== w || NET.role !== 'client' || c === w.fast && w.rel.open) return; const via = w.via, k = NET.code; fail(via ? 'The connection dropped. Joining again…' : 'The host closed the room.'); if (via) { $('roomCode').value = k; NET.retry = setTimeout(netJoin, 1500); } };
+    c.on('close', off); c.on('error', off); }
+  function wire(w) { hook(w, w.rel); hook(w, w.fast); }
   const carried = {};
   peer.on('connection', c => { const mt = c.metadata || {}; if (mt.g !== 'sparkclash' || mt.via !== code || NET.role === 'client') { try { c.close(); } catch (e) { } return; }
     const w = carried[c.peer] || (carried[c.peer] = { via: true, rel: null, fast: null }); if (c.label === 'fast') w.fast = c; else w.rel = c; hook(w, c); });
   peer.on('disconnected', () => { });                   // signalling lost: the direct connection to the host keeps working
   peer.on('error', err => {
-    if (err.type === 'peer-unavailable') { if (NET.role !== 'client') fail(`That room has closed. Ask your friend for a new link.`); }
-    else if (NET.role !== 'client' && err.type !== 'webrtc') fail(netErrText(err, 'be joined'));
+    if (err.type === 'peer-unavailable') { viaServer(); setTimeout(() => { if (waiting() && !(line && line.open)) fail(`That room has closed. Ask your friend for a new link.`); }, line ? 4000 : 0); }
+    else if (NET.role !== 'client' && err.type !== 'webrtc') { viaServer(); if (!line) fail(netErrText(err, 'be joined')); }
   });
 }
 function netClientData(d) {
