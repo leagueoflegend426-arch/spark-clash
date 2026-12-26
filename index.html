@@ -828,7 +828,7 @@ const J_HITSTOP = 0.075, HEAVY_HITSTOP = 0.15, CANCEL_BUF = 12;   // light-hit f
 //                                                 decelerating with a subtle downward settle, then blends back to neutral by 34
 const J_TIME = {
   def: { S: JN_S, A0: JN_A0, A1: JN_A1, HOLD: 20, T: JN_T, IASA: JN_IASA, coil: 'quad', kin: null },
-  REND: { S: 7, A0: 8, A1: 10, HOLD: 24, T: 34, IASA: 26, coil: 'cubic', kin: { torso: 0.75, blade: 1.5, max: 85 }, carry: 0.5, settle: 9 }
+  REND: { S: 7, A0: 8, A1: 10, HOLD: 24, T: 40, IASA: 28, coil: 'cubic', kin: { torso: 0.75, blade: 1.5, max: 85 }, carry: 0.5, settle: 9 }
 };
 const jRemap = (F, tp = J_TIME.def) => F <= 5 ? F * tp.A0 / 5 : F <= 10 ? tp.A0 + (F - 5) * (tp.A1 - tp.A0) / 5 : Math.min(tp.T, tp.A1 + (F - 10) * (tp.T - tp.A1) / 7);
 // overlapping action: the torso keys are sampled ahead of the arms and the blade's world angle behind them (wrist lag), so
@@ -1361,6 +1361,8 @@ function fluidJ(out, o) {
 }
 // strike-frame momentum (px/s): Neutral J steps in, Forward J bursts forward, Down J slides low, Up J hops up
 const J_STEP = { jab: { lunge: 140 }, fj: { lunge: 520 }, dj: { slide: 420 }, uj: { lift: 180 } };
+const REND_TIP = { jab: [118, -48, 24], jab2: [118, -48, 24], fj2: [118, -36, 24], fjm: [118, -36, 24], fair: [108, -44, 24], dj: [118, -12, 18], nair: [104, -56, 24], uair: [22, -164, 28] };
+const HAUL_DMG = 1.35;
 function buildJ(f, key, e) {
   const s = f.ch.scale, air = AIR_KEYS.has(key), set = e.set || (f.ch.set === 'W' && f.ch.weapon ? 'W' : 'M');
   const jid = moveProfile(f).jid, tj = (J_TRAJ_CH[jid] && J_TRAJ_CH[jid][key]) || J_TRAJ[key], tp = (jid === 'REND' && J_TIME.REND) || J_TIME.def;
@@ -1379,6 +1381,8 @@ function buildJ(f, key, e) {
   // low "catch" hitbox for grounded strikes so they don't sail over crouching or freshly popped enemies
   if (!air && key !== 'dj' && hb.length) { const h0 = hb[0]; hb.push(Object.assign({}, h0, { x: h0.x * 0.8, y: Math.max(h0.y, -24 * s), r: h0.r * 0.8 })); }
   const step = air ? {} : J_STEP[key] || { lunge: e.lunge || 0 };
+  if (jid === 'REND' && REND_TIP[key]) { const [x, y, r] = REND_TIP[key]; hb.push(Object.assign({}, hb[0], { f0: tp.A0, f1: tp.A0 + 2, x: x * s, y: y * s, r: r * s })); }      // the last third of the blade cuts too
+  if (jid === 'REND' && key !== 'dair') for (const h of hb) h.dmg *= HAUL_DMG;      // slow to come round, so it hurts when it does
   SWF = f; return applySwing({ key, name: e.name, jStrike: true, t: tp.T, iasa: tp.IASA, jS: tp.S, jA0: tp.A0, jA1: tp.A1, kin: tp.kin, spline: !!tp.kin, chain: null, chainF: 0, lunge: step.lunge || 0, slide: step.slide || 0, lift: e.hop ? 0 : step.lift || 0, air, landLag: e.landLag || 6, smash: false, charge: 0, set, special: false,
     hb, kf: afqmStages(e.kf.map(([fr, p]) => [jRemap(fr, tp), Object.assign({}, base, p || {})]), base, air, tp,
       { key, set, fk: f.key, trail: e.trail || (set === 'W' ? 'w' : 'ff'), two: set === 'W' && (f.key === 'REND' || f.key === 'SARISSAE' || f.key === 'KNOCKT') && moveProfile(f).jid === f.key }), trailSrc: e.trail || (set === 'W' ? 'w' : 'ff'), trail2: e.trail2 || null, trailFrom: e.trailFrom ? Math.round(jRemap(e.trailFrom, tp)) : 0, ribbon: e.ribbon || null, sfxF: tp.S,
@@ -1768,11 +1772,12 @@ function applyG3(f, L, pose, g, sy, hy, w3) {  // joints from the swing in the r
 }
 function roundPoses(m, jid, s, base) {         // key poses in the round → one pose per frame
   const T = m.t, pre = s.pre || 0, st = Object.assign(Object.create(SWF || {}), { key: jid, state: 'IDLE', move: null, squash: 0, turnT: 0, facing: 1, poseV: null, grounded: !m.air, swordOut: false, thW: 1, hyE: 0, trn: null }), bj = Object.assign({}, base); readG3(bj, computeJoints(st, 0, 0, base, 1, 1));
-  const near = (v, to) => v - Math.round((v - to) / 360) * 360, D0 = { x: 0, h: 40, F: [16, 5, 0], B: [-18, -5, 0], L: 0, S: 0, y: 0, c: 0, H: [0, 0, 24], D: [0, 0], w: 1, o: 0, bu: 0 }, K = k => Object.assign({}, D0, typeof k === 'string' ? s[k] : k), f = K(s.seq ? s.seq[s.seq.length - 1] : 'f'), hr = Math.hypot(bj.gx, bj.gy, bj.gz), ox = pv(base, 'ox');
+  const near = (v, to) => v - Math.round((v - to) / 360) * 360, rep = (v, to) => { const a = [near(v[0], to[0]), near(v[1], to[1])], b = [near(v[0] + 180, to[0]), near(180 - v[1], to[1])], q = w => Math.abs(w[0] - to[0]) + Math.abs(w[1] - to[1]); return (q(b) < q(a) ? b : a).concat(v.slice(2)); }, D0 = { x: 0, h: 40, F: [16, 5, 0], B: [-18, -5, 0], L: 0, S: 0, y: 0, c: 0, H: [0, 0, 24], D: [0, 0], w: 1, o: 0, bu: 0 }, K = k => Object.assign({}, D0, typeof k === 'string' ? s[k] : k), f = K(s.seq ? s.seq[s.seq.length - 1] : 'f'), hr = Math.hypot(bj.gx, bj.gy, bj.gz), ox = pv(base, 'ox');
   const e = { x: ox, h: Math.max(bj.f3y, bj.r3y), F: [bj.f3x + ox, bj.f3z, 0], B: [bj.r3x + ox, bj.r3z, 0], L: base.lean, S: 0, y: near(0, f.y), c: near(pv(base, 'twist') * 0.9 / D2R, f.c), H: [near(Math.atan2(bj.gz, bj.gx) / D2R, f.H[0]), -Math.asin(bj.gy / hr) / D2R, hr], D: [near(Math.atan2(bj.dz, bj.dx) / D2R, f.D[0]), -Math.asin(bj.dy) / D2R], w: 1 };
   if (!m.air) { e.F[2] = e.h - bj.f3y; e.B[2] = e.h - bj.r3y; }
-  const P = s.seq ? s.seq.map(q => ({ F: q.at, p: K(q), kd: q.kd })) : [{ F: -pre, p: K('c'), kd: 'c' }]; if (s.seq) P.push({ F: T, p: e, kd: 'e' }); else { if (s.m2) P.push({ F: s.m2.at, p: K('m2'), kd: 'm' }); if (s.m) P.push({ F: s.m.at || 5.6, p: K('m'), kd: 'm' }); P.push({ F: 8, p: K('k'), kd: 'k' }, { F: 13, p: f, kd: 'f' }, { F: T, p: e, kd: 'e' }); }
-  LAGK = 1; const W = (ch, v) => flowCurve(P, ch, v), hip = v => W('hip', v), C = { x: hip(p => p.x), h: hip(p => p.h), y: hip(p => p.y), L: W('lean', p => p.L), S: W('lean', p => p.S), c: W('lean', p => p.c), ha: W('up', p => p.H[0]), he: W('up', p => p.H[1]), hr: W('up', p => p.H[2]), da: W('lo', p => p.D[0]), de: W('lo', p => p.D[1]), w: W('lo', p => p.w), o: hip(p => p.o || 0), bu: W('lo', p => p.bu || 0) }, ft = {};
+  const rest = to => Object.assign({}, e, { y: near(0, to.y), c: near(pv(base, 'twist') * 0.9 / D2R, to.c), H: rep(e.H, to.H), D: rep(e.D, to.D) }); if (s.haul) Object.assign(e, rest(f));      // his own stance, written the way the next pose is, so the blade takes the short road
+  const P = s.seq ? s.seq.map((q, i) => ({ F: q.at, p: q.idle ? rest(K(s.seq[i + 1])) : K(q), kd: q.kd })) : [{ F: -pre, p: K('c'), kd: 'c' }]; if (s.seq) P.push({ F: T, p: e, kd: 'e' }); else { if (s.m2) P.push({ F: s.m2.at, p: K('m2'), kd: 'm' }); if (s.m) P.push({ F: s.m.at || 5.6, p: K('m'), kd: 'm' }); P.push({ F: 8, p: K('k'), kd: 'k' }, { F: 13, p: f, kd: 'f' }, { F: T, p: e, kd: 'e' }); }
+  LAGK = 1; const W = (ch, v) => flowCurve(P, ch, v), hip = v => W('hip', v), C = { x: hip(p => p.x), h: hip(p => p.h), y: hip(p => p.y), L: W('lean', p => p.L), S: W('lean', p => p.S), c: W('lean', p => p.c), ha: W('up', p => p.H[0]), he: W('up', p => p.H[1]), hr: W('up', p => p.H[2]), da: W(s.haul ? 'wp' : 'lo', p => p.D[0]), de: W(s.haul ? 'wp' : 'lo', p => p.D[1]), w: W('lo', p => p.w), o: hip(p => p.o || 0), bu: W('lo', p => p.bu || 0) }, ft = {};
   for (const q of ['F', 'B']) for (const i of [0, 1, 2]) ft[q + i] = W('foot', p => p[q][i] || 0);
   const step = (q, F) => { if (m.air) return 0; let up = 0; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], d = Math.hypot(b.p[q][0] - a.p[q][0], b.p[q][1] - a.p[q][1]); if (d > 7 && F > a.F && F < b.F) up = Math.min(8, d * 0.22) * Math.sin(Math.PI * (F - a.F) / (b.F - a.F)); } return up; };
   const out = []; for (let F = -pre; F <= T; F++) {
@@ -1780,37 +1785,63 @@ function roundPoses(m, jid, s, base) {         // key poses in the round → one
     p.oy = Math.max(0, C.o(F)); p.bu = clamp(C.bu(F), 0, 1); p.g3 = 1; p.gx = H[0] * r; p.gy = H[1] * r; p.gz = H[2] * r; p.dx = D[0]; p.dy = D[1]; p.dz = D[2]; p.gw = C.w(F);
     p.f3x = ft.F0(F) - x; p.f3z = ft.F1(F); p.f3y = h - Math.max(0, ft.F2(F)) - step('F', F); p.r3x = ft.B0(F) - x; p.r3z = ft.B1(F); p.r3y = h - Math.max(0, ft.B2(F)) - step('B', F); out.push([F, p, 'lin']);
   }
-  m.kf = out; m.pre = pre; m.swv = true; m.wp = null; m.round = true; m.ring = !!s.ring; return m;
+  m.kf = out; m.pre = pre; m.swv = true; m.wp = null; m.round = true; m.ring = !!s.ring; m.haul = !!s.haul; return m;
 }
-// ---------- Bramm's greatsword, choreographed in the round. Every blow winds up where the last one came to rest ----------
+// ---------- Bramm's greatsword, choreographed in the round ----------
+// The sword is too heavy to stop and start, so he never does. He hauls it back, throws his weight in front of it, and lets every blow
+// carry on round him into the next one: one wheel of steel, on the near side, on the far side, and then with the whole man behind it.
+//   neutral  drags it up from the floor · round behind his back and up again · a full turn of the body, the sword at the end of it
+//   side     a windmill: over the near shoulder and down · round and over the far shoulder and down · leaps with it and buries it
+// blade el runs past 90: 0 ahead · 90 up · 180 behind (or the other way about when az is 180), so an arc over the head is one straight road
 const ROUND = { REND: {
-  // from behind the near hip, low round past the camera, up through the target and over the far shoulder; the near foot walks through
-  jab: { c: { x: -8, h: 37, F: [-4, 9], B: [-22, -8], L: 4, S: 8, y: 48, c: 88, H: [112, -30, 21], D: [168, -16], w: .8 }, m: { x: 2, h: 32, F: [18, 7], B: [-24, -7], L: 20, S: 9, y: 30, c: 46, H: [58, -34, 25], D: [94, -20], w: .8 }, k: { x: 13, h: 32, F: [33, 5], B: [-22, -7, 1], L: 24, S: 2, y: 0, c: 0, H: [6, -14, 27], D: [2, 6], w: .9 }, f: { x: 16, h: 41, F: [31, 5], B: [-10, -9, 5], L: 2, S: -8, y: -36, c: -74, H: [-64, 28, 24], D: [-128, 44], w: 1 } },
-  // the same road back: off the far shoulder, down through the target and round low to the camera; the far foot walks through
-  jab2: { slam: 1, c: { x: -2, h: 44, F: [18, 8], B: [-14, -8, 5], L: -10, S: -8, y: -42, c: -86, H: [-84, 40, 23], D: [-158, 52] }, m: { x: 8, h: 38, F: [20, 9], B: [14, -9], L: 10, S: -8, y: -22, c: -40, H: [-36, 30, 25], D: [-108, 52] }, k: { x: 15, h: 31, F: [12, 11], B: [36, -6], L: 28, S: 2, y: 2, c: 6, H: [2, -10, 28], D: [-1, 2], w: .9 }, f: { x: 18, h: 26, F: [6, 13, 3], B: [38, -6], L: 38, S: 12, y: 32, c: 66, H: [58, -36, 26], D: [112, -20], w: .8 } },
-  // and does not stop: the sword drags him through a full turn on the ball of the foot and comes round flat with everything behind it
-  jab3: { pre: 8, slam: 1, c: { x: 6, h: 27, F: [12, 11], B: [30, -6], L: 32, S: 10, y: 34, c: 74, H: [82, -36, 25], D: [128, -20], w: .8 }, m2: { at: 1, x: -10, h: 38, F: [0, 8, 15], B: [-19, -8], L: -14, S: 10, y: 48, c: 112, H: [138, 14, 23], D: [200, 24] }, m: { at: 5.4, x: 6, h: 35, F: [32, 7, 6], B: [-22, -8], L: 14, S: 8, y: 24, c: 40, H: [58, 6, 28], D: [88, 4], w: .75 }, k: { x: 19, h: 30, F: [44, 6], B: [-24, -8, 1], L: 30, S: 0, y: -6, c: -12, H: [2, 0, 29], D: [1, 9], w: .9 }, f: { x: 27, h: 37, F: [44, 6], B: [-14, -11, 8], L: 6, S: -14, y: -52, c: -112, H: [-92, 44, 25], D: [-168, 52], w: 1 } },
-  // off the near shoulder, over the top and down across the target to the far hip, one long lunge
-  fj2: { slam: 1, c: { x: -10, h: 45, F: [0, 9, 8], B: [-14, -8], L: -16, S: 10, y: 46, c: 88, H: [118, 48, 21], D: [172, 44] }, m: { x: 6, h: 42, F: [28, 7, 9], B: [-20, -8], L: 4, S: 9, y: 24, c: 38, H: [52, 52, 24], D: [132, 58] }, k: { x: 17, h: 30, F: [40, 5], B: [-22, -8, 1], L: 32, S: 0, y: -4, c: -8, H: [2, -8, 28.5], D: [2, 5], w: .95 }, f: { x: 22, h: 25, F: [41, 5], B: [-18, -9, 5], L: 42, S: -8, y: -34, c: -70, H: [-62, -40, 26], D: [-112, -18], w: .8 } },
-  // rips it back up from the far hip, turning the whole back to the camera first, and lets it fly over the near shoulder
-  fjm: { c: { x: 2, h: 26, F: [28, 8], B: [-20, -8], L: 36, S: -10, y: -50, c: -98, H: [-104, -34, 24], D: [-156, -12], w: .8 }, m: { x: 11, h: 29, F: [28, 10], B: [8, -9], L: 30, S: -8, y: -30, c: -50, H: [-48, -34, 27], D: [-80, -16], w: .8 }, k: { x: 16, h: 36, F: [16, 12], B: [34, -7], L: 14, S: 0, y: 2, c: 8, H: [2, 6, 28], D: [0, 14], w: .95 }, f: { x: 14, h: 45, F: [8, 12, 4], B: [33, -7], L: -14, S: 10, y: 42, c: 82, H: [84, 50, 24], D: [142, 56] } },
-  // the sword's weight swings him all the way round, he leaves the floor with it, and brings it down on their head
-  fj3: { slam: 2, pre: 6, seq: [{ at: -6, kd: 'c', x: 0, h: 34, F: [14, 10], B: [-16, -8], L: 10, S: 12, y: 40, c: 74, H: [84, 30, 22], D: [-40, 134] }, { at: 0.5, kd: 'w', x: -3, h: 33, F: [13, 9, 8], B: [-15, -8], L: -14, S: 11, y: 32, c: 56, H: [52, 108, 20], D: [-18, 210] }, { at: 4.2, kd: 'm', x: 8, h: 46, F: [22, 7, 16], B: [-10, -7, 12], L: -18, S: 5, y: 16, c: 26, H: [16, 90, 26], D: [-6, 182], o: 20 }, { at: 6.4, kd: 'm', x: 15, h: 38, F: [36, 7, 8], B: [-16, -8, 7], L: 10, S: 1, y: 4, c: 6, H: [8, 42, 28], D: [0, 112], o: 9 },
-    { at: 8, kd: 'k', x: 20, h: 25, F: [43, 7], B: [-20, -9], L: 42, S: 0, y: -6, c: -14, H: [2, -24, 28], D: [2, -12], bu: 1 }, { at: 10.8, kd: 'h', x: 25, h: 17, F: [43, 7], B: [-15, -10, 4], L: 60, S: -3, y: -14, c: -32, H: [-6, -50, 23], D: [-6, -23], bu: 1 }, { at: 15, kd: 'h', x: 23, h: 21, F: [43, 7], B: [-17, -10, 2], L: 50, S: -2, y: -12, c: -28, H: [-6, -40, 25], D: [-6, -16], bu: 1 }] },
+  jab: { haul: 1, pre: 6, seq: [{ at: -9, kd: 'c', idle: 1 },
+    { at: 0.8, kd: 'w', x: -12, h: 36, F: [-1, 9], B: [-24, -8], L: 2, S: 10, y: 54, c: 100, H: [128, -24, 21], D: [168, -13], w: .8 }, { at: 3, kd: 'w', x: -8, h: 33, F: [4, 9, 4], B: [-24, -8], L: 10, S: 11, y: 52, c: 94, H: [122, -30, 22], D: [178, -16], w: .8 },
+    { at: 6, kd: 'm', x: 5, h: 32, F: [22, 7, 3], B: [-24, -7], L: 21, S: 9, y: 28, c: 42, H: [56, -35, 25], D: [96, -21], w: .8 }, { at: 8, kd: 'k', x: 13, h: 33, F: [33, 5], B: [-22, -7, 1], L: 23, S: 2, y: 0, c: 0, H: [6, -10, 27.5], D: [2, 8], w: .9 },
+    { at: 12, kd: 'm', x: 17, h: 42, F: [32, 5], B: [-13, -9, 5], L: 2, S: -7, y: -26, c: -52, H: [-34, 48, 26], D: [14, 80] }, { at: 19, kd: 'h', x: 16, h: 43, F: [31, 5], B: [-10, -9, 4], L: -7, S: -9, y: -42, c: -86, H: [-72, 58, 23], D: [26, 140] }] },
+  jab2: { haul: 1, pre: 5, seq: [{ at: -5, kd: 'c', x: -2, h: 42, F: [18, 7], B: [-14, -8, 3], L: -4, S: -9, y: -44, c: -88, H: [-80, 50, 23], D: [-158, 36] },
+    { at: 1, kd: 'w', x: -5, h: 34, F: [18, 8], B: [-14, -9], L: 14, S: -11, y: -54, c: -106, H: [-112, -24, 22], D: [-172, -12], w: .8 }, { at: 5.8, kd: 'm', x: 7, h: 31, F: [18, 9], B: [15, -9, 5], L: 28, S: -9, y: -28, c: -46, H: [-50, -36, 27], D: [-90, -20], w: .8 },
+    { at: 8, kd: 'k', x: 15, h: 34, F: [12, 11], B: [36, -6], L: 21, S: 0, y: 2, c: 8, H: [2, -4, 28], D: [-1, 8], w: .95 }, { at: 12, kd: 'm', x: 17, h: 42, F: [9, 12, 3], B: [37, -7], L: 0, S: 7, y: 24, c: 48, H: [32, 52, 26], D: [-14, 82] },
+    { at: 19, kd: 'h', x: 15, h: 43, F: [7, 12, 4], B: [36, -7], L: -9, S: 10, y: 42, c: 86, H: [80, 54, 22], D: [-26, 142] }] },
+  // he goes with it: a whole turn on the ball of the far foot, the sword out at the end of his arms, all of it arriving at once
+  jab3: { haul: 1, slam: 1, pre: 12, seq: [{ at: -12, kd: 'c', x: 5, h: 42, F: [10, 11, 3], B: [30, -6], L: -8, S: 10, y: 402, c: 446, H: [440, 50, 22], D: [514, 36] },
+    { at: -6, kd: 'w', x: 6, h: 35, F: [18, 14, 6], B: [30, -5], L: 8, S: 10, y: 356, c: 416, H: [432, -4, 23], D: [488, 2], w: .75 }, { at: -1, kd: 'm', x: 11, h: 34, F: [42, -8, 9], B: [29, 2], L: 14, S: 0, y: 238, c: 286, H: [300, 2, 26], D: [350, 6], w: .7 },
+    { at: 3, kd: 'm', x: 13, h: 36, F: [33, -9], B: [15, 9, 9], L: 8, S: 0, y: 122, c: 160, H: [176, 6, 27], D: [214, 8], w: .7 }, { at: 6, kd: 'm', x: 14, h: 35, F: [38, 5, 7], B: [-14, -6, 3], L: 18, S: 5, y: 36, c: 56, H: [66, 4, 28], D: [92, 4], w: .75 },
+    { at: 8, kd: 'k', x: 19, h: 30, F: [44, 6], B: [-24, -8, 1], L: 30, S: 0, y: -6, c: -12, H: [2, 0, 29], D: [1, 9], w: .9 }, { at: 12.5, kd: 'm', x: 26, h: 33, F: [44, 6], B: [-18, -10, 5], L: 18, S: -10, y: -34, c: -72, H: [-54, 18, 27], D: [-96, 26] }, { at: 20, kd: 'h', x: 27, h: 37, F: [44, 6], B: [-13, -11, 6], L: 6, S: -14, y: -54, c: -114, H: [-94, 40, 25], D: [-168, 46] }] },
+  fj2: { haul: 1, slam: 1, pre: 7, seq: [{ at: -10, kd: 'c', idle: 1 },
+    { at: -2, kd: 'w', x: -8, h: 38, F: [6, 9], B: [-20, -8], L: 6, S: 10, y: 44, c: 82, H: [96, -30, 23], D: [128, -22], w: .8 }, { at: 1.6, kd: 'w', x: -12, h: 42, F: [-2, 9, 5], B: [-22, -8], L: -10, S: 10, y: 52, c: 98, H: [124, 14, 21], D: [178, 14] },
+    { at: 5, kd: 'm', x: -1, h: 45, F: [20, 8, 10], B: [-20, -8], L: -10, S: 9, y: 34, c: 58, H: [84, 74, 23], D: [180, 84] }, { at: 6.7, kd: 'm', x: 9, h: 39, F: [33, 6, 5], B: [-20, -8], L: 14, S: 5, y: 14, c: 22, H: [28, 48, 26], D: [180, 134] },
+    { at: 8, kd: 'k', x: 17, h: 30, F: [40, 5], B: [-22, -8, 1], L: 32, S: 0, y: -4, c: -8, H: [2, -8, 28.5], D: [178, 175], w: .95 }, { at: 11.5, kd: 'm', x: 22, h: 25, F: [41, 5], B: [-19, -9, 4], L: 43, S: -6, y: -24, c: -48, H: [-36, -40, 27], D: [116, 196], w: .85 }, { at: 18, kd: 'h', x: 22, h: 26, F: [41, 5], B: [-18, -9, 4], L: 40, S: -10, y: -42, c: -84, H: [-72, -38, 25], D: [66, 194], w: .8 }] },
+  fjm: { haul: 1, slam: 1, pre: 5, seq: [{ at: -5, kd: 'c', x: 2, h: 27, F: [28, 8], B: [-20, -8], L: 36, S: -10, y: -46, c: -92, H: [-84, -36, 24], D: [-120, -14], w: .8 },
+    { at: 0.6, kd: 'w', x: -3, h: 39, F: [27, 8], B: [-15, -9], L: 4, S: -11, y: -54, c: -104, H: [-124, 8, 21], D: [-178, 12] }, { at: 4.8, kd: 'm', x: 5, h: 45, F: [26, 9], B: [6, -9, 10], L: -10, S: -7, y: -34, c: -58, H: [-84, 74, 23], D: [-180, 84] },
+    { at: 6.6, kd: 'm', x: 11, h: 40, F: [21, 11], B: [28, -8, 5], L: 14, S: -4, y: -12, c: -18, H: [-26, 48, 26], D: [-180, 134] }, { at: 8, kd: 'k', x: 16, h: 31, F: [15, 12], B: [36, -7], L: 32, S: 0, y: 4, c: 10, H: [0, -8, 28.5], D: [-178, 175], w: .95 },
+    { at: 11.5, kd: 'm', x: 19, h: 26, F: [11, 13, 2], B: [38, -7], L: 42, S: 7, y: 24, c: 50, H: [36, -40, 27], D: [-116, 196], w: .85 }, { at: 18, kd: 'h', x: 18, h: 27, F: [9, 13, 3], B: [37, -7], L: 38, S: 11, y: 42, c: 84, H: [74, -36, 25], D: [-66, 194], w: .8 }] },
+  // round once more, and this time he leaves the floor with it and brings it down on their head
+  fj3: { haul: 1, slam: 2, pre: 9, seq: [{ at: -9, kd: 'c', x: 0, h: 29, F: [14, 10], B: [-16, -8], L: 30, S: 11, y: 42, c: 82, H: [82, -32, 24], D: [120, -14], w: .8 }, { at: -3.5, kd: 'w', x: -5, h: 37, F: [13, 10], B: [-17, -8], L: 2, S: 12, y: 46, c: 92, H: [118, 14, 21], D: [178, 8] },
+    { at: 0.8, kd: 'w', x: -4, h: 32, F: [13, 9, 5], B: [-15, -8], L: -10, S: 11, y: 34, c: 60, H: [58, 104, 20], D: [184, -26] }, { at: 4.2, kd: 'm', x: 8, h: 46, F: [22, 7, 16], B: [-10, -7, 12], L: -18, S: 5, y: 16, c: 26, H: [16, 90, 26], D: [182, -2], o: 20 }, { at: 6.4, kd: 'm', x: 15, h: 38, F: [36, 7, 8], B: [-16, -8, 7], L: 10, S: 1, y: 4, c: 6, H: [8, 42, 28], D: [180, 68], o: 9 },
+    { at: 8, kd: 'k', x: 20, h: 25, F: [43, 7], B: [-20, -9], L: 42, S: 0, y: -6, c: -14, H: [2, -24, 28], D: [178, 192], bu: 1 }, { at: 10.8, kd: 'h', x: 25, h: 17, F: [43, 7], B: [-15, -10, 4], L: 60, S: -3, y: -14, c: -32, H: [-6, -50, 23], D: [186, 203], bu: 1 }, { at: 17, kd: 'h', x: 23, h: 21, F: [43, 7], B: [-17, -10, 2], L: 50, S: -2, y: -12, c: -28, H: [-6, -40, 25], D: [186, 196], bu: 1 }] },
   // the thrust: hands to the back hip, blade already on them, then the whole length of him behind the point
-  fj: { c: { x: -15, h: 33, F: [4, 8, 6], B: [-28, -7], L: -8, S: 8, y: 56, c: 92, H: [152, -26, 21], D: [22, 4] }, k: { x: 26, h: 28, F: [45, 5], B: [-14, -9, 3], L: 38, S: -2, y: -14, c: -34, H: [-2, 4, 29], D: [1, 1] }, f: { x: 30, h: 31, F: [45, 5], B: [-6, -10, 8], L: 28, S: -4, y: -28, c: -58, H: [-8, 0, 28], D: [-24, -8] } },
-  // a corkscrew from the floor to the sky
-  uj: { c: { x: -5, h: 21, F: [17, 12], B: [-20, -9], L: 34, S: 12, y: 62, c: 112, H: [128, -42, 23], D: [186, -14], w: .8 }, m: { x: 3, h: 29, F: [19, 10], B: [-18, -9], L: 24, S: 12, y: 36, c: 52, H: [58, -26, 27], D: [82, -6], w: .8 }, k: { x: 9, h: 46, F: [19, 7], B: [-8, -9, 8], L: -4, S: 2, y: 0, c: -6, H: [4, 22, 28], D: [4, 24] }, f: { x: 4, h: 47, F: [15, 5, 5], B: [-4, -10, 13], L: -22, S: -8, y: -48, c: -98, H: [-60, 72, 28], D: [-104, 66] } },
+  fj: { haul: 1, pre: 3, c: { x: -15, h: 33, F: [4, 8, 6], B: [-28, -7], L: -8, S: 8, y: 56, c: 92, H: [152, -26, 21], D: [22, 4] }, k: { x: 26, h: 28, F: [45, 5], B: [-14, -9, 3], L: 38, S: -2, y: -14, c: -34, H: [-2, 4, 29], D: [1, 1] }, f: { x: 30, h: 31, F: [45, 5], B: [-6, -10, 8], L: 28, S: -4, y: -28, c: -58, H: [-8, 0, 28], D: [-24, -8] } },
+  // a corkscrew from the floor to the sky, and over
+  uj: { haul: 1, pre: 5, seq: [{ at: -8, kd: 'c', idle: 1 },
+    { at: 1, kd: 'w', x: -7, h: 22, F: [15, 12], B: [-22, -9], L: 32, S: 12, y: 62, c: 112, H: [126, -40, 23], D: [178, -14], w: .8 }, { at: 5.8, kd: 'm', x: 3, h: 29, F: [19, 10], B: [-18, -9], L: 24, S: 12, y: 36, c: 52, H: [58, -28, 27], D: [86, -10], w: .8 }, { at: 8, kd: 'k', x: 9, h: 46, F: [19, 7], B: [-8, -9, 8], L: -4, S: 2, y: 0, c: -6, H: [4, 22, 28], D: [4, 24] },
+    { at: 11.5, kd: 'm', x: 7, h: 47, F: [16, 6, 4], B: [-5, -10, 12], L: -18, S: -5, y: -28, c: -58, H: [-30, 72, 28.5], D: [12, 92] }, { at: 19, kd: 'h', x: 4, h: 44, F: [15, 5], B: [-8, -10, 4], L: -16, S: -9, y: -44, c: -92, H: [-66, 62, 25], D: [26, 142] }] },
   // the reaper: almost sitting, the blade goes round at ankle height and takes him with it
-  dj: { c: { x: -9, h: 23, F: [15, 12], B: [-27, -8], L: 30, S: 10, y: 70, c: 116, H: [120, -36, 24], D: [182, -14], w: .6 }, m: { x: 4, h: 19, F: [28, 10], B: [-28, -8], L: 40, S: 12, y: 40, c: 58, H: [56, -40, 28], D: [88, -16], w: .55 }, k: { x: 16, h: 18, F: [40, 7], B: [-22, -9, 1], L: 46, S: 2, y: -4, c: -10, H: [4, -34, 29], D: [2, -8], w: .65 }, f: { x: 21, h: 24, F: [41, 6], B: [-14, -11, 6], L: 28, S: -12, y: -58, c: -112, H: [-96, -26, 26], D: [-162, 2], w: .7 } },
-  fair: { c: { h: 40, F: [18, 7, 6], B: [-8, -7, 12], L: -20, S: 10, y: 50, c: 90, H: [120, 50, 22], D: [176, 44] }, m: { h: 40, F: [16, 7, 10], B: [-14, -7, 12], L: -4, S: 9, y: 24, c: 38, H: [50, 56, 25], D: [128, 60] }, k: { h: 41, F: [14, 6, 14], B: [-24, -7, 16], L: 32, S: 0, y: -4, c: -8, H: [2, -4, 28.5], D: [2, 6] }, f: { h: 38, F: [22, 5, 18], B: [-28, -8, 20], L: 48, S: -8, y: -38, c: -76, H: [-60, -44, 26], D: [-116, -34], w: .9 } },
+  dj: { haul: 1, pre: 5, seq: [{ at: -8, kd: 'c', idle: 1 },
+    { at: 1, kd: 'w', x: -10, h: 23, F: [14, 12], B: [-28, -8], L: 30, S: 10, y: 70, c: 116, H: [120, -36, 24], D: [180, -14], w: .6 }, { at: 5.8, kd: 'm', x: 4, h: 19, F: [28, 10], B: [-28, -8], L: 40, S: 12, y: 40, c: 58, H: [56, -40, 28], D: [90, -16], w: .55 }, { at: 8, kd: 'k', x: 16, h: 18, F: [40, 7], B: [-22, -9, 1], L: 46, S: 2, y: -4, c: -10, H: [4, -34, 29], D: [2, -8], w: .65 },
+    { at: 12, kd: 'm', x: 21, h: 21, F: [41, 6], B: [-18, -10, 4], L: 36, S: -8, y: -36, c: -70, H: [-54, -32, 28], D: [-88, -8], w: .65 }, { at: 19, kd: 'h', x: 21, h: 25, F: [41, 6], B: [-14, -11, 5], L: 26, S: -12, y: -60, c: -114, H: [-100, -26, 26], D: [-166, 0], w: .7 }] },
+  // the same windmill off the floor: under, behind, over the top, and the legs kick out as it falls
+  fair: { haul: 1, pre: 4, seq: [{ at: -7, kd: 'c', idle: 1 },
+    { at: 0.4, kd: 'w', h: 38, F: [18, 7, 4], B: [-8, -7, 9], L: -4, S: 10, y: 50, c: 92, H: [112, -4, 22], D: [158, -4], w: .85 }, { at: 4.8, kd: 'm', h: 40, F: [17, 7, 9], B: [-12, -7, 13], L: -16, S: 9, y: 32, c: 56, H: [82, 72, 23], D: [180, 80] }, { at: 6.6, kd: 'm', h: 41, F: [15, 7, 12], B: [-18, -7, 14], L: 8, S: 5, y: 12, c: 20, H: [26, 46, 26], D: [180, 132] },
+    { at: 8, kd: 'k', h: 41, F: [14, 6, 14], B: [-24, -7, 16], L: 32, S: 0, y: -4, c: -8, H: [2, -4, 28.5], D: [178, 174] }, { at: 11.5, kd: 'm', h: 39, F: [19, 5, 17], B: [-27, -8, 19], L: 46, S: -5, y: -24, c: -48, H: [-34, -42, 27], D: [122, 208], w: .9 }, { at: 18, kd: 'h', h: 38, F: [22, 5, 17], B: [-26, -8, 19], L: 42, S: -9, y: -40, c: -80, H: [-70, -42, 25], D: [66, 208], w: .85 }] },
   // swung clean over his head, looking up at it
-  uair: { c: { h: 34, F: [17, 7, 4], B: [-10, -7, 8], L: 18, S: 10, y: 40, c: 78, H: [84, -10, 25], D: [140, 6] }, m: { h: 40, F: [14, 6, 5], B: [-12, -7, 9], L: 4, S: 8, y: 22, c: 36, H: [50, 44, 27], D: [74, 34] }, k: { h: 44, F: [11, 5, 6], B: [-15, -7, 11], L: -12, S: 0, y: -4, c: -10, H: [10, 72, 29], D: [2, 66] }, f: { h: 41, F: [22, 5, 13], B: [-9, -8, 16], L: -26, S: -8, y: -46, c: -92, H: [-80, 60, 28], D: [-140, 34] } },
+  uair: { haul: 1, pre: 3, seq: [{ at: -6, kd: 'c', idle: 1 },
+    { at: 1, kd: 'w', h: 33, F: [17, 7, 4], B: [-10, -7, 8], L: 20, S: 11, y: 46, c: 88, H: [98, -18, 24], D: [156, -4] }, { at: 5.8, kd: 'm', h: 40, F: [14, 6, 5], B: [-12, -7, 9], L: 4, S: 8, y: 22, c: 36, H: [50, 40, 27], D: [74, 30] }, { at: 8, kd: 'k', h: 44, F: [11, 5, 6], B: [-15, -7, 11], L: -12, S: 0, y: -4, c: -10, H: [10, 72, 29], D: [2, 66] },
+    { at: 12, kd: 'm', h: 43, F: [17, 5, 10], B: [-12, -8, 14], L: -22, S: -6, y: -30, c: -60, H: [-46, 72, 28], D: [10, 124] }, { at: 19, kd: 'h', h: 41, F: [21, 5, 13], B: [-9, -8, 15], L: -20, S: -8, y: -44, c: -88, H: [-84, 54, 26], D: [24, 162] }] },
   // the full circle, flat, with the body hung off the end of it
-  nair: { ring: 1, c: { h: 36, F: [15, 7, 7], B: [-9, -7, 11], L: 12, S: 6, y: 34, c: 84, H: [114, -14, 25], D: [178, -8], w: .7 }, m: { h: 35, F: [16, 6, 9], B: [-12, -7, 12], L: 14, S: 6, y: 18, c: 40, H: [56, -14, 28], D: [84, -10], w: .65 }, k: { h: 35, F: [17, 5, 10], B: [-16, -7, 13], L: 18, S: 0, y: -4, c: -10, H: [2, -4, 29], D: [0, 2], w: .75 }, f: { h: 36, F: [18, 5, 11], B: [-19, -7, 14], L: 12, S: -6, y: -30, c: -84, H: [-92, 6, 27], D: [-190, 14], w: .7 } },
+  nair: { haul: 1, ring: 1, pre: 2, c: { h: 36, F: [15, 7, 7], B: [-9, -7, 11], L: 12, S: 6, y: 34, c: 84, H: [114, -14, 25], D: [178, -8], w: .7 }, m: { h: 35, F: [16, 6, 9], B: [-12, -7, 12], L: 14, S: 6, y: 18, c: 40, H: [56, -14, 28], D: [84, -10], w: .65 }, k: { h: 35, F: [17, 5, 10], B: [-16, -7, 13], L: 18, S: 0, y: -4, c: -10, H: [2, -4, 29], D: [0, 2], w: .75 }, f: { h: 36, F: [18, 5, 11], B: [-19, -7, 14], L: 12, S: -6, y: -30, c: -84, H: [-92, 6, 27], D: [-190, 14], w: .7 } },
   // turns his back on them, or rather stops doing that
-  bair: { c: { h: 36, F: [16, 6, 6], B: [-10, -7, 7], L: 4, S: 6, y: 14, c: 40, H: [52, 14, 25], D: [66, 24] }, m: { h: 36, F: [17, 8, 9], B: [-14, -6, 10], L: -4, S: 8, y: 52, c: 92, H: [104, 12, 27], D: [118, 16], w: .85 }, k: { h: 37, F: [17, 6, 13], B: [-20, -5, 10], L: -26, S: 0, y: 166, c: 176, H: [179, -2, 29], D: [180, 2], w: .85 }, f: { h: 37, F: [18, 6, 14], B: [-19, -5, 10], L: -24, S: -6, y: 178, c: 194, H: [204, -22, 26], D: [264, -20], w: .9 } },
-  dair: { c: { h: 34, F: [18, 6, 8], B: [-6, -6, 12], L: -14, S: 4, y: 34, c: 60, H: [70, 66, 26], D: [40, 20] }, k: { h: 47, F: [6, 5, 2], B: [-7, -6, 4], L: 20, S: 0, y: -8, c: -16, H: [6, -34, 27], D: [2, -86] }, f: { h: 41, F: [15, 5, 8], B: [-16, -7, 10], L: 28, S: -4, y: -26, c: -48, H: [-14, -46, 26], D: [-30, -78] } }
+  bair: { haul: 1, pre: 2, c: { h: 36, F: [16, 6, 6], B: [-10, -7, 7], L: 4, S: 6, y: 14, c: 40, H: [52, 14, 25], D: [66, 24] }, m: { h: 36, F: [17, 8, 9], B: [-14, -6, 10], L: -4, S: 8, y: 52, c: 92, H: [104, 12, 27], D: [118, 16], w: .85 }, k: { h: 37, F: [17, 6, 13], B: [-20, -5, 10], L: -26, S: 0, y: 166, c: 176, H: [179, -2, 29], D: [180, 2], w: .85 }, f: { h: 37, F: [18, 6, 14], B: [-19, -5, 10], L: -24, S: -6, y: 178, c: 194, H: [204, -22, 26], D: [264, -20], w: .9 } },
+  dair: { haul: 1, pre: 0, c: { h: 34, F: [18, 6, 8], B: [-6, -6, 12], L: -14, S: 4, y: 34, c: 60, H: [70, 66, 26], D: [40, 20] }, k: { h: 47, F: [6, 5, 2], B: [-7, -6, 4], L: 20, S: 0, y: -8, c: -16, H: [6, -34, 27], D: [2, -86] }, f: { h: 41, F: [15, 5, 8], B: [-16, -7, 10], L: 28, S: -4, y: -26, c: -48, H: [-14, -46, 26], D: [-30, -78] } }
 } };
 // ---------- THE WHOLE BODY TURNS ----------
 // A strike is one slow turn of hips, chest and shoulders that starts with the wind-up, passes through the blow and only comes to
@@ -1880,7 +1911,7 @@ function applySwing0(m, jid, key, base) {
 // the blade bites the floor at the end of a chop: grit, a crack on finishers, and the camera drops with it
 function slamFX(f, m) {
   if (!f.J || !f.grounded) return; const t = weaponTip(f, f.J), y = f.y, x = clamp(t[0], f.x - 190, f.x + 190); dustFX(x, y, 6 + m.slam * 5, 1.4 + m.slam * .6); camKick(0, 1, 5 + m.slam * 5); game.shake = Math.max(game.shake, 2 + m.slam * 3); shardsFX(x, y, 4 + m.slam * 5, '#cfc6de');
-  if (m.slam > 1) { crackFX(x, y, SLASH_COL[f.key]); SFX.boom(); } else if (!f.hasHit) SFX.land(.24);
+  if (m.slam > 1) { if (!(m.haul && f.hasHit)) crackFX(x, y, SLASH_COL[f.key]); SFX.boom(); } else if (!f.hasHit) SFX.land(.24);
 }
 
 // =====================================================================
@@ -2056,6 +2087,7 @@ function swingVel(m, F) {
   samplePose(m.kf, F - 1, _va); samplePose(m.kf, F, _vb); const o = {};
   for (const k of PK) { let d = pv(_vb, k) - pv(_va, k); if (k === 'yaw' || k === 'rot' || Math.abs(d) < 0.01) d = 0; o[k] = clamp(d, -26, 26); } return o;
 }
+const HAUL_ON = new Set(['jab2', 'jab3', 'fjm', 'fj3']);      // these take the long way round into the next blow; a branch out of a hit is already moving
 function startMove(f, keyOrMove) {
   const m = typeof keyOrMove === 'string' ? getMove(f, keyOrMove) : keyOrMove;
   // aerial swings keep 100% of the player's own jump arc, air drift (A/D) and fast-fall (S): no velocity is overwritten
@@ -2068,7 +2100,8 @@ function startMove(f, keyOrMove) {
   f.beatOn = m.jStrike && f.beatP ? 1 : 0; f.beatN = f.beatOn ? f.beatN + 1 : 0; f.beatP = 0; if (f.beatOn && f.rig && f.rig.hitLight) f.rig.hitLight(f.facing, -0.6, '#ffe27a', 0.55);
   f.move = m; f.jSlide = 0; f.moveUse = (f.moveUse || 0) + 1; f.staleF = undefined; f.moveF = 0; f.hitList.clear(); f.hasHit = false; f.canCancelAttack = f.canJumpCancel = false; f.hitF = 0; f.charge = 0; f.holdN = 0; f.chargeHeld = !!m.charge; f.tumble = false;
   f.state = m.isUpB ? 'UP_SPECIAL' : 'ATTACK'; f.stateT = 0; f.counter = 0;
-  if (chained) { const fin = f.comboStep > 0 && f.comboStep >= f.maxSteps - 1 && f.grounded; f.moveF = m.pre ? -m.pre : m.beats ? 2 : fin ? Math.max(-2, FIN_WIND[f.key] || 0) : 2; f.chainF0 = f.moveF; }
+  if (chained) { const fin = f.comboStep > 0 && f.comboStep >= f.maxSteps - 1 && f.grounded; f.moveF = m.haul && !HAUL_ON.has(m.key) ? (m.air ? 0 : -2) : m.pre ? -m.pre : m.beats ? 2 : fin ? Math.max(-2, FIN_WIND[f.key] || 0) : 2; f.chainF0 = f.moveF; }
+  else if (m.jStrike && m.haul) f.moveF = -m.pre | 0;                                                 // the greatsword has to be hauled round first
   else if (m.jStrike && !m.air && f.key !== 'REND') f.moveF = 1;                                 // light hands: the opener is a frame quicker
                          // string stages flow: skip the first 3 wind-up frames
   f.startPose = Object.assign({}, f.pose); if (f.move && f.move.round) f.startPose.g3 = 1; f.startF0 = f.moveF;
@@ -2192,7 +2225,7 @@ const isStr = f => f.comboType === 'nlight' || f.comboType === 'slight';
 const stringWin = f => isStr(f) && f.comboStep < f.maxSteps - 1 ? STR_WIN : COMBO_WINDOW;
 // which way each blow drives the body: the victim's reaction, the sparks and the camera all follow the weapon
 const REACT = {
-  REND: { jab: 'up', jab2: 'down', jab3: 'up', fj2: 'down', fjm: 'up', fj3: 'down', fj: 'thrust' }, KNOCKT: { jab: 'up', jab2: 'down', jab3: 'thrust', fj: 'up', fj2: 'spin', fj3: 'thrust' },
+  REND: { jab: 'up', jab2: 'up', jab3: 'spin', fj2: 'down', fjm: 'down', fj3: 'down', fj: 'thrust' }, KNOCKT: { jab: 'up', jab2: 'down', jab3: 'thrust', fj: 'up', fj2: 'spin', fj3: 'thrust' },
   EUREKA: { jab: 'thrust', jab2: 'up', jab3: 'spin', fj: 'thrust', fjm: 'spin', fj2: 'spin' }, NINJA: { jab: 'up', jab2: 'down', jab3: 'spin', fj: 'up', fjm: 'up', fj2: 'spin' },
   SARISSAE: { jab: 'thrust', jab2: 'down', jab3: 'up', fj: 'thrust', fjm: 'up', fj3: 'up' }, SARISSAE_U: { jab: 'thrust', jab3: 'spin', fj: 'thrust', fjm: 'spin', fj2: 'up' }
 };
@@ -3721,12 +3754,12 @@ function startRoute(f, t) {
     f.vx = clamp((v.x - f.facing * 46 * f.ch.scale - f.x) / (9 * dt), -900, 900); v.kvx *= 0.2; v.kvy *= t === 'dlight' ? 0.1 : 0.4; v.vx *= 0.4; if (t === 'dlight') v.vy = Math.max(v.vy, 160);
     v.pullT = 18;                               // if they touch down now they stagger on their feet instead of dropping out of the combo
   } else if (v && air) {                       // aerial branch: glide to where this strike connects (under them for Uair, over them for Dair)
-    const h0 = getMove(f, t).hb[0], T = 6 * dt, d = sign(v.x - f.x) || f.facing, ox = Math.min(Math.abs(h0.x), 62 * f.ch.scale);     // put the strike's own hitbox on their chest
-    f.vx = clamp((v.x + v.vx * T - d * ox - f.x) / T, -560, 560); f.vy = clamp((v.y + v.vy * T - v.h * 0.5 - h0.y - f.y) / T, -640, 480); f.gravityDisabledTimer = 0.1; f.fastFall = false;
+    const h0 = getMove(f, t).hb[0], T = (getMove(f, t).haul ? 8 : 6) * dt, d = sign(v.x - f.x) || f.facing, ox = Math.min(Math.abs(h0.x), 62 * f.ch.scale);     // put the strike's own hitbox on their chest
+    f.vx = clamp((v.x + v.vx * T - d * ox - f.x) / T, -560, 560); f.vy = clamp((v.y + v.vy * T - v.h * 0.5 - h0.y - f.y) / T, -640, 480); if (getMove(f, t).haul && f.x > STAGE.left && f.x < STAGE.right && f.y <= STAGE.top) f.vy = Math.min(f.vy, (STAGE.top - 16 - f.y) / T);      /* the big blade needs the room: he does not touch down before it lands */ f.gravityDisabledTimer = T; f.fastFall = false;
   }
   if (v) v.hitstun = Math.max(v.hitstun, v.combo < 12 ? 11 : 6);            // a clean branch is a true combo; each route only opens once, so it still ends
   if (air) { f.dropT = Math.max(f.dropT, 14); if (v) v.dropT = Math.max(v.dropT, 14); }   // aerial links ignore platforms
-  f.comboStep = 0; f.maxSteps = seq.length; _jAdvance = true; startMove(f, seq[0]); _jAdvance = false;
+  f.comboStep = 0; f.maxSteps = seq.length; _jAdvance = true; startMove(f, seq[0]); _jAdvance = false; if (v && f.move.haul) v.hitstun = Math.max(v.hitstun, f.move.jA0 - f.moveF + (v.combo < 12 ? 5 : 0));      // a slower blade: they stay open until it gets there
   f.comboType = air ? 'air' : t; f.comboSeq = seq; f.maxSteps = seq.length; f.comboStep = 0; f.comboWindowTimer = 0; f.jSlide = 0;
   pushGhost(f, f.col.glow, 10, 0.5);
 }
@@ -4164,7 +4197,8 @@ function sigHit(att, v, px, py, ang, pw, big, strong, col, stop, hb) {
     }
   } else if (key === 'REND') {
     cutFX(px, py, ang + j * 0.5, (200 + 130 * pw) * (strong ? .62 : 1), 11 + 7 * pw, col, stop); if (big && !strong) shardFX(px, py, ang, 4, col, pw);
-    if (big && floor !== null && !m.pound) for (let i = 0; i < 6; i++) for (const s of m.slam && !strong ? [F, -F] : [F]) { if (s !== F && i > 2) continue; P({ type: 'spike', x: px + s * (18 + i * 30), y: floor + 2, h: (92 - i * 7) * (0.8 + R() * 0.4), w: 26 - i * 1.4, lean: s * (0.18 + R() * 0.2), col, delay: 2 + i * 1.5 | 0, life: 20 + i * 1.5 | 0 }); }      // the floor breaks open away from him
+    if (big && floor !== null && m.jStrike) { if (m.slam > 1 && att.grounded) { const pl = att.plat, a = pl ? pl.x1 : STAGE.left, b = pl ? pl.x2 : STAGE.right; LANDFX.REND(att, clamp(px + F * 26, a + 20, b - 20), att.y, .42, X => X > a && X < b, att.ch.scale); } }      // a light only breaks the floor if the blade really gets there: split stone, no spikes
+    else if (big && floor !== null && !m.pound) for (let i = 0; i < 6; i++) for (const s of m.slam && !strong ? [F, -F] : [F]) { if (s !== F && i > 2) continue; P({ type: 'spike', x: px + s * (18 + i * 30), y: floor + 2, h: (92 - i * 7) * (0.8 + R() * 0.4), w: 26 - i * 1.4, lean: s * (0.18 + R() * 0.2), col, delay: 2 + i * 1.5 | 0, life: 20 + i * 1.5 | 0 }); }      // the floor breaks open away from him
   } else if (key === 'SARISSAE') {
     const thr = Math.abs(Math.sin(ang)) < 0.4; cutFX(px + (thr ? Math.cos(ang) * 40 : 0), py, ang + j * (thr ? 0.2 : 0.6), 200 + 130 * pw, thr ? 9 + 5 * pw : 14 + 9 * pw, col, stop);
     for (let i = 0; i < (big ? 6 : 2); i++) { const a = ang + (R() - .5) * 1.1, q = 260 + R() * 520 * pw; P({ type: 'drop', x: px, y: py, vx: Math.cos(a) * q, vy: Math.sin(a) * q - 160, g: 1300, drag: 0.96, size: 4 + R() * 6, col: i % 3 ? '#7fd0ff' : '#ffffff', life: 16 + R() * 12 | 0 }); }
@@ -5363,7 +5397,8 @@ class AI {
       if (f.grounded) { if (R() < 0.55 && f.shieldHP > 35) this.hold.g = 14 + (R() * 12 | 0); else { this.dir(0, 0, 2); this.tap('dodge'); } } else { this.dir(-sx, 0, 4); this.tap('dodge'); }
       this.wait = 16; return;
     }
-    const h0 = getMove(f, 'fj').hb[0], range = Math.min(60 * moveProfile(f).reach * f.ch.scale + 18, h0 ? Math.abs(h0.x) + h0.r + foe.hw - 8 : 999);      // swing from where the blade really reaches
+    const h0 = getMove(f, 'fj').hb[0], range = Math.min(60 * moveProfile(f).reach * f.ch.scale + 18, h0 ? Math.abs(h0.x) + h0.r + foe.hw - 8 : 999) + (f.key === 'REND' && !f.swordOut ? 46 : 0);      // Rend starts his swing early, from the far end of the blade
+         // swing from where the blade really reaches
     const fm = foe.move, foeAtk = foe.state === 'ATTACK' && fm;
     // heavy telegraph read: spot-dodge it, or stuff the wind-up with a fast light (COUNTER)
     if (f.grounded && foeAtk && fm.smash && foe.moveF < (fm.heavyA0 || 0) - 3 && adx < 170 && R() < [0.25, 0.55, 0.8][lv - 1]) {
