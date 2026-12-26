@@ -4294,6 +4294,7 @@ function drawRush() {
 // ---------- sound: a hit you feel in the desk ----------
 // ---------- the big counter ----------
 const hypeEl = document.getElementById('hype'), HY = { f: null, n: 0, t: -1, end: 0, on: false };
+const replay = (el, c) => { el.classList.remove(c); requestAnimationFrame(() => el.classList.add(c)); };      // the browser notices the gap by itself; asking it to look right now cost up to 10 ms a hit
 function updateHype() {
   const now = performance.now(); let f = null; for (const g of fighters) if (g.cHits >= 2 && g.cT > 0 && (!f || g.cHits > f.cHits)) f = g;
   const [num, hits, dmg, rk, bar] = HY.el || (HY.el = ['b', '.hh', '.hd', '.hr', '.hb i'].map(q => hypeEl.querySelector(q)));
@@ -4304,9 +4305,9 @@ function updateHype() {
     if (f.cHits !== HY.n) {
       HY.n = f.cHits; num.textContent = f.cHits; hits.textContent = f.ch.name; dmg.textContent = Math.round(f.cDmg) + '%';
       hypeEl.style.setProperty('--h', TIER_COL[t]); hypeEl.style.setProperty('--s', (0.72 + Math.min(0.5, f.cHits * 0.042)).toFixed(3)); hypeEl.style.setProperty('--j', ((R() - .5) * 9).toFixed(1) + 'deg');
-      num.classList.remove('pop'); void num.offsetWidth; num.classList.add('pop');
+      replay(num, 'pop');
       const q = comboQ(f), lo = t ? RANKS[t - 1][0] : 0, hi = RANKS[t] ? RANKS[t][0] : q; bar.style.width = (hi > lo ? clamp((q - lo) / (hi - lo), 0.04, 1) * 100 : 100) + '%';
-      if (t !== HY.t) { HY.t = t; rk.textContent = t ? RANKS[t - 1][1] : ''; rk.classList.remove('slam'); void rk.offsetWidth; rk.classList.add('slam'); hypeEl.classList.toggle('hot', t >= 3); }
+      if (t !== HY.t) { HY.t = t; rk.textContent = t ? RANKS[t - 1][1] : ''; replay(rk, 'slam'); hypeEl.classList.toggle('hot', t >= 3); }
     }
   } else if (HY.on && !HY.end) {           // dropped or finished: small ones just leave, real ones get read out
     HY.end = now + (HY.n >= 5 ? 1300 : 260); if (HY.n >= 5) { hypeEl.classList.add('bank'); hits.textContent = 'HIT COMBO'; if (HY.t >= 2) SFX.comboBank(HY.t); }
@@ -6446,6 +6447,21 @@ function sprFor(f) {
 // interpolated every frame along the 3-beat curve) and its live, velocity-driven Verlet cloth / scarf / hair, into a small
 // ring of per-fighter canvases (so the motion-blur history and afterimages keep their own older frames).
 const LIVE_RING = 5;
+// Fighters are painted a little finer than they are shown, and no finer: with the camera pulled back for a crowd, full close-up detail
+// was four times the paint for something nobody could see. Finer at once when the camera comes in, coarser only after it has stayed out
+const ART = { k: 0, n: -1, low: 0 };
+function artScale() {
+  if (game.mode === 'select') return SPR_K; if (ART.n === PACE.n && ART.k) return Math.min(ART.k, SPR_K); ART.n = PACE.n;
+  const want = Math.min(SPR_K, Math.max(1.5, Math.ceil(cvs.height * U / (2 * Math.tan(camera.fov * D2R / 2) * CAM_Z) * 1.15 * 4) / 4));
+  if (!ART.k || want > ART.k) { ART.k = want; ART.low = 0; } else if (want < ART.k) { if (++ART.low > 45) { ART.k = want; ART.low = 0; } } else ART.low = 0;
+  return Math.min(ART.k, SPR_K);
+}
+const cropPx = t => Math.round(CROPS[t] * SPR_K);
+function liveSlot(slot, t, n) { const c = document.createElement('canvas'); c.width = c.height = n; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.crop = new THREE.Vector3(0, 0, 1); return slot[t] = { c, g: c.getContext('2d'), tex }; }
+// the canvases a fight will want, one per picture while the fighters walk in, instead of the first time somebody throws a big swing
+function readySlots(list) {
+  for (let t = 0; t < 2; t++) for (const f of list) { const r = f.rig; if (!r) continue; r.live = r.live || []; for (let i = 0; i < LIVE_RING; i++) { const s = r.live[i] || (r.live[i] = []); if (!s[t]) { renderer.initTexture(liveSlot(s, t, cropPx(t)).tex); return; } } }
+}
 // every state is painted continuously from the live pose (no 4-frame run cycle / held jump keyframes any more)
 function sprLiveOn(f) { return !!f.J && f.chains !== undefined; }
 function sprWing(f) { return f.key === 'KNOCKT' ? (f.state === 'UP_SPECIAL' && f.move && f.move.flight ? (Math.sin(game.time * 16) > 0 ? 2 : 3) : (f.wingFlare || 0) > 0.1 ? 1 : 0) : 0; }
@@ -6676,12 +6692,15 @@ class SpriteRig {
     this.lk = key; this.live = this.live || []; this.li = ((this.li || 0) + 1) % LIVE_RING;
     const slot = this.live[this.li] || (this.live[this.li] = []); let e;
     const pick = b => {                         // the smallest of three canvases that holds the pose; most of the time that is a sixth of the full one
-      const need = Math.max(b[2] - b[0], b[3] - b[1]) / SPR_K + 2; let t = CROPS.findIndex(q => q >= need); if (t < 0) t = 2; const n = Math.round(CROPS[t] * SPR_K); e = slot[t];
-      if (!e) { const c = document.createElement('canvas'); c.width = c.height = n; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter; tex.crop = new THREE.Vector3(0, 0, 1); e = slot[t] = { c, g: c.getContext('2d'), tex }; }
+      const need = Math.max(b[2] - b[0], b[3] - b[1]) / SPR_K + 2; let t = SZ.findIndex(q => q >= need * SPR_K); if (t < 0) t = 2; const n = SZ[t]; e = slot[t];
+      if (!e) e = liveSlot(slot, t, n);
       const ox = Math.round((b[0] + b[2]) / 2 - n / 2), oy = Math.round((b[1] + b[3]) / 2 - n / 2);      // it may lie outside the old square: a long spear no longer loses its point
       e.tex.crop.set(ox / SPR_N, (SPR_N - oy - n) / SPR_N, n / SPR_N); e.g.setTransform(1, 0, 0, 1, 0, 0); e.g.clearRect(0, 0, n, n); e.g.globalAlpha = 1; e.g.setTransform(1, 0, 0, 1, -ox, -oy); return e.g;
     };
-    const r = sprPaintLive(pick, f, this.ink); Object.assign(e, r); e.tex.needsUpdate = true;
+    const K0 = SPR_K, N0 = SPR_N, X0 = SPR_CX, Y0 = SPR_CY, SZ = [0, 1, 2].map(cropPx), z = artScale() / K0; let r;
+    if (z < 1) { SPR_K = K0 * z; SPR_N = N0 * z; SPR_CX = X0 * z; SPR_CY = Y0 * z; }
+    try { r = sprPaintLive(pick, f, this.ink); } finally { SPR_K = K0; SPR_N = N0; SPR_CX = X0; SPR_CY = Y0; }
+    if (z < 1) { r.tip[0] /= z; r.tip[1] /= z; } Object.assign(e, r); e.tex.needsUpdate = true;
     return (this.le = e);
   }
   update(f, J, ox = 0, oy = 0) {
@@ -6716,7 +6735,7 @@ class SprGhost {
   constructor() { this.mat = sprMat(); this.mat.uniforms.uTintK.value = 1; this.mesh = new THREE.Mesh(SPR_GEO, this.mat); this.mesh.matrixAutoUpdate = false; this.mesh.frustumCulled = false; this.mesh.renderOrder = 7; this.mesh.layers.set(1); this.mesh.visible = false; scene.add(this.mesh); }
   show(sn, col, alpha, add = true) {
     const u = this.mat.uniforms; u.map.value = sn.tex; u.uC.value = sn.tex && sn.tex.crop || FULLCROP; u.uTint.value.set(col); u.uOp.value = alpha;
-    const bl = add ? THREE.AdditiveBlending : THREE.NormalBlending; if (this.mat.blending !== bl) { this.mat.blending = bl; this.mat.needsUpdate = true; }
+    const bl = add ? THREE.AdditiveBlending : THREE.NormalBlending; if (this.mat.blending !== bl) this.mat.blending = bl;
     this.mesh.matrix.copy(sn.m); this.mesh.matrixWorldNeedsUpdate = true; this.mesh.visible = !!sn.tex;
   }
   hide() { this.mesh.visible = false; }
@@ -7305,7 +7324,7 @@ function renderFrame(list, a, fdt) {
   updateDim(); updateWorld3D(fdt);
   for (const k in PL) PL[k].begin();
   labelN = 0;
-  ensureRigs(list);
+  ensureRigs(list); if (game.mode === 'fight') readySlots(list);
   updateCamera3D(list, fdt); applyCamera();
   for (const f of list) drawFighter3D(f, a);
   drawProjs3D(); drawParticles3D(); drawRush();
@@ -7707,7 +7726,7 @@ const hudEl = $('hud');
 function showCutin(f) {
   const el = $('cutin'), I = ULT_INFO[f.key]; el.style.setProperty('--c', f.col.glow); el.style.setProperty('--d', f.col.accent); el.classList.toggle('flip', f.facing < 0);
   $('cutImg').src = portraitURL(f.key, f.col, 'cut'); $('cutName').textContent = I[0]; $('cutSub').textContent = I[1];
-  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(el._h); el._h = setTimeout(hideCutin, 1000);
+  if (el.classList.contains('on')) { el.classList.remove('on'); void el.offsetWidth; } el.classList.add('on'); clearTimeout(el._h); el._h = setTimeout(hideCutin, 1000);
 }
 function hideCutin() { $('cutin').classList.remove('on'); }
 function buildHUD() {
@@ -7727,7 +7746,7 @@ function updateHUD() {
   for (const f of fighters) {
     const h = f.hud; if (!h) continue;
     const d = Math.min(999, Math.floor(f.damage));
-    if (d !== h.d) { if (d > h.d && h.d >= 0) { h.pct.classList.remove('bump'); void h.pct.offsetWidth; h.pct.classList.add('bump'); } h.d = d; h.pct.innerHTML = d + '<small>%</small>'; h.pct.style.color = dmgColor(d); }
+    if (d !== h.d) { if (d > h.d && h.d >= 0) { replay(h.pct, 'bump'); } h.d = d; h.pct.innerHTML = d + '<small>%</small>'; h.pct.style.color = dmgColor(d); }
     if (f.stocks !== h.st) { h.st = f.stocks; h.stocks.innerHTML = [0, 1, 2].map(i => `<span class="stock${i < f.stocks ? '' : ' lost'}"></span>`).join(''); h.card.classList.toggle('out', f.stocks <= 0); }
     const bs = f.burstAvail ? 'BURST READY' : f.meter >= BURST_COST ? 'BURST: 2 BARS' : 'BURST USED';
     if (bs !== h.b) { h.b = bs; h.burst.classList.toggle('used', bs === 'BURST USED'); h.burst.textContent = bs; }
@@ -7735,7 +7754,7 @@ function updateHUD() {
     if (TOUCH.on && netIsMe(f)) $('tUlt').classList.toggle('on', mt >= METER_MAX);
     if (mt !== h.m) { h.m = mt; h.sg.forEach((el, i) => { const q = clamp((mt - i * BAR) / BAR, 0, 1); el.style.setProperty('--q', q); el.classList.toggle('on', q >= 1); }); h.sgBox.classList.toggle('max', mt >= METER_MAX); }
     const ch = f.cHits > 1 && f.cT > 0 ? f.cHits + ':' + Math.round(f.cDmg) : 0;
-    if (ch !== h.ch) { if (ch) { const [b, sp, em] = h.cmb.children; b.textContent = f.cHits; sp.textContent = `HITS  ${Math.round(f.cDmg)}%`; em.textContent = comboRank(f); if (f.cHits !== h.chN) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } h.chN = f.cHits; } h.cmb.classList.toggle('on', !!ch); h.ch = ch; }
+    if (ch !== h.ch) { if (ch) { const [b, sp, em] = h.cmb.children; b.textContent = f.cHits; sp.textContent = `HITS  ${Math.round(f.cDmg)}%`; em.textContent = comboRank(f); if (f.cHits !== h.chN) { replay(b, 'pop'); } h.chN = f.cHits; } h.cmb.classList.toggle('on', !!ch); h.ch = ch; }
     if (h.fuel && f.key === 'EUREKA') { const fu = 1 - f.beamCD / BEAM_CD; if (Math.abs(fu - h.fu) > 0.01) { h.fu = fu; h.fuel.style.width = (fu * 100).toFixed(0) + '%'; h.fuel.parentNode.classList.toggle('ready', fu >= 1); } }
     else if (h.fuel) { const flying = f.state === 'UP_SPECIAL' && f.move && f.move.flight; const fu = flying ? f.flightFuel / FLIGHT_TIME : (f.upB ? 1 : 0); if (Math.abs(fu - h.fu) > 0.01) { h.fu = fu; h.fuel.style.width = (fu * 100).toFixed(0) + '%'; h.fuel.parentNode.classList.toggle('low', fu < 0.3); } }
   }
