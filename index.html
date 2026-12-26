@@ -652,7 +652,7 @@ function readPad(inp, i) {
   padPrev[i] = st;
 }
 function padPressed(i, k) { const st = padState(i); return st && st[k] && !padPrev[i]['_' + k] ? (padPrev[i]['_' + k] = true) : (st && !st[k] && (padPrev[i]['_' + k] = false), false); }
-const LIGHT_DMG = { REND: 0.78, KNOCKT: 1.06, EUREKA: 1.04, NINJA: 1.06, SARISSAE: 1.06 };      // light strings carry their own numbers (CHARS.dmg never reaches them), so they are levelled here
+const LIGHT_DMG = { REND: 0.78, KNOCKT: 1.06, EUREKA: 1.04, NINJA: 1.2, SARISSAE: 1.2 };      // light strings carry their own numbers (CHARS.dmg never reaches them), so they are levelled here
 const BEAT_GAP = 10, BEAT_WIN = 6, BEAT_MUL = 1.12;      // frames since the last J press · how long after the blow still counts · damage
 function beatTick(f) {
   const inp = f.inp, m = f.move; f.aGap = Math.min(99, f.aGap + 1); if (!f.cHits) f.beatP = 0;
@@ -686,7 +686,7 @@ const CHARS = {
   REND: { name: 'BRAMM', title: 'Cinder Vanguard', scale: 1.1, weight: 76, grav: 2750, fall: 780, airAccel: 1900, airMax: 320, airJump: -720,
     col: { main: '#343b52', dark: '#141722', trim: '#8f9ab6', steel2: '#434b66', hi: '#eef2ff', skin: '#8f9ab6', skin2: '#434b66', accent: '#ff6a13', accent2: '#8f2f08', glow: '#ff8a2b', rim: '#7886ad', boot: '#2a3046', hand: '#2a3046', hair: '#ff6a13', eye: '#ff8a2b' },
     alt: { main: '#3b3a2e', dark: '#17160f', trim: '#bfae7c', steel2: '#6b5a30', hi: '#fff6d8', skin: '#d8c690', skin2: '#806b36', accent: '#3fd08a', accent2: '#12633f', glow: '#7dffbb', rim: '#8d8a66', boot: '#2c2b21', hand: '#2c2b21', hair: '#3fd08a', eye: '#7dffbb' },
-    weapon: 'greatsword', set: 'W', reach: 1.13, dmg: 0.88, spd: 1.15, wlen: 114, torsoW: 1.25,
+    weapon: 'greatsword', set: 'W', reach: 1.13, dmg: 0.82, spd: 1.15, wlen: 114, torsoW: 1.25,
     stance: { lean: 4, crouch: .2, fa1: 20, fa2: 55, ba1: 30, ba2: 45, fl1: 26, fl2: -26, bl1: -24, bl2: -10, wpn: -15, rot: 0 } },
   KNOCKT: { name: 'SORREL', title: 'Sunwing Archer', scale: 0.98, weight: 88, grav: 2450, fall: 640, airAccel: 2300, airMax: 380, airJump: -760,
     col: { main: '#453a4c', dark: '#15101a', scarf: '#c4213f', scarf2: '#5f0c20', trim: '#d9ccd2', steel2: '#7a6875', skin: '#d9a07a', skin2: '#96573f', accent: '#f5ae1e', accent2: '#8a5a10', glow: '#ffd766', rim: '#9a86a6', boot: '#241a2a', hand: '#241a2a', hair: '#f5ae1e', eye: '#ffffff' },
@@ -1363,7 +1363,7 @@ function fluidJ(out, o) {
 // strike-frame momentum (px/s): Neutral J steps in, Forward J bursts forward, Down J slides low, Up J hops up
 const J_STEP = { jab: { lunge: 140 }, fj: { lunge: 520 }, dj: { slide: 420 }, uj: { lift: 180 } };
 const REND_TIP = { jab: [118, -48, 24], jab2: [118, -48, 24], fj2: [118, -36, 24], fjm: [118, -36, 24], fair: [108, -44, 24], dj: [118, -12, 18], nair: [104, -56, 24], uair: [22, -164, 28] };
-const HAUL_DMG = 1.35;
+const HAUL_DMG = 1.2;
 function buildJ(f, key, e) {
   const s = f.ch.scale, air = AIR_KEYS.has(key), set = e.set || (f.ch.set === 'W' && f.ch.weapon ? 'W' : 'M');
   const jid = moveProfile(f).jid, tj = (J_TRAJ_CH[jid] && J_TRAJ_CH[jid][key]) || J_TRAJ[key], tp = (jid === 'REND' && J_TIME.REND) || J_TIME.def;
@@ -3116,7 +3116,7 @@ const SIGS = {
             for (let i = 0; i < 2; i++) { const t = R(); crescentFX(lerp(ia.x1, ia.x2, t), ia.y + (R() - .5) * 30, R() * TAU, 110 * s, 24 * s, 16 * s, i ? '#ffffff' : '#b84dff', 'rgba(120,40,255,0)', 10); }
           }
           if (fr === 27) {                                                                    // hit 4: 7% — heavy horizontal K.O. launch
-            for (const v of ia.marked) if (v.state !== 'DEAD') applyHit(f, v, Object.assign({ dmg: 8, ang: 30, bkb: 550, kbg: 13.4 }, SM), v.x, v.y - v.h * .5, -f.facing, false);
+            for (const v of ia.marked) if (v.state !== 'DEAD') applyHit(f, v, Object.assign({ dmg: 8, ang: 30, bkb: 510, kbg: 10.6 }, SM), v.x, v.y - v.h * .5, -f.facing, false);
             const cx = lerp(ia.x1, ia.x2, 0.5);
             crescentFX(cx, ia.y, Math.PI / 4, 260 * s, 44 * s, 28 * s, '#ffffff', 'rgba(140,40,255,0)', 18); crescentFX(cx, ia.y, -Math.PI / 4, 260 * s, 44 * s, 28 * s, '#b84dff', 'rgba(140,40,255,0)', 18);
             crescentFX(cx, ia.y, 0, 300 * s, 30 * s, 22 * s, '#b84dff', 'rgba(140,40,255,0)', 16);
@@ -3129,7 +3129,7 @@ const SIGS = {
     up(f) { // Somersault Crescent Kick — vacuum pull on startup, huge rising violet crescent, lethal vertical launch at the peak (15%)
       return sig(f, { key: 'somersault', t: 44, charge: 6, sig: 9, trail: 'w', landLag: 10, raw: 2,
         kf: [LK(0, { h: [0, 34], f: [18], b: [-18], L: 22, a: 28, e: 46, w: -26, A: -26, E: 64 }), LK(6, { h: [-6, 21], f: [16], b: [-26], L: 38, t: 1, a: -44, e: 36, w: -86, A: -50, E: 30, W: -96 }), LK(9, { h: [8, 36], f: [22, 2], b: [-18, 4], L: 16, t: .1, a: 62, e: 16, w: 74, A: -34, E: 50, W: -40 }), LK(13, { h: [7, 47], f: [14, 14], b: [-8, 4], L: -16, t: -.7, a: 150, e: 8, w: 166, A: 70, E: 20, W: 78 }), LK(17, { h: [6, 47], f: [13, 18], b: [-9, 8], L: -26, t: -1, a: 190, e: 14, w: 226, A: 158, E: 8, W: 172 }), LK(24, { h: [5, 46], f: [14, 16], b: [-9, 8], L: -18, t: -.9, a: 184, e: 26, w: 238, A: 168, E: 20, W: 214 }), LK(44, { h: [0, 34], f: [18], b: [-18], L: 22, a: 28, e: 46, w: -26, A: -26, E: 64 })],
-        hb: [HB(f, 9, 13, 26, -60, 40, 3, 88, 300, 0, 0, { carry: [18, 74] }), HB(f, 14, 19, 8, -116, 52, 14, 90, 500, 10.5, 1, SM)],
+        hb: [HB(f, 9, 13, 26, -60, 40, 3, 88, 300, 0, 0, { carry: [18, 74] }), HB(f, 14, 19, 8, -116, 52, 14, 90, 480, 8.0, 1, SM)],
         onFrame(f, fr) {
           const s = f.ch.scale;
           if (fr >= 1 && fr <= 9) for (const v of fighters) if (isFoe(f, v) && canBeHit(v) && v.state !== 'LEDGE' && Math.abs(v.x - f.x) < 210 * s && v.y > f.y - 240 * s && v.y < f.y + 60) {   // inward vacuum
@@ -3164,7 +3164,7 @@ const SIGS = {
           if (fr > 4 && fr < 20) { f.vx *= 0.9; f.vy *= 0.85; }
           if (fr === 18) {
             const x1 = f.x + f.facing * 26 * s, y1 = f.y - f.h * 0.64, x2 = x1 + f.facing * 1100, y2 = y1;
-            f.move.hb.push({ f0: 18, f1: 22, seg: { x1, y1, x2, y2 }, r: 18, dmg: 16, ang: 22, bkb: 400, kbg: 8.4, g: 0, face: f.facing, smash: true });
+            f.move.hb.push({ f0: 18, f1: 22, seg: { x1, y1, x2, y2 }, r: 18, dmg: 16, ang: 22, bkb: 400, kbg: 8.4, g: 0, face: f.facing, smash: true, pierce: true });
             P({ type: 'fly', x: x1 + f.facing * 30, y: y1, ang: f.facing > 0 ? 0 : Math.PI, len: 150, spd: 86, wake: 520, w: 7, life: 14 }); ringFX(x1, y1, 6, 60, '#ffffff', 4, 10); featherFX(x1, y1, 5);
             sparkFX(x1, y1, 16, '#fff3c0', 900, 26);
             for (let i = 0; i < 10; i++) P({ type: 'spark', x: lerp(x1, x2, R() * 0.7), y: y1 + (R() - .5) * 12, vx: f.facing * 900, vy: (R() - .5) * 60, size: 30, col: '#fff3c0', life: 12, drag: 0.92, add: true });
@@ -3182,7 +3182,7 @@ const SIGS = {
           if (fr === 10) { ringFX(f.x, f.y - f.h * .6, 10, 110, f.col.glow, 6, 16); for (let i = 0; i < 14; i++) P({ type: 'feather', x: f.x + (R() - .5) * 60, y: f.y - f.h * .6, vx: (R() - .5) * 300, vy: -200 - R() * 300, size: 5, col: f.col.glow, life: 36, g: 300, spin: 0.25, drag: 0.94 }); dustFX(f.x, f.y, 10, 2); SFX.wind(); }
           if (fr === 18) {
             const s = f.ch.scale, x = f.x, y = f.y - f.h * 1.15;
-            for (let k = -2; k <= 2; k++) { const a = (-90 + k * 7) * D2R; const p = spawnProj({ type: 'arrow', owner: f, x: x + k * 6, y, vx: Math.cos(a) * 1400, vy: Math.sin(a) * 1400, r: 10, life: 40, grav: 0, dmg: k === 0 ? 8 : 3, ang: 90, bkb: k === 0 ? 440 : 300, kbg: k === 0 ? 9 : 2.5, gold: true }); if (k === 0) p.smash = true; }
+            for (const k of [-2, 2, -1, 1, 0]) { const a = (-90 + k * 7) * D2R; const p = spawnProj({ type: 'arrow', owner: f, x: x + k * 6, y, vx: Math.cos(a) * 1400, vy: Math.sin(a) * 1400, r: 10, life: 40, grav: 0, dmg: k === 0 ? 8 : 3, ang: 90, bkb: k === 0 ? 440 : 300, kbg: k === 0 ? 9 : 2.5, gold: true }); if (k === 0) p.smash = true; }
             ringFX(x, y, 4, 50, '#ffffff', 4, 12); SND.bowSnap(1);
           }
         } });
@@ -3206,7 +3206,7 @@ const SIGS = {
         kf: armed ? [K(0, {}), K(10, { crouch: .42, lean: 10, fa1: -30, fa2: 90, wpn: 30, twist: -0.8, hip: -0.6, fl1: 40, fl2: -50, bl1: -50, bl2: 10 }), K(12, { crouch: .46, lean: 12, fa1: -34, fa2: 92, wpn: 32, twist: -0.8, hip: -0.6, fl1: 40, fl2: -50, bl1: -50, bl2: 10 }),
           K(14, { crouch: .3, lean: 36, fa1: 92, fa2: 0, wpn: -2, twist: 0.9, hip: 0.75, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }), K(26, { crouch: .3, lean: 34, fa1: 92, fa2: 0, wpn: -2, twist: 0.9, hip: 0.75, fl1: 62, fl2: -50, bl1: -72, bl2: 20 }), K(52, {})]
           : [K(0, {}), K(10, { crouch: .5, fl1: 60, fl2: -110, lean: 10 }), K(12, { crouch: .55, fl1: 62, fl2: -112, lean: 12 }), K(14, { fl1: 95, fl2: 0, lean: -14, bl1: -20, bl2: -60, fa1: -40, ba1: -60 }), K(26, { fl1: 95, fl2: 0, lean: -14, bl1: -20, bl2: -60, fa1: -40, ba1: -60 }), K(52, {})],
-        hb: [0, 1, 2].flatMap(g => [HB(f, 14 + g * 3, 16 + g * 3, 2, -44, 34, 2, 12, 700, 0, g, { hs: 0.7, carry: [58, 5] }), HB(f, 14 + g * 3, 16 + g * 3, reach, -44, 34, 2, 12, 700, 0, g, { hs: 0.7, carry: [58, 5] }), HB(f, 14 + g * 3, 16 + g * 3, reach * 0.45, -44, 30, 2, 12, 700, 0, g, { hs: 0.7, carry: [58, 5] })]).concat([HB(f, 23, 26, reach + 6, -44, 44, 11, 32, 500, 12.6, 3, SM), HB(f, 23, 26, reach * 0.45, -44, 34, 11, 32, 500, 12.6, 3, SM), HB(f, 22, 26, 0, -44, 40, 11, 32, 500, 12.6, 3, SM)]),
+        hb: [0, 1, 2].flatMap(g => [HB(f, 14 + g * 3, 16 + g * 3, 2, -44, 34, 2, 12, 700, 0, g, { hs: 0.7, carry: [58, 5] }), HB(f, 14 + g * 3, 16 + g * 3, reach, -44, 34, 2, 12, 700, 0, g, { hs: 0.7, carry: [58, 5] }), HB(f, 14 + g * 3, 16 + g * 3, reach * 0.45, -44, 30, 2, 12, 700, 0, g, { hs: 0.7, carry: [58, 5] })]).concat([HB(f, 23, 26, reach + 6, -44, 44, 11, 32, 490, 10.8, 3, SM), HB(f, 23, 26, reach * 0.45, -44, 34, 11, 32, 490, 10.8, 3, SM), HB(f, 22, 26, 0, -44, 40, 11, 32, 490, 10.8, 3, SM)]),
         onFrame(f, fr) {
           const s = f.ch.scale;
           if (fr === 13) { f.vx = f.facing * 1000; f.vy = 0; f.gravityDisabledTimer = 0.3; dustFX(f.x, f.y, 8, 1.6, undefined, f.facing); }
@@ -3468,6 +3468,8 @@ function ninjaCounter(v, a) {
   smokeFX(v.x, v.y - v.h * .5, 8, 'rgba(40,20,60,1)', 120, 10);
   freeze([v, a], 0.06);
 }
+// everyone it has already gone through takes something out of the shot: 16, 10, 6, 4, and only the first of them is sent flying
+function spentShot(hb, n) { const i = Math.min(n, 3) - 1; return Object.assign({}, hb, { dmg: hb.dmg * [.62, .38, .25][i], bkb: hb.bkb * [.8, .65, .55][i], kbg: hb.kbg * [.45, .25, .15][i], smash: false }); }
 function checkHits() {
   checkClash();
   const hits = [];
@@ -3491,9 +3493,11 @@ function checkHits() {
       }
     }
   }
+  if (hits.length > 1) hits.sort((p, q) => p.hb.seg && q.hb === p.hb ? Math.abs(p.cx - p.hb.seg.x1) - Math.abs(q.cx - q.hb.seg.x1) : 0);      // a piercing shot meets the nearest one first
   for (const h of hits) {
     if (h.a.hitList.has(h.key)) continue;
     if (h.a.state !== 'ATTACK' && h.a.state !== 'UP_SPECIAL') continue;   // traded / interrupted
+    if (h.hb.pierce && h.a.hitList.size) h.hb = spentShot(h.hb, h.a.hitList.size);
     h.a.hitList.add(h.key);
     const v = h.v;
     if (h.hb.grab) { if (canGrab(v)) grabConnect(h.a, v); continue; }
@@ -4524,7 +4528,7 @@ function updateMove(f) {
     if (f.comboWindowTimer > 0) f.comboWindowTimer--;
     if (f.hasHit && f.moveF === f.hitF + 1 && f.comboType && f.comboStep >= f.maxSteps - 1) f.finLock = (m.haul ? 34 : m.t) - f.moveF + 12;   // final stage landed
     if (!f.hasHit) {
-      if (m.haul && inp.p.atk === BUF && inp.age && f.moveF <= m.jA1) inp.age.atk = 0;      // note when it was tapped before letting go of it, or cancelBuffer has nothing to bring back
+      if (inp.p.atk === BUF && inp.age && f.moveF <= m.jA1) inp.age.atk = 0;      // note when it was tapped before letting go of it, or cancelBuffer has nothing to bring back
       if (f.moveF <= m.jA1) inp.p.atk = 0;                                      // a J pressed during an un-landed swing never queues another swing (a press
                                                           // in the last 10 frames is still re-armed if this stage connects — cancelBuffer)
       if (f.moveF === m.jA1 + 1) f.jLock = m.haul ? HAUL_FREE - m.jA1 - 1 : J_WHIFF_LAG;  // whiffed: 18 frames of end-lag in which J is ignored
