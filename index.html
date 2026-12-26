@@ -673,7 +673,7 @@ function cancelBuffer(f) {
   const inp = f.inp, ag = inp.age; if (!ag) return;
   const atkWin = f.state === 'ATTACK' && f.move && f.move.jStrike && f.canCancelAttack && f.moveF >= f.hitF && f.moveF < Math.max(f.move.iasa, f.hitF + stringWin(f));
   if (!atkWin && !f.canSparkCancel) return;
-  for (const k of atkWin ? ['atk', 'jump', 'dodge', 'left', 'right'] : ['dodge']) if (inp.p[k] <= 0 && ag[k] !== undefined && ag[k] <= CANCEL_BUF) inp.p[k] = 1;
+  for (const k of atkWin ? ['atk', 'jump', 'dodge', 'left', 'right'] : ['dodge']) if (inp.p[k] <= 0 && ag[k] !== undefined && ag[k] <= (k === 'atk' && atkWin && f.move.haul ? Math.max(CANCEL_BUF, f.moveF - f.startF0 - 2) : CANCEL_BUF)) inp.p[k] = 1;      // a long haul remembers a J tapped at any point in it
 }
 const dirX = inp => (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
 const dirY = inp => (inp.down ? 1 : 0) - (inp.up ? 1 : 0);
@@ -2238,7 +2238,9 @@ function comboSeq(f, type) {
 }
 function inJString(f) { return f.state === 'ATTACK' && f.move && f.move.jStrike && f.comboType; }
 // still inside the stage's lock (startup → active → recovery until IASA / the end of the hit window): no fresh J here
-function jStringLocked(f) { return inJString(f) && f.moveF < Math.max(f.move.iasa, f.hasHit ? f.hitF + stringWin(f) : 0); }
+const HAUL_FREE = 19;      // a missed haul lets go of him here: the long wind-up is the price, not a long wait after it as well
+const iasaOf = f => f.move.haul && !f.hasHit ? HAUL_FREE : f.move.iasa;
+function jStringLocked(f) { return inJString(f) && f.moveF < Math.max(iasaOf(f), f.hasHit ? f.hitF + stringWin(f) : 0); }
 let _jAdvance = false;
 // may J advance the running string right now?
 // a string can outlive the weapon it was started with (her spear is thrown or comes back mid-combo): then the next stage may not exist
@@ -4478,6 +4480,10 @@ function updateMove(f) {
     }
   }
   if (m.jStrike && (m.lunge >= 400 || m.slide) && f.grounded && f.moveF > m.jA0 && f.moveF < m.jA0 + 14 && f.moveF % 2 === 0 && Math.abs(f.vx) > 140) dustFX(f.x - f.facing * 10 * f.ch.scale, f.y, 1, 0.35, undefined, f.facing);   // trailing dust wisps
+  if (m.haul && f.grounded && f.comboStep === 0 && !f.hasHit && !f.jSlide && !vicOf(f) && f.moveF < m.jA0 - 3) {      // winding up: he can still walk it in, back off, or turn round in the first moments
+    const d = dirX(inp); if (d && d !== f.facing && f.moveF - f.startF0 <= 6) f.facing = d;
+    if (d) f.vx = lerp(f.vx, d * (d === f.facing ? 210 : 140), 0.3);
+  }
   if (f.jSlide && m.jStrike && !(f.grounded && f.moveF <= m.jA1)) f.jSlide = 0;   // slide-in: friction is suspended (physicsSub) — the run speed carries itself, never re-imposed
   if (f.vx * f.facing > 0 && (m.jStrike ? f.grounded && f.moveF <= m.jA1 + 2 : m.sig && m.hb.length && f.moveF <= m.sig + 4)) jNoOvershoot(f);   // lunges stop at the target instead of sailing through it
   if (m.sfxF === f.moveF) charSwing(f, m);
@@ -4490,11 +4496,12 @@ function updateMove(f) {
   if (f.state !== 'ATTACK' || f.move !== m) return;
   if (m.jStrike) {
     if (f.comboWindowTimer > 0) f.comboWindowTimer--;
-    if (f.hasHit && f.moveF === f.hitF + 1 && f.comboType && f.comboStep >= f.maxSteps - 1) f.finLock = m.t - f.moveF + 12;   // final stage landed
+    if (f.hasHit && f.moveF === f.hitF + 1 && f.comboType && f.comboStep >= f.maxSteps - 1) f.finLock = (m.haul ? 34 : m.t) - f.moveF + 12;   // final stage landed
     if (!f.hasHit) {
+      if (m.haul && inp.p.atk === BUF && inp.age && f.moveF <= m.jA1) inp.age.atk = 0;      // note when it was tapped before letting go of it, or cancelBuffer has nothing to bring back
       if (f.moveF <= m.jA1) inp.p.atk = 0;                                      // a J pressed during an un-landed swing never queues another swing (a press
                                                           // in the last 10 frames is still re-armed if this stage connects — cancelBuffer)
-      if (f.moveF === m.jA1 + 1) f.jLock = J_WHIFF_LAG;  // whiffed: 18 frames of end-lag in which J is ignored
+      if (f.moveF === m.jA1 + 1) f.jLock = m.haul ? HAUL_FREE - m.jA1 - 1 : J_WHIFF_LAG;  // whiffed: 18 frames of end-lag in which J is ignored
     }
   }
   slashEmbers(f, m);
@@ -4506,7 +4513,7 @@ function updateMove(f) {
   else if (m.smash && f.hasHit && f.moveF > f.hitF + 4 && f.moveF < (m.hitIasa || 0) && (inp.p.spc > 0 || inp.p.jump > 0)) {   // HEAVY → SPECIAL / JUMP route on hit
     if (f.grounded ? groundActionable(f) : airActionable(f)) return;
   }
-  else if ((!m.jStrike && f.hasHit && f.moveF > f.hitF && !(m.hitIasa && f.moveF < m.hitIasa)) || f.moveF >= m.iasa) {
+  else if ((!m.jStrike && f.hasHit && f.moveF > f.hitF && !(m.hitIasa && f.moveF < m.hitIasa)) || f.moveF >= iasaOf(f)) {
     if (f.grounded ? groundActionable(f) : airActionable(f)) return;
     if (m.jStrike && f.grounded && dirX(inp)) { setState(f, 'IDLE'); return; }   // walk / run out of the return blend
   } else if (m.chain && f.moveF >= m.chainF && take(inp, 'atk')) { startMove(f, m.chain); return; }
