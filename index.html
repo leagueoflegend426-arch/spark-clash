@@ -244,6 +244,7 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
       <b>Z / Shift</b><span>neutral: spot-dodge · A/D: ground dash · in the air: 8-way air-dodge · right after a hit: hit dash at the foe you hit, or the way you hold</span>
       <b>I / Ctrl</b><span>hold to guard (shield shrinks under pressure) · tap just before a hit to parry · smash attacks shatter shields</span>
       <b>J</b><span>light attacks, one snappy strike per press: J, A/D+J, W+J, S+J and aerials</span>
+      <b>Bramm: hold J</b><span>keeps the greatsword back while you wait out a tech, dodge or guard; you can still walk and turn · once the blade flashes it hits harder, cannot be parried and crushes shields</span>
       <b>K</b><span>heavy attacks: K, A/D+K, S+K · W+K flies you back to the stage · S+K in the air is the ground pound</span>
       <b>L</b><span>smash attacks, your finishers: A/D+L, W+L, S+L (hold to charge)</span>
       <b>J routes</b><span>after a hit, J + a direction you have not used yet in this combo branches there: W+J launches, S+J pops them up, then up to four linked aerials</span>
@@ -1808,8 +1809,8 @@ const ROUND = { REND: {
     { at: 3, kd: 'm', x: 13, h: 36, F: [33, -9], B: [15, 9, 9], L: 8, S: 0, y: 122, c: 160, H: [176, 6, 27], D: [214, 8], w: .7 }, { at: 6, kd: 'm', x: 14, h: 35, F: [38, 5, 7], B: [-14, -6, 3], L: 18, S: 5, y: 36, c: 56, H: [66, 4, 28], D: [92, 4], w: .75 },
     { at: 8, kd: 'k', x: 19, h: 30, F: [44, 6], B: [-24, -8, 1], L: 30, S: 0, y: -6, c: -12, H: [2, 0, 29], D: [1, 9], w: .9 }, { at: 12.5, kd: 'm', x: 26, h: 33, F: [44, 6], B: [-18, -10, 5], L: 18, S: -10, y: -34, c: -72, H: [-54, 18, 27], D: [-96, 26] }, { at: 20, kd: 'h', x: 27, h: 37, F: [44, 6], B: [-13, -11, 6], L: 6, S: -14, y: -54, c: -114, H: [-94, 40, 25], D: [-168, 46] }] },
   fj2: { haul: 1, slam: 1, pre: 7, seq: [{ at: -10, kd: 'c', idle: 1 },
-    { at: -2, kd: 'w', x: -8, h: 38, F: [6, 9], B: [-20, -8], L: 6, S: 10, y: 44, c: 82, H: [96, -30, 23], D: [128, -22], w: .8 }, { at: 1.6, kd: 'w', x: -12, h: 42, F: [-2, 9, 5], B: [-22, -8], L: -10, S: 10, y: 52, c: 98, H: [124, 14, 21], D: [178, 14] },
-    { at: 5, kd: 'm', x: -1, h: 45, F: [20, 8, 10], B: [-20, -8], L: -10, S: 9, y: 34, c: 58, H: [84, 74, 23], D: [180, 84] }, { at: 6.7, kd: 'm', x: 9, h: 39, F: [33, 6, 5], B: [-20, -8], L: 14, S: 5, y: 14, c: 22, H: [28, 48, 26], D: [180, 134] },
+    { at: -2, kd: 'w', x: -8, h: 38, F: [6, 9], B: [-20, -8], L: 6, S: 10, y: 44, c: 82, H: [96, -30, 23], D: [128, -22], w: .8 }, { at: 1.6, kd: 'w', x: -12, h: 41, F: [4, 9], B: [-23, -8], L: -10, S: 10, y: 52, c: 98, H: [124, 14, 21], D: [178, 14] },
+    { at: 5, kd: 'm', x: -1, h: 42, F: [18, 8, 4], B: [-21, -8], L: -10, S: 9, y: 34, c: 58, H: [84, 74, 23], D: [180, 84] }, { at: 6.7, kd: 'm', x: 9, h: 39, F: [33, 6, 5], B: [-20, -8], L: 14, S: 5, y: 14, c: 22, H: [28, 48, 26], D: [180, 134] },
     { at: 8, kd: 'k', x: 17, h: 30, F: [40, 5], B: [-22, -8, 1], L: 32, S: 0, y: -4, c: -8, H: [2, -8, 28.5], D: [178, 175], w: .95 }, { at: 11.5, kd: 'm', x: 22, h: 25, F: [41, 5], B: [-19, -9, 4], L: 43, S: -6, y: -24, c: -48, H: [-36, -40, 27], D: [116, 196], w: .85 }, { at: 18, kd: 'h', x: 22, h: 26, F: [41, 5], B: [-18, -9, 4], L: 40, S: -10, y: -42, c: -84, H: [-72, -38, 25], D: [66, 194], w: .8 }] },
   fjm: { haul: 1, slam: 1, pre: 5, seq: [{ at: -5, kd: 'c', x: 2, h: 27, F: [28, 8], B: [-20, -8], L: 36, S: -10, y: -46, c: -92, H: [-84, -36, 24], D: [-120, -14], w: .8 },
     { at: 0.6, kd: 'w', x: -3, h: 39, F: [27, 8], B: [-15, -9], L: 4, S: -11, y: -54, c: -104, H: [-124, 8, 21], D: [-178, 12] }, { at: 4.8, kd: 'm', x: 5, h: 45, F: [26, 9], B: [6, -9, 10], L: -10, S: -7, y: -34, c: -58, H: [-84, 74, 23], D: [-180, 84] },
@@ -3308,7 +3309,8 @@ function shieldBreak(v, att) {
   SFX.shatter(); SFX.clang(); game.shake = Math.max(game.shake, 10);
 }
 function shieldBlock(att, v, hb, face, isProj) {
-  if (v.stateT <= PARRY_WIN && !(v.cpu && v.noParry)) { parrySuccess(v, (att && !isProj && Math.hypot(att.x - v.x, att.y - v.y) < 140) ? att : null); return; }   // close-range parry
+  const loaded = !isProj && haulLoaded(att) && att.comboStep === 0;
+  if (v.stateT <= PARRY_WIN && !(v.cpu && v.noParry) && !loaded) { parrySuccess(v, (att && !isProj && Math.hypot(att.x - v.x, att.y - v.y) < 140) ? att : null); return; }   // close-range parry
   const charged = att && !isProj && (att.charge || 0) >= 15;
   const heavy = hb.smash ? charged : ((att && !isProj && att.move && att.move.special && !att.move.smash && hb.dmg >= 10) || hb.dmg >= 16);
   if (heavy) { shieldBreak(v, isProj ? null : att); if (att && !isProj) { att.hasHit = true; att.hitF = att.moveF; } return; }
@@ -3319,7 +3321,9 @@ function shieldBlock(att, v, hb, face, isProj) {
     ringFX(v.x, v.y - v.h * .5, 30, 60, '#bff6ff', 4, 10); freeze([v, isProj ? null : att], 0.06); SFX.block(); game.shake = Math.max(game.shake, 5); return;
   }
   addMeter(v, hb.dmg * 0.7); if (att) addMeter(att, hb.dmg * 0.5);
-  v.shieldHP -= hb.dmg * 1.6; v.shieldStun = Math.round(4 + hb.dmg * 0.7); v.vx = face * (60 + hb.dmg * 14);
+  const steel = !isProj && att && att.move && att.move.haul;      // that much sword leans on a guard harder than a dagger does
+  v.shieldHP -= hb.dmg * 1.6 * (loaded ? 3.2 : steel ? 1.5 : 1); v.shieldStun = Math.round(4 + hb.dmg * 0.7) + (loaded ? 12 : steel ? 3 : 0); v.vx = face * (60 + hb.dmg * 14 + (loaded ? 160 : 0));
+  if (loaded && v.shieldHP > 0) { textFX(v.x, v.y - v.h - 40, 'CRUSH', att.col.glow); game.shake = Math.max(game.shake, 6); SFX.clang(); }
   if (v.shieldHP <= 0) { shieldBreak(v, isProj ? null : att); return; }
   if (att && !isProj) { att.hasHit = true; att.hitF = att.moveF; att.vx -= face * hb.dmg * 8; if (att.move && att.move.jStrike) { att.canCancelAttack = att.canJumpCancel = true; if (att.comboWindowTimer <= 0) att.comboWindowTimer = stringWin(att); att.jLock = 0; } }
   ringFX(v.x, v.y - v.h * .5, 30, 50, '#bff6ff', 3, 8); freeze([v, isProj ? null : att], 0.03); SFX.block();
@@ -3445,7 +3449,8 @@ function parrySuccess(v, a) {
   v.parN = (v.parN || 0) + 1;
   addMeter(v, 40);
   setState(v, v.grounded ? 'IDLE' : 'AIR'); v.invuln = 12; v.canSparkCancel = true; v.sparkWindow = SPARK_WINDOW;
-  if (a) { setState(a, 'PARRIED'); a.hitstun = PARRY_STUN; a.vx *= 0.2; if (!a.grounded) a.vy = Math.min(a.vy, 0) * 0.3; }
+  if (a) { a.move0H = !!(a.move && a.move.haul && a.move.jStrike); setState(a, 'PARRIED');      // his own weight steadies him
+    a.hitstun = a.move0H ? 38 : PARRY_STUN; a.vx *= 0.2; if (!a.grounded) a.vy = Math.min(a.vy, 0) * 0.3; }
   game.shake = Math.max(game.shake, 6);
   const cx = v.x, cy = v.y - v.h * .5;
   if (a) { inkImpact(a, v, (a.x + v.x) / 2, cy, Math.atan2(0, a.x - v.x)); SFX.clang(); }   // Tier 1: parry stun
@@ -4464,9 +4469,22 @@ function poundHold(f, m) {
   if (n % 4 === 0) { const a = R() * TAU, d = (60 + 50 * c) * s, y = f.y - f.h * .75; P({ type: 'line', x: f.x + Math.cos(a) * d, y: y + Math.sin(a) * d, rel: [-Math.cos(a) * 26, -Math.sin(a) * 26], vx: -Math.cos(a) * d * 6, vy: -Math.sin(a) * d * 6, col, w: 3, life: 8, add: true }); }
   if (n === 45) { const y = f.y - f.h * 1.45; ringFX(f.x, y, 12, 120 * s, '#ffffff', 6, 14); ringFX(f.x, y, 8, 90 * s, col, 9, 18); P({ type: 'star4', x: f.x, y, size: 40 * s, col: '#ffffff', life: 9, ang: .4 }); SFX.from(f.x); SFX.play('sub', .8); SFX.from(); game.shake = Math.max(game.shake, 4); }
 }
+// HOLD J with the greatsword: he keeps it back and waits you out. A tech, a dodge or a panicked guard all run out before he does.
+// Past HAUL_LOAD the swing is loaded: up to a third harder, no parry stops it and a shield barely does.
+const HAUL_AT = 3, HAUL_LOAD = 18, HAUL_MAX = 42, HAUL_KEYS = new Set(['jab', 'fj2', 'uj', 'dj']);
+const haulLoaded = f => !!(f && f.move && f.move.haul && f.holdN >= HAUL_LOAD);
+function haulHold(f, m) {
+  const inp = f.inp, d = dirX(inp), n = ++f.holdN, s = f.ch.scale; f.charge = Math.min(32, n);
+  if (d) { f.facing = d; f.vx = lerp(f.vx, d * 170, 0.25); } else f.vx *= 0.85;      // he can follow a tech roll, or turn to meet it
+  const J = f.J; if (!J || !J.fHand || !J.wdir) return; const L = f.ch.wlen * s, at = q => [J.fHand[0] + J.wdir[0] * L * q, J.fHand[1] + J.wdir[1] * L * q];
+  if (n % 5 === 0) { const [x, y] = at(.35 + R() * .6); sparkFX(x, y, n >= HAUL_LOAD ? 2 : 1, f.col.glow, 90, 10); }
+  if (n === HAUL_LOAD) { const [x, y] = at(.9); P({ type: 'star4', x, y, size: 20, col: '#ffffff', life: 9, ang: .2 }); const [x0, y0] = at(.2); P({ type: 'line', x: x0, y: y0, x2: x, y2: y, col: '#ffffff', w: 4, life: 7, add: true }); }      // a glint runs up the edge
+}
 function updateMove(f) {
   const m = f.move, inp = f.inp;
   if (!m) { setState(f, f.grounded ? 'IDLE' : 'AIR'); return; }
+  if (m.haul && f.moveF === HAUL_AT && f.grounded && inp.atk && f.holdN < HAUL_MAX && f.comboStep === 0 && !f.hasHit && HAUL_KEYS.has(m.key) && !f.jSlide && !vicOf(f)) { haulHold(f, m); return; }
+  if (m.haul && f.moveF === HAUL_AT && f.holdN && !dirX(inp)) { const t = nearestFoe(f), dx = t ? t.x - f.x : 0; if (t && Math.abs(dx) < 130 && Math.abs(dx) > 4 && Math.abs(t.y - f.y) < 90) f.facing = sign(dx); }      // lets go at whoever ended up beside him
   if (m.charge && f.chargeHeld && f.moveF === m.charge) {
     if (m.pound) { if ((m.plunge ? inp.spc : inp.smash) && f.holdN < (m.plunge ? 60 : POUND_HOLD)) { poundHold(f, m); return; } }
     else if (inp.smash && f.charge < 45) { f.charge++; if (f.charge % 4 === 0) sparkFX(f.x + (R() - .5) * 40, f.y - f.h * R(), 1, f.col.glow, 80, 8); return; }
@@ -4817,6 +4835,7 @@ function targetPose(f, out) {
     if (m.kin) kinLag(m, SF, out);
     if (m.poseHook) m.poseHook(f, out);
     if (m.pound && f.holdN) { const q = F === m.charge ? 1 : clamp(1 - (F - m.charge) / 3, 0, 1), c = Math.min(1, f.holdN / 30), e = c * (2 - c) * q; out.oy = (out.oy || 0) + (13 * e + Math.sin(f.holdN * .17) * 2 * e); out.lean -= 9 * e; out.crouch = (out.crouch || 0) + .1 * e; }
+    else if (m.haul && f.holdN && F >= HAUL_AT && F < 8) { const e = Math.min(1, f.holdN / 12) * (F === HAUL_AT ? 1 : (8 - F) / 5); out.oy = (out.oy || 0) + 5 * e; }      // sinks under it as he waits
     else if (f.chargeHeld && F === m.charge) { out.lean += (R() - .5) * 4; out.crouch += 0.05; }
     if (m.swv && f.startPose) {
       const n = F - F0; let I = f.inr; if (!I || I.u !== f.moveUse) { const b0 = samplePose(m.kf, F0, {}), b1 = samplePose(m.kf, F0 + 1, {}), V = f.lastV || {}; I = f.inr = { u: f.moveUse, x: {}, v: {} }; for (const q of PK) { let a = pv(f.startPose, q); const b = pv(b0, q); if (ANGLE_KEYS.has(q)) a -= Math.round((a - b) / 360) * 360; I.x[q] = a - b; const lim = ANGLE_KEYS.has(q) ? 22 : HELD3.has(q) && q[0] !== 'd' ? 5 : q === 'lean' ? 6 : q === 'ox' ? 4 : 0.12; I.v[q] = clamp((V[q] || 0) - (pv(b1, q) - b), -lim, lim); } }
@@ -5336,7 +5355,7 @@ function postUpdate(f) {
 //  CPU OPPONENT
 // =====================================================================
 class AI {
-  constructor(f, lv) { this.f = f; this.lv = lv; this.hold = { l: 0, r: 0, u: 0, d: 0, smash: 0, g: 0 }; this.jumpHold = 0; this.q = []; this.wait = 0; }
+  constructor(f, lv) { this.f = f; this.lv = lv; this.hold = { l: 0, r: 0, u: 0, d: 0, smash: 0, g: 0, j: 0 }; this.jumpHold = 0; this.q = []; this.wait = 0; }
   tap(b, jumpFrames = 9) { this.f.inp.p[b] = BUF; if (b === 'jump') this.jumpHold = jumpFrames; }
   dir(x, y, n) { this.hold.l = x < 0 ? n : 0; this.hold.r = x > 0 ? n : 0; this.hold.u = y < 0 ? n : 0; this.hold.d = y > 0 ? n : 0; }
   step() {
@@ -5347,7 +5366,7 @@ class AI {
     this.wasGrab = f.techT > 0; if (this.wasGrab && this.grabOut && f.techT <= this.grabOut) { this.tap('atk'); this.grabOut = 0; }
     if (this.wait > 0) this.wait--; else if (foe && !(f.move && f.move.lock && f.move.key !== 'throw')) this.decide(foe);
     inp.left = this.hold.l > 0; inp.right = this.hold.r > 0; inp.up = this.hold.u > 0; inp.down = this.hold.d > 0;
-    inp.jump = this.jumpHold > 0; inp.smash = this.hold.smash > 0 && !(f.move && f.move.confirmed); inp.atk = false; inp.spc = false; inp.dodge = false; inp.guard = this.hold.g > 0;
+    inp.jump = this.jumpHold > 0; inp.smash = this.hold.smash > 0 && !(f.move && f.move.confirmed); inp.atk = this.hold.j > 0; inp.spc = false; inp.dodge = false; inp.guard = this.hold.g > 0;
     for (const k in this.hold) if (this.hold[k] > 0) this.hold[k]--; if (this.jumpHold > 0) this.jumpHold--;
   }
   decide(foe) {
@@ -5439,6 +5458,7 @@ class AI {
       if (adx < range && Math.abs(dy) < 55) {
         const r = R();
         if (f.facing !== sx) { this.dir(sx, 0, 1); this.wait = 1; return; }
+        if (f.key === 'REND' && !f.swordOut && R() < (['SHIELD', 'TECH', 'ROLL', 'SPOTDODGE'].includes(foe.state) ? .3 + .2 * lv : .015 * lv)) { this.dir(0, 0, 2); this.tap('atk'); this.hold.j = 28 + (R() * 14 | 0); this.wait = this.hold.j; return; }      // waits them out
         if (foe.damage > 95 && r < 0.35) { this.dir(sx, 0, 2); this.tap('smash'); this.hold.smash = 8 + (R() * 22 | 0); }
         else if (r < 0.45) { this.dir(0, 0, 2); this.tap('atk'); }
         else if (r < 0.68) { this.dir(0, -1, 4); this.tap('atk'); }
@@ -6657,7 +6677,7 @@ class SpriteRig {
     const e = sprLiveOn(f) ? this.liveFor(f) : sprFor(f); if (!sprLiveOn(f)) this.le = null;
     this.mat.uniforms.map.value = e.tex; this.mat.uniforms.uC.value = e.tex.crop || FULLCROP; this.cur.tex = e.tex;
     const [sx, sy] = sprSquash(f), rot = f.pose.rot || 0, k = clamp(Math.abs(rot) / 12, 0, 1); this.light(f, J, rot);
-    const jx = f.chargeHeld && f.move && f.moveF === f.move.charge ? (Math.random() - 0.5) * (f.move.pound ? (f.charge >= 45 ? 2.4 : 0) : 3) : 0;       // charge tremble (render only)
+    const jx = f.state === 'ATTACK' && f.move && f.move.haul && f.holdN && f.moveF === HAUL_AT ? (Math.random() - .5) * (f.holdN >= HAUL_LOAD ? 2.6 : 1) : f.chargeHeld && f.move && f.moveF === f.move.charge ? (Math.random() - 0.5) * (f.move.pound ? (f.charge >= 45 ? 2.4 : 0) : 3) : 0;       // charge tremble (render only)
     this.qa = { x: J.ox + jx, y: J.oy, z: 0.004 * f.slot, face: J.face, sx, sy, rot, lx: lerp(0, J.hip[0] - J.ox, k), hy: J.hip[1] - J.oy, k };
     this.quadMatrix(this.mesh.matrix, e.hipY);
     this.mesh.matrixWorldNeedsUpdate = true; this.mesh.visible = true; this.cur.m.copy(this.mesh.matrix);
