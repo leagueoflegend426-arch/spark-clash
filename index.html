@@ -3308,7 +3308,7 @@ function shieldBreak(v, att) {
   SFX.shatter(); SFX.clang(); game.shake = Math.max(game.shake, 10);
 }
 function shieldBlock(att, v, hb, face, isProj) {
-  if (v.stateT <= PARRY_WIN) { parrySuccess(v, (att && !isProj && Math.hypot(att.x - v.x, att.y - v.y) < 140) ? att : null); return; }   // close-range parry
+  if (v.stateT <= PARRY_WIN && !(v.cpu && v.noParry)) { parrySuccess(v, (att && !isProj && Math.hypot(att.x - v.x, att.y - v.y) < 140) ? att : null); return; }   // close-range parry
   const charged = att && !isProj && (att.charge || 0) >= 15;
   const heavy = hb.smash ? charged : ((att && !isProj && att.move && att.move.special && !att.move.smash && hb.dmg >= 10) || hb.dmg >= 16);
   if (heavy) { shieldBreak(v, isProj ? null : att); if (att && !isProj) { att.hasHit = true; att.hitF = att.moveF; } return; }
@@ -3338,9 +3338,16 @@ function staleMul(att, hb, isProj) {      // move staling: last 6 landed moves, 
   }
   return att.staleF;
 }
+// A greatsword already on its way round is not stopped by one light: he takes it on the armour and keeps coming. Once per swing, on the ground,
+// not in the first moments, and never against a heavy, a smash, a grab, a special or an ultimate.
+function steelHolds(att, v, hb, isProj) {
+  const m = v.move; if (isProj || !att || !att.move || !att.move.jStrike || hb.smash || hb.ult || hb.unblockable) return false;
+  return v.state === 'ATTACK' && !!m && m.haul && v.grounded && v.comboStep === 0 && !v.hasHit && v.steelUse !== v.moveUse && v.moveF - v.startF0 >= 5 && v.moveF <= m.jA1;
+}
 function applyHit(att, v, hb, px, py, face, isProj) {
   if (v.state === 'SHIELD' && !hb.unblockable) { shieldBlock(att, v, hb, face, isProj); return; }
   if (v.armorT > 0 && !hb.smash && !hb.ult && v.state !== 'HITSTUN') { armorHit(att, v, hb, px, py, isProj); return; }
+  if (steelHolds(att, v, hb, isProj)) { v.steelUse = v.moveUse; armorHit(att, v, hb, px, py, isProj); return; }
   const I = hitInfo(att, v, hb, isProj);
   if (hb.beam) {                            // Eye Orb laser: a 2nd beam on a grounded victim gives them an escape pop, never a beam wall
     if (v.beamTrap > 0 && v.grounded) { hb = Object.assign({}, hb, { ang: 72, bkb: 420, kbg: 1.2, hs: 0.7 }); face = sign(v.x - (att ? att.x : px)) || face; v.beamTrap = 0; }
@@ -5336,7 +5343,8 @@ class AI {
     const f = this.f, inp = f.inp, foe = nearestFoe(f);
     if (this.q.length) { const q = this.q[0]; if (--q.w <= 0) { this.q.shift(); q.fn(); } }
     if (f.state === 'CLASH') { clearInput(inp); this.q.length = 0; if (R() < [0.07, 0.1, 0.13][this.lv - 1]) inp.p.atk = BUF; return; }
-    if (f.techT > 0 && R() < 0.02 * this.lv) this.tap('atk');
+    if (f.techT > 0 && !this.wasGrab) this.grabOut = R() < [0.08, 0.2, 0.35][this.lv - 1] ? 1 + (R() * (TECH_WIN - 4) | 0) : 0;      // one chance to slip each grab
+    this.wasGrab = f.techT > 0; if (this.wasGrab && this.grabOut && f.techT <= this.grabOut) { this.tap('atk'); this.grabOut = 0; }
     if (this.wait > 0) this.wait--; else if (foe && !(f.move && f.move.lock && f.move.key !== 'throw')) this.decide(foe);
     inp.left = this.hold.l > 0; inp.right = this.hold.r > 0; inp.up = this.hold.u > 0; inp.down = this.hold.d > 0;
     inp.jump = this.jumpHold > 0; inp.smash = this.hold.smash > 0 && !(f.move && f.move.confirmed); inp.atk = false; inp.spc = false; inp.dodge = false; inp.guard = this.hold.g > 0;
@@ -5351,7 +5359,8 @@ class AI {
     if (f.state === 'HITSTUN') {
       const out = f.x < 0 ? 1 : -1; this.dir(out, -1, 6);
       if (f.burstAvail && f.damage > 60 && f.combo >= 2 && R() < 0.12 * lv) { this.hold.g = 3; this.tap('guard'); this.tap('dodge'); }
-      if (R() < 0.15 * lv) this.tap('dodge');
+      if (!(f.stateT >= this.techAt)) this.willTech = R() < [0.08, 0.18, 0.36][lv - 1];      // a new hit: make up your mind once
+      this.techAt = f.stateT; if (this.willTech) this.tap('dodge');
       this.wait = 3; return;
     }
     if (f.state === 'LEDGE') {
@@ -5401,7 +5410,8 @@ class AI {
     }
     // defense
     if (foe.move && (foe.state === 'ATTACK') && adx < 140 && Math.abs(dy) < 100 && foe.move.hb[0] && foe.moveF < foe.move.hb[0].f0 && R() < [0.05, 0.14, 0.3][lv - 1]) {
-      if (f.grounded) { if (R() < 0.55 && f.shieldHP > 35) this.hold.g = 14 + (R() * 12 | 0); else { this.dir(0, 0, 2); this.tap('dodge'); } } else { this.dir(-sx, 0, 4); this.tap('dodge'); }
+      if (f.grounded) { if (R() < 0.55 && f.shieldHP > 35) { this.hold.g = 14 + (R() * 12 | 0); f.noParry = R() >= [0, 0.35, 0.7][lv - 1]; }      // a guard put up in a hurry is not always a parry
+        else { this.dir(0, 0, 2); this.tap('dodge'); } } else { this.dir(-sx, 0, 4); this.tap('dodge'); }
       this.wait = 16; return;
     }
     const h0 = getMove(f, 'fj').hb[0], range = Math.min(60 * moveProfile(f).reach * f.ch.scale + 18, h0 ? Math.abs(h0.x) + h0.r + foe.hw - 8 : 999) + (f.key === 'REND' && !f.swordOut ? 46 : 0);      // Rend starts his swing early, from the far end of the blade
