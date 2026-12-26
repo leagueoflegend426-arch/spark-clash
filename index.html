@@ -241,14 +241,14 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
       <b>A / D</b><span>run · dash-dance</span>
       <b>Space</b><span>jump: tap for a short hop, hold for a full hop · 3 air jumps · next to the stage wall it wall-jumps (infinite)</span>
       <b>S</b><span>fast-fall past the apex · drop through platforms</span>
-      <b>Z / Shift</b><span>neutral: spot-dodge · A/D: ground dash · in the air: 8-way air-dodge · right after a hit: chase-dodge</span>
+      <b>Z / Shift</b><span>neutral: spot-dodge · A/D: ground dash · in the air: 8-way air-dodge · right after a hit: hit dash at the foe you hit, or the way you hold</span>
       <b>I / Ctrl</b><span>hold to guard (shield shrinks under pressure) · tap just before a hit to parry · smash attacks shatter shields</span>
       <b>J</b><span>light attacks, one snappy strike per press: J, A/D+J, W+J, S+J and aerials</span>
       <b>K</b><span>heavy attacks: K, A/D+K, S+K · W+K flies you back to the stage · S+K in the air is the ground pound</span>
       <b>L</b><span>smash attacks, your finishers: A/D+L, W+L, S+L (hold to charge)</span>
       <b>J routes</b><span>after a hit, J + a direction you have not used yet in this combo branches there: W+J launches, S+J pops them up, then up to four linked aerials</span>
-      <b>Launch chase</b><span>Space (or J again) out of a launcher leaps straight to them</span>
-      <b>Guard + J</b><span>grab, beats shields: A/D, W or S picks the throw · J or Guard as you are grabbed techs it</span>
+      <b>Air follow-up</b><span>Space right after a hit that puts them in the air leaps to them, once per combo · hold away from them for a normal jump · after W+J, J again leaps and hits</span>
+      <b>Guard + J</b><span>grab, beats shields: A/D, W or S picks the throw · grabbed? tap J to break free (or let go of Guard and tap it again)</span>
       <b>Guard + L</b><span>Spark Drive, 1 bar: cancels anything into an armoured homing rush and refreshes your routes · while blocking a hit: Reversal</span>
       <b>Guard + K</b><span>ultimate, 3 bars: use it raw or cancel into it on hit</span>
       <b>Perfect dodge</b><span>dodge just before a blow lands: they slow down and your next strike is a critical</span>
@@ -309,6 +309,7 @@ body.touch #tut{top:8px;bottom:auto;width:min(470px,calc(100vw - 250px));padding
 <script>
 'use strict';
 {
+const BUILD = (() => { const t = (document.currentScript && document.currentScript.textContent) || ''; let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); })();      // changes by itself with every update
 // =====================================================================
 //  CONSTANTS — exact movement/physics values
 // =====================================================================
@@ -1892,6 +1893,7 @@ const isFoe = (a, b) => a !== b && !(game.teams && a.team === b.team);
 const liveFoes = f => fighters.filter(o => isFoe(f, o) && o.state !== 'DEAD' && o.state !== 'RESPAWN' && o.stocks > 0);
 function nearestFoe(f) { let best = null, bd = 1e9; for (const o of fighters) { if (!isFoe(f, o) || o.state === 'DEAD' || o.stocks <= 0) continue; const d = Math.hypot(o.x - f.x, o.y - f.y) + (o.state === 'RESPAWN' ? 2000 : 0); if (d < bd) { bd = d; best = o; } } return best; }
 const otherOf = nearestFoe;
+function aimFoe(f) { const v = vicOf(f); return v && v.comboBy === f.slot && isFoe(f, v) && Math.hypot(v.x - f.x, v.y - f.y) < 520 ? v : nearestFoe(f); }      // in a crowd: the foe you are comboing comes before the nearest one
 
 // =====================================================================
 //  PARTICLES
@@ -2254,7 +2256,7 @@ function jHitCancel(f) {
   const inp = f.inp;
   // Light → Heavy confirm: L pressed while a light is connecting cancels straight into a fast 7-frame heavy
   if (inp.p.smash > 0 && f.heavyCD <= 0) { take(inp, 'smash'); doSmash(f, true); return true; }
-  if (inp.p.jump > 0) { const v = canChase(f); if (v) { take(inp, 'jump'); chaseJump(f, v); return true; } }    // Jump out of a launcher: leap straight to them
+  if (inp.p.jump > 0) { const v = canFollow(f); if (v) { take(inp, 'jump'); chaseJump(f, v); return true; } }    // Jump out of a hit: leap straight to them
   if (inp.p.atk > 0) {
     const route = vicOf(f) && routeFor(f);               // J + a direction not used yet in this combo branches there
     if (route || (f.grounded && f.comboType === 'ulight')) {
@@ -2424,7 +2426,7 @@ function upSpecial(f) {
 
 function doSpark(f, dx, dy) {           // Chase-Dodge: Z right after landing a hit
   let ux = dx, uy = dy;
-  if (!dx && !dy) { const t = nearestFoe(f); if (t) { const n = nrm(t.x - f.x, (t.y - t.h * .5) - (f.y - f.h * .5)); ux = n[0]; uy = Math.abs(n[1]) > 0.35 ? n[1] : 0; } else ux = f.facing; }
+  if (!dx && !dy) { const t = aimFoe(f); if (t) { const n = nrm(t.x - f.x, (t.y - t.h * .5) - (f.y - f.h * .5)); ux = n[0]; uy = Math.abs(n[1]) > 0.35 ? n[1] : 0; } else ux = f.facing; }
   const m = (ux && uy) ? 0.78 : 1, along = Math.max(0, f.vx * ux + f.vy * uy);
   f.sparkVX = ux * SPARK_VX * m + ux * along * 0.9; f.sparkVY = uy * SPARK_VY * m + uy * along * 0.9; killKB(f);   // 90% momentum carried toward the target
   const cancel = f.canSparkCancel;
@@ -3729,6 +3731,8 @@ function startRoute(f, t) {
   pushGhost(f, f.col.glow, 10, 0.5);
 }
 function canChase(f) { const v = vicOf(f); return v && !v.grounded && !(f.routeM & RBIT.chase) && (f.comboType === 'ulight' || f.comboType === 'dlight' || f.y - v.y > 60) ? v : null; }
+// Space after any light that leaves them in the air follows them, up or sideways. Holding away from them, or a foe who is well below, still gives a normal jump.
+function canFollow(f) { const c = canChase(f); if (c) return c; const v = vicOf(f); return v && !v.grounded && !(f.routeM & RBIT.chase) && v.y - f.y < 60 && dirX(f.inp) !== -(sign(v.x - f.x) || f.facing) ? v : null; }
 // launch chase: a leap solved to arrive at the launched foe, matching where they will be in 11 frames
 function chaseJump(f, v) {
   const N = 11, T = N * dt, ch = v.ch; let x = v.x, y = v.y, kx = v.kvx, ky = v.kvy, vx = v.vx, vy = v.vy;
@@ -3755,7 +3759,7 @@ function sparkInputs(f) {
 
 // ---------- SPARK DRIVE ----------
 function sparkDrive(f) {
-  const reversal = f.state === 'SHIELD' && f.shieldStun > 0, foe = nearestFoe(f), dx = dirX(f.inp), dy = dirY(f.inp), cx = f.x, cy = f.y - f.h * 0.5;
+  const reversal = f.state === 'SHIELD' && f.shieldStun > 0, foe = aimFoe(f), dx = dirX(f.inp), dy = dirY(f.inp), cx = f.x, cy = f.y - f.h * 0.5;
   const spent = vicOf(f) && vicOf(f).driven;             // one revival per combo, and a revived combo earns no gauge: no loops
   f.meter -= DRIVE_COST; if (!spent) f.routeM = 0; f.jLock = f.finLock = 0; f.heavyCD = 0; f.swiftCD = 0; f.airDodgeCD = 0; f.iaido = null; f.vanish = 0; f.gravityDisabledTimer = 0;
   dimWorld(f.col.glow, 0.26, 16); game.shake = Math.max(game.shake, 7); camKick(f.facing, 0, 8);
@@ -3798,7 +3802,7 @@ function startGrab(f) {
   f.vx *= 0.5;
 }
 const canGrab = v => canBeHit(v) && v.state !== 'HITSTUN' && v.state !== 'CLASH' && v.state !== 'LEDGE' && v.state !== 'KNOCKDOWN';
-const THROWS = {
+const TECH_WIN = 18, THROWS = {
   fwd: { dmg: 9, ang: 36, bkb: 430, kbg: 4.6 }, back: { dmg: 11, ang: 40, bkb: 440, kbg: 5.2 },
   up: { dmg: 7, ang: 88, bkb: 430, kbg: 1.2, hsMin: 34 }, down: { dmg: 6, ang: -84, bkb: 520, kbg: 0.4, hsMin: 26 }
 };
@@ -3828,11 +3832,16 @@ function grabConnect(a, v) {
     }
   } });
   setState(v, 'HITSTUN'); v.hitstun = 60; v.combo = 0; v.driven = 0; v.comboKeys = []; v.comboUse = null; v.gbUsed = false; v.gb = 0; v.launchSpd = 0; v.vx = v.vy = 0; killKB(v); v.jCarry = null; v.counter = 0; v.vanish = 0; v.fastFall = false; v.flightFuel = 0;
-  v.facing = -face; v.flinch = { str: 0.5, alt: 1, high: true }; v.techT = 12; v.carry = { by: a, ox: 38 * s, oy: 0, t: 60, face };
+  v.facing = -face; v.flinch = { str: 0.5, alt: 1, high: true }; v.techT = TECH_WIN; v.carry = { by: a, ox: 38 * s, oy: 0, t: 60, face, grab: true }; techPrompt(v);
   startMove(a, m); a.grabV = v.slot; a.lastVic = v.slot; a.hitClock = game.frame; textFX(v.x, v.y - v.h - 30, 'GRAB!', a.col.glow); SFX.block(); freeze([a, v], 0.05); addMeter(a, 6);
   P({ type: 'star4', x: (a.x + v.x) / 2, y: a.y - a.h * 0.6, size: 30, col: '#ffffff', life: 4, ang: 0.4 });
 }
+function techPrompt(v) {        // only on the screen of whoever was grabbed, in the words of what they are holding
+  if (NET.role === 'client' ? v.slot !== NET.mySlot : v.cpu || v.input === 'net') return;
+  v.techP = { type: 'text', x: v.x, y: v.y - v.h - 66, txt: 'Press ' + keyName('atk', NET.role === 'client' ? undefined : v.input) + ' to break free!', col: '#ffe14d', life: TECH_WIN + 4, big: 1 }; P(v.techP);
+}
 function throwTech(v) {
+  if (v.techP) { v.techP.life = 0; v.techP = null; }
   const a = v.carry && v.carry.by; v.carry = null; v.techT = 0; const d = a ? sign(v.x - a.x) || 1 : 1;
   for (const [x, k] of [[v, d], [a, -d]]) if (x) { setState(x, x.grounded ? 'IDLE' : 'AIR'); x.hitstun = 0; x.combo = 0; x.vx = k * 520; x.invuln = 10; x.grabV = -1; }
   const cx = a ? (a.x + v.x) / 2 : v.x, cy = v.y - v.h * 0.55; textFX(cx, v.y - v.h - 40, 'THROW TECH', '#bff6ff'); sparkFX(cx, cy, 14, '#bff6ff', 520, 14); P({ type: 'star4', x: cx, y: cy, size: 44, col: '#bff6ff', life: 5, ang: 0 }); SFX.clang(); addMeter(v, 12);
@@ -3911,7 +3920,7 @@ function ultSplash(f, u, test, hb, face) {
 }
 const inBox = (x, y, rx, up, dn = 30) => (v, q) => q.x2 > x - rx && q.x1 < x + rx && q.y2 > y - up && q.y1 < y + dn;
 function ultimate(f) {
-  const foe = nearestFoe(f); f.meter = 0; releaseLedge(f); f.finLock = f.jLock = 0; f.iaido = null; f.vanish = 0; f.fastFall = false; f.tumble = false; killKB(f); f.vx *= 0.2; f.vy = 0;
+  const foe = aimFoe(f); f.meter = 0; releaseLedge(f); f.finLock = f.jLock = 0; f.iaido = null; f.vanish = 0; f.fastFall = false; f.tumble = false; killKB(f); f.vx *= 0.2; f.vy = 0;
   if (f.key === 'REND' && f.swordOut) catchSword(f); if (f.key === 'SARISSAE' && !f.spearHeld) catchSpear(f);
   if (foe) { if (Math.abs(foe.x - f.x) > 4) f.facing = sign(foe.x - f.x); if (foe.state === 'HITSTUN' && foe.comboBy === f.slot) { foe.hitstun = Math.max(foe.hitstun, 34); foe.kvx *= 0.25; foe.kvy *= 0.25; foe.vx *= 0.3; foe.vy *= 0.3; foe.gravityDisabledTimer = 0.4; foe.jCarry = foe.carry = null; } }
   startMove(f, ULTS[f.key](f)); f.ultHold = 30; f.ult = null; game.hitstop = crowd() ? 0.5 : 0.8; game.shake = 0; dimWorld('#05030c', 0.78, 60);      // with more people playing, everyone gets the controls back sooner
@@ -4034,7 +4043,7 @@ const ULTS = {
     return ultMove(f, { key: 'ultEureka', reach: 90, set: 'M', c0: 12, c1: 24, fin: 64, len: 90, hit: { dmg: 16, ang: 48, bkb: 520, kbg: 7.2, clean: 1 }, done: back, miss: back, face: (f, v) => sign(v.x - f.x) || f.facing,
       kf: [[0, { crouch: .3, fa1: 40, fa2: 90, ba1: 30, ba2: 90 }], [6, { crouch: 0, lean: -8, fa1: 120, fa2: 10, ba1: -120, ba2: 10, fl1: 20, fl2: -50, bl1: -10, bl2: -60 }], [20, { lean: -6, fa1: 96, fa2: 0, ba1: 88, ba2: 0, fl1: 24, fl2: -60, bl1: -10, bl2: -60 }], [84, { lean: -10, fa1: 110, fa2: 0, ba1: 100, ba2: 0, fl1: 30, fl2: -70, bl1: -10, bl2: -70 }], [98, { lean: 4, fa1: 60, fa2: 110, ba1: 55, ba2: 112, fl1: 40, fl2: -90, bl1: 10, bl2: -90 }], [104, { lean: -14, fa1: 140, fa2: 0, ba1: -140, ba2: 0, fl1: 14, fl2: -20, bl1: -14, bl2: -30 }], [130, {}]],
       approach(f, F) {
-        const o = f.orb; f.gravityDisabledTimer = 0.1; if (F === 1) { const v = nearestFoe(f), near = v && Math.hypot(v.x - f.x, v.y - f.y) < 460; f.ultOX = near ? v.x : f.x + f.facing * 260; f.ultOY = (near ? v.y : f.y) - 62; f.grounded = false; f.plat = null; f.y -= 1; SFX.eyeLaser(); }
+        const o = f.orb; f.gravityDisabledTimer = 0.1; if (F === 1) { const v = aimFoe(f), near = v && Math.hypot(v.x - f.x, v.y - f.y) < 460; f.ultOX = near ? v.x : f.x + f.facing * 260; f.ultOY = (near ? v.y : f.y) - 62; f.grounded = false; f.plat = null; f.y -= 1; SFX.eyeLaser(); }
         f.vx = 0; f.vy = F < 14 ? -150 : 0; o.state = 'ult'; o.x = lerp(o.x, f.ultOX, 0.3); o.y = lerp(o.y, f.ultOY, 0.3);
         for (const v of fighters) if (isFoe(f, v) && canBeHit(v) && F > 5) { const d = Math.hypot(v.x - o.x, v.y - 40 - o.y); if (d < 230 && d > 12) { v.vx += (o.x - v.x) / d * 130; } }
         for (let i = 0; i < 3; i++) { const q = R() * TAU, r = 60 + R() * 100; P({ type: 'line', x: o.x + Math.cos(q) * r, y: o.y + Math.sin(q) * r, rel: [-Math.cos(q + 0.5) * r * 0.5, -Math.sin(q + 0.5) * r * 0.5], col: i ? '#00f0ff' : '#ffffff', w: 3, life: 9, add: true }); }
@@ -4282,7 +4291,7 @@ function updateFighter(f) {
   if (f.state !== 'SHIELD') f.shieldHP = Math.min(100, f.shieldHP + 0.14);
   combatTick(f);
   // Combo Burst: Parry + Dash while in hitstun, once per stock
-  if (f.techT > 0) { f.techT--; if (f.state === 'HITSTUN' && f.carry && (take(inp, 'atk') || inp.p.guard === BUF)) { throwTech(f); return; } }
+  if (f.techT > 0) { if (--f.techT <= 0 && f.techP) { f.techP.life = 0; f.techP = null; } if (f.state === 'HITSTUN' && f.carry && (take(inp, 'atk') || inp.p.guard === BUF)) { throwTech(f); return; } }
   if (f.state === 'HITSTUN' && !(f.ultHold > 0) && (f.burstAvail || f.meter >= BURST_COST) && (inp.guard || inp.p.guard > 0) && inp.p.dodge > 0) { take(inp, 'dodge'); take(inp, 'guard'); doBurst(f); return; }
   if (sparkInputs(f)) return;                             // Guard + J grab · Guard + L Spark Drive · Guard + K ultimate
   // Spark cancel: Shift + WASD during the 18-frame window after landing any attack
@@ -4361,7 +4370,7 @@ function updateFighter(f) {
     case 'HITSTUN':
       if (f.carry) {   // autolink: held in place by a multi-hit finisher until the final blow
         const c = f.carry, a = c.by;
-        if (--c.t <= 0 || a.state === 'HITSTUN' || a.state === 'DEAD' || !(a.state === 'ATTACK' || a.state === 'UP_SPECIAL')) f.carry = null;
+        if (--c.t <= 0 || a.state === 'HITSTUN' || a.state === 'DEAD' || !(a.state === 'ATTACK' || a.state === 'UP_SPECIAL')) { f.carry = null; if (c.grab) { f.hitstun = Math.min(f.hitstun, 6); f.techT = 0; if (f.techP) { f.techP.life = 0; f.techP = null; } } }      // somebody knocked the grabber away: you are free at once
         else { f.x = lerp(f.x, a.x + c.face * c.ox, 0.5); f.y = lerp(f.y, a.y - c.oy, 0.5); f.vx = a.vx; f.vy = a.vy; killKB(f); f.gravityDisabledTimer = dt * 2; }
       }
       if (f.jCarry) {   // string grip: shoved back onto the attacker's sweet spot, then held there while the string can still go on
@@ -5286,7 +5295,7 @@ class AI {
     const f = this.f, inp = f.inp, foe = nearestFoe(f);
     if (this.q.length) { const q = this.q[0]; if (--q.w <= 0) { this.q.shift(); q.fn(); } }
     if (f.state === 'CLASH') { clearInput(inp); this.q.length = 0; if (R() < [0.07, 0.1, 0.13][this.lv - 1]) inp.p.atk = BUF; return; }
-    if (f.techT > 0 && R() < 0.03 * this.lv) this.tap('atk');
+    if (f.techT > 0 && R() < 0.02 * this.lv) this.tap('atk');
     if (this.wait > 0) this.wait--; else if (foe && !(f.move && f.move.lock && f.move.key !== 'throw')) this.decide(foe);
     inp.left = this.hold.l > 0; inp.right = this.hold.r > 0; inp.up = this.hold.u > 0; inp.down = this.hold.d > 0;
     inp.jump = this.jumpHold > 0; inp.smash = this.hold.smash > 0 && !(f.move && f.move.confirmed); inp.atk = false; inp.spc = false; inp.dodge = false; inp.guard = this.hold.g > 0;
@@ -7040,8 +7049,8 @@ const labelRoot = document.getElementById('labels'); const labelPool = []; let l
 function textLabel(p) {
   let el = labelPool[labelN]; if (!el) { el = document.createElement('div'); el.className = 'lbl'; labelRoot.appendChild(el); labelPool.push(el); }
   labelN++; const t = 1 - p.life / p.max; _v.set(X(p.x), Y(p.y - t * 34), 0.3).project(camera);
-  el.style.display = 'block'; el.textContent = p.txt; el.style.color = p.col; el.style.opacity = 1 - t * t;
-  el.style.transform = `translate(${(_v.x * 0.5 + 0.5) * W}px, ${(-_v.y * 0.5 + 0.5) * H}px) translate(-50%,-50%) scale(${1 + Math.max(0, 0.15 - t) * 3})`;
+  el.style.display = 'block'; el.textContent = p.txt; el.style.color = p.col; el.style.opacity = p.big ? 1 : 1 - t * t;
+  el.style.transform = `translate(${(_v.x * 0.5 + 0.5) * W}px, ${(-_v.y * 0.5 + 0.5) * H}px) translate(-50%,-50%) scale(${(1 + Math.max(0, 0.15 - t) * 3) * (p.big ? 1.25 : 1)})`;
 }
 
 // ---------- camera (exponential damping, clamped zoom) ----------
@@ -7435,7 +7444,7 @@ const screens = ['select', 'controls', 'pause', 'victory'];
 let controlsReturn = 'select';
 function showScreen(name) { document.body.classList.toggle('fight', !name); for (const s of screens) $(s).classList.toggle('hidden', s !== name); }
 function screenOpen(name) { return !$(name).classList.contains('hidden'); }
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600); }
+function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms); }
 function setPaused(p) { game.paused = p && !NET.role; showScreen(p ? 'pause' : null); SFX.ui(); }   // online: the menu opens but the match keeps running for everyone
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function slotLabel(s) { return s.type === 'off' ? 'Off' : s.type === 'cpu' ? 'CPU' : s.type === 'net' ? 'Online' : 'Human'; }
@@ -7523,8 +7532,8 @@ for (const id of ['muteBtn', 'pMuteBtn']) $(id).onclick = () => { audioKick(); S
 syncVol();
 // ---------- what to press, in the words of whatever the player is holding ----------
 const PAD_NAME = { move: 'Stick', left: 'Stick', up: 'Up', down: 'Down', jump: 'A', dodge: 'RB', guard: 'LB', atk: 'X', spc: 'B', smash: 'RT' }, TOUCH_NAME = { move: 'Left stick', up: 'Stick up', down: 'Stick down', jump: 'JUMP', dodge: 'DASH', guard: 'BLOCK', atk: 'LIGHT', spc: 'HEAVY', smash: 'SMASH' };
-function keyName(a) {
-  if (TOUCH.on) return TOUCH_NAME[a]; const src = NET.role === 'client' ? NET.localInput : (slots.find(s => s.type === 'human') || { input: 'kb1' }).input; if (src.startsWith('pad')) return PAD_NAME[a];
+function keyName(a, who) {
+  if (TOUCH.on) return TOUCH_NAME[a]; const src = who || (NET.role === 'client' ? NET.localInput : (slots.find(s => s.type === 'human') || { input: 'kb1' }).input); if (src.startsWith('pad')) return PAD_NAME[a];
   const b = BINDS[src] || BINDS.kb1, n = k => b[k][0] ? KEY_NICE(b[k][0]) : '?'; return a === 'move' ? n('left') + ' ' + n('right') : n(a);
 }
 const kbd = a => (a === 'move' && / /.test(keyName(a)) && !TOUCH.on ? keyName(a).split(' ') : [keyName(a)]).map(k => `<kbd>${esc(k)}</kbd>`).join('');
@@ -7552,7 +7561,7 @@ const TUT_STEPS = [
   ['Run', 'Run left and right.', () => [[kbd('move'), 'run']], (m, d, s) => (s.d = (s.d || 0) + Math.abs(m.vx) / 60) > 300],
   ['Jump', 'Jump, then jump again while you are in the air. You get 3 air jumps.', () => [[kbd('jump') + kbd('jump'), 'double jump']], m => !m.grounded && m.jumps < AIR_JUMPS],
   ['Light attacks', 'Get close and keep tapping. Each hit you land leads into the next one.', () => [[kbd('atk') + kbd('atk') + kbd('atk'), 'combo']], m => m.cHits >= 3],
-  ['Launch them', 'Send them up, then jump after them and hit them in the air.', () => [[kbd('up') + kbd('atk'), 'launch'], [kbd('jump') + kbd('atk'), 'chase']], (m, d, s) => { if (inAct(m, v => v.key.startsWith('uj')) && m.hasHit) s.up = 1; return s.up && inAct(m, v => v.air && v.jStrike) && m.hasHit; }],
+  ['Launch them', 'Send them up, then jump after them and hit them in the air.', () => [[kbd('up') + kbd('atk'), 'launch'], [kbd('jump') + kbd('atk'), 'follow up']], (m, d, s) => { if (inAct(m, v => v.key.startsWith('uj')) && m.hasHit) s.up = 1; return s.up && inAct(m, v => v.air && v.jStrike) && m.hasHit; }],
   ['Smash attacks', 'Slow but huge. The higher their %, the further they fly. This is how you win.', () => [[kbd('smash'), 'smash, hold it to charge']], (m, d) => { if (d.state !== 'HITSTUN') d.damage = Math.max(d.damage, 110); return inAct(m, v => v.sig) && m.hasHit; }],
   ['Heavy attacks', 'Every fighter has their own. A direction gives you a different one.', () => [[kbd('spc'), 'heavy'], [kbd('left') + kbd('spc'), 'side heavy']], m => inAct(m, v => v.special && !v.sig)],
   ['Ground pound', 'Jump, then press down and heavy. You drop straight onto them, weapon first.', () => [[kbd('jump'), 'jump'], [kbd('down') + kbd('spc'), 'slam, hold it to charge']], m => inAct(m, v => v.plunge)],
@@ -7786,6 +7795,7 @@ function netHostAccept(c) {
   c.on('error', () => netHostDrop(cl));
   c.on('open', () => { cl.last = netNow(); if (c.label !== 'fast') netHostSeat(cl); });
 }
+function netOldBuild(cl) { cl.old = true; if (cl.slot >= 0) toast(`${netWho(cl.slot)} has a different version of the game. Everyone refresh the page, then join again.`, 7000); }
 function netHostSeat(cl) {
   if (cl.slot >= 0 || cl.gone) return;
   const reject = why => { netSend(cl.rel, ['full', why]); setTimeout(() => netHostDrop(cl), 400); };
@@ -7794,7 +7804,7 @@ function netHostSeat(cl) {
   if (i < 0) return reject('This room is full.');
   slots[i] = { type: 'net', input: 'net', char: slots[i].char, team: slots[i].team, lv: slots[i].lv };
   cl.slot = i;
-  netSend(cl.rel, ['welcome', { slot: i, code: NET.code }]);
+  netSend(cl.rel, ['welcome', { slot: i, code: NET.code, build: BUILD }]); setTimeout(() => { if (!cl.gone && !cl.build) netOldBuild(cl); }, 4000);      // a page from before this check never answers
   toast('A friend joined!'); SFX.ready(false); for (const k in SERIES) delete SERIES[k];
   renderSelect(); netLobby();
 }
@@ -7830,6 +7840,7 @@ function netHostData(cl, d) {
       if (typeof o.name === 'string') s.name = cleanName(o.name);
       renderSelect(); netLobby(); break;
     }
+    case 'build': cl.build = String(d[1]); if (cl.build !== BUILD) netOldBuild(cl); break;
     case 'ready': if (cl.slot >= 0 && !cl.ready) { cl.ready = true; toast(`${netWho(cl.slot)} is ready`); SFX.ui(); if (game.mode === 'select') renderSelect(); netRefreshUI(); } break;
     case 'bye': netHostDrop(cl); break;
   }
@@ -7938,7 +7949,7 @@ function netClientData(d) {
       netStashSlots(); NET.role = 'client'; NET.mySlot = d[1].slot; NET.code = d[1].code; NET.lastRx = netNow();
       if (game.mode !== 'select') toSelect();
       NET.rdy = false; netUrl(NET.code); if (myName) netSend(NET.host.rel, ['pick', { name: myName }]); else setTimeout(() => $('myName').focus(), 50);
-      toast('You are in! Pick your fighter.'); SFX.ui(); netRefreshUI(); renderSelect(); break;
+      netSend(NET.host.rel, ['build', BUILD]); if (d[1].build === BUILD) toast('You are in! Pick your fighter.'); else toast('You and the host have different versions of the game. Everyone refresh the page, then join again.', 7000); SFX.ui(); netRefreshUI(); renderSelect(); break;
     case 'lobby':
       slots = d[1].slots; game.teams = !!d[1].teams; game.map = d[1].map ?? -1;
       if (game.mode === 'select') renderSelect(); netRefreshUI(); break;
