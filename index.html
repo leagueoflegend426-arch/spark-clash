@@ -29,6 +29,8 @@ canvas#game{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;displa
 #labels{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}
 .lbl{position:absolute;left:0;top:0;font:900 24px "Arial Black","Trebuchet MS",sans-serif;-webkit-text-stroke:5px rgba(10,8,18,.85);paint-order:stroke fill;white-space:nowrap;display:none}
 #count{position:fixed;left:50%;top:21%;transform:translate(-50%,-50%);font:900 min(17vw,132px)/1 "Arial Black",Impact,sans-serif;color:#fff;-webkit-text-stroke:10px #0a0812;paint-order:stroke fill;pointer-events:none;z-index:4;display:none}
+#pause .panel{max-height:calc(100vh - 20px);display:flex;flex-direction:column;box-sizing:border-box}#pause .list{overflow-y:auto;min-height:0;flex:0 1 auto}#pause .bar,#pause .vol{flex:none}
+#feed{position:fixed;right:14px;top:62px;display:flex;flex-direction:column;align-items:flex-end;gap:5px;pointer-events:none;z-index:4}#feed div{font:800 14px/1 Inter,system-ui,sans-serif;color:#fff;background:rgba(10,8,18,.74);border-radius:4px;padding:7px 11px;transform-origin:100% 50%;animation:feedIn .16s ease-out,feedOut .3s 3.9s forwards}#feed b{font-weight:900}@keyframes feedIn{from{transform:translateX(40px) scaleY(.5);opacity:0}}@keyframes feedOut{to{opacity:0}}
 #count.on{display:block}#count.go{color:var(--gold)}
 #hint{position:fixed;left:16px;top:12px;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;z-index:4;opacity:0;max-width:calc(100vw - 260px)}
 #hint span,#tut span{white-space:nowrap}
@@ -45,6 +47,7 @@ kbd{display:inline-block;min-width:26px;padding:2px 7px;margin-right:5px;text-al
 <div id="labels"></div>
 <div id="hype" aria-hidden="true"><div class="hn"><b></b><div><span class="hh"></span><span class="hd"></span></div></div><div class="hr"></div><div class="hb"><i></i></div></div>
 <div id="count"></div>
+<div id="feed" aria-live="polite"></div>
 <div id="hint"></div>
 <div id="toast" role="status"></div>
 <div id="topbar">
@@ -212,7 +215,7 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
   <div class="head"><h1 class="logo">SPARK CLASH</h1><p>Up to 5 fighters · 3 stocks · last one standing wins</p></div>
   <div class="modes" role="group" aria-label="Match mode"><button id="modeFFA">Free-for-all</button><button id="modeTeams">Teams</button><button id="modeMap" title="Tap to change the map">Map: Random</button></div>
   <div id="slots"></div>
-  <div class="bar"><button class="btn" id="learnBtn">Learn to play (1 min)</button><button class="btn main" id="fightBtn">FIGHT!</button><button class="btn" id="ctrlBtn">Controls</button><button class="btn" id="picBtn">Picture: Auto</button></div>
+  <div class="bar"><button class="btn" id="learnBtn">Learn to play (1 min)</button><button class="btn main" id="fightBtn">FIGHT!</button><button class="btn" id="ctrlBtn">Controls</button><button class="btn" id="picBtn">Picture: Auto</button><button class="btn musBtn">Music: On</button></div>
   <div class="online" id="online" role="group" aria-label="Online multiplayer">
     <input id="myName" maxlength="10" placeholder="Your name" aria-label="Your name" autocomplete="off" spellcheck="false">
     <button class="btn" id="hostBtn">Play with friends</button>
@@ -256,9 +259,11 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-s
       <b>Spark Clash</b><span>two smash attacks meeting head-on lock blades: mash J to win</span>
       <b>Guard + Z</b><span>Combo Burst while in hitstun: free once per stock, then 2 bars</span>
       <b>Z in hitstun</b><span>tech roll off the ground or a wall</span>
+      <b>T</b><span>taunt (gamepad: Back or press the right stick) · any other button ends it · finish one within 3 seconds of your K.O. for a bit of Spark</span>
+      <b>3+ players</b><span>a fighter launched hard enough bowls over whoever they fly into</span>
     </div>
     <div class="vol"><button class="btn" id="pMuteBtn" aria-label="Mute"><span>Mute</span></button><label>Master volume <input id="pVolume" type="range" min="0" max="100"></label></div>
-    <div class="bar"><button class="btn main" id="resumeBtn">Resume</button><button class="btn" id="restartBtn">Restart</button><button class="btn" id="pauseCtrlBtn">Controls</button><button class="btn" id="pausePicBtn">Picture: Auto</button><button class="btn" id="quitBtn">Character select</button></div>
+    <div class="bar"><button class="btn main" id="resumeBtn">Resume</button><button class="btn" id="restartBtn">Restart</button><button class="btn" id="pauseCtrlBtn">Controls</button><button class="btn" id="pausePicBtn">Picture: Auto</button><button class="btn musBtn">Music: On</button><button class="btn" id="quitBtn">Character select</button></div>
   </div>
 </div>
 <div id="victory" class="screen dim hidden">
@@ -491,7 +496,7 @@ Object.assign(SFX, { bank: BANK,
   from(x) { this.pn = x === undefined ? 0 : clamp((x - cam.x) / (cam.hh * 2.4), -.55, .55); },
   impact(w = .5) { if (w < .34) this.play('hit0', .62 + .5 * w); else if (w < .86) this.play('hit1', .6 + .3 * w); else { this.play('hit2', .95); if (w > 1) this.play('sub', .6); } },
   // who hit, how hard (0 to about 1.5) and how deep into the combo: their own three sounds, climbing a little as it goes on
-  strike(key, pw, n = 0, arrow) { if (arrow) { this.play(pw < .8 ? 'arrow' : 'arrowBig', 1.05 + .1 * pw); return; } const N = { REND: 'bramm', KNOCKT: 'sorrel', EUREKA: 'lumen', NINJA: 'vesper', SARISSAE: 'marisol' }[key]; let k = pw < .5 ? 1 : pw < .92 ? 2 : 3; const ac = this.ac, C = this.tails || (this.tails = {}), o = C[key]; if (o && ac && this.ok()) o.gain.setTargetAtTime(0, ac.currentTime, .022);
+  strike(key, pw, n = 0, arrow) { DRUMS.duck(); if (arrow) { this.play(pw < .8 ? 'arrow' : 'arrowBig', 1.05 + .1 * pw); return; } const N = { REND: 'bramm', KNOCKT: 'sorrel', EUREKA: 'lumen', NINJA: 'vesper', SARISSAE: 'marisol' }[key]; let k = pw < .5 ? 1 : pw < .92 ? 2 : 3; const ac = this.ac, C = this.tails || (this.tails = {}), o = C[key]; if (o && ac && this.ok()) o.gain.setTargetAtTime(0, ac.currentTime, .022);
     if (k === 1 && n % 3 === 2) k = 2;      // every third light lands deeper, so a flurry has a rhythm
     C[key] = this.play(N + k, (k === 1 ? 1.08 : k === 2 ? 1.2 : 1.3) + .06 * pw, 1 + .008 * Math.min(14, n)); },
   hit(p) { this.impact(p); }, punch(w = .5) { this.play(w > .7 ? 'hit1' : 'hit0', .4 + .35 * w); }, crack(w = .5) { this.play('hit0', .4 + .4 * w); },
@@ -512,6 +517,43 @@ Object.assign(SFX, { bank: BANK,
   // the world goes silent for a breath, and then it arrives
   crimsonMoon() { if (this.log) this.log.push(['lethal', 1.9, 1, .08, 0]); if (!this.ac || this.ac.state !== 'running') return; const ac = this.ac, t = ac.currentTime, g = this.master.gain, v = this.muted ? 0 : this.vol, t0 = t + .08, lg = this.log; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + .005); g.setValueAtTime(0, t0 - .002); g.linearRampToValueAtTime(v, t0); this.log = null; this.play('lethal', 1.9, 1, .08); this.log = lg; }
 });
+// ---- WAR DRUMS: the fight's own heartbeat, played on the recorded drums. Every map has its own beat. It starts spare, and more hands join in
+// as combos climb and stocks run out; a new layer only ever comes in on the first beat of a bar, and it leans back whenever a weapon lands
+const DRUMS = {
+  on: true, bus: null, lv: 0, bar: 0, i: 0, next: 0, was: '',
+  beats: [      // tempo · steps in a bar · [big drum, low drum, answer, hands] as [step, loudness, pitch]
+    { bpm: 112, n: 16, big: [[0, 1, .9], [10, .7, .9]], low: [[4, .6, .8], [7, .42, .92], [12, .62, .8], [14, .4, 1]], ans: [[2, .4, 1.25], [3, .3, 1.25], [6, .5, 1.12], [11, .4, 1.25], [15, .45, 1.12]], hands: 2 },      // the ruins: a march
+    { bpm: 100, n: 12, big: [[0, 1, .84], [6, .62, .92]], low: [[4, .5, .8], [5, .4, .86], [9, .55, .8], [11, .4, .95]], ans: [[2, .42, 1.2], [3, .5, 1.1], [7, .34, 1.3], [8, .45, 1.2], [10, .4, 1.1]], hands: 1 },      // the harbour: rolls like a ship
+    { bpm: 124, n: 16, big: [[0, 1, .96], [3, .5, 1.06], [6, .75, .96]], low: [[8, .6, .84], [10, .45, .95], [11, .4, .95], [12, .62, .84]], ans: [[2, .36, 1.4], [5, .4, 1.4], [9, .34, 1.4], [13, .45, 1.28], [14, .4, 1.4], [15, .5, 1.28]], hands: 2 }      // the temple: don, doko don
+  ],
+  heat() {
+    if (game.mode !== 'fight' || game.countdown > 0 || game.paused || TUT.on) return 0; const L = fighters.filter(f => f.stocks > 0), last = L.filter(f => f.stocks === 1).length; let h = 1;
+    if (L.some(f => f.damage > 90)) h++; if (last) h++; if (L.length === 2 && last === 2) h++; if ((game.hypeV || 0) >= 3) h++; return Math.min(4, h);
+  },
+  hit(n, t, v, r) {
+    if (this.log) this.log.push([n, t, v, r]); const set = BANK.get(n), ac = SFX.ac; if (!set || !set.length) return; const s = ac.createBufferSource(), g = ac.createGain(), q = set[Math.random() * set.length | 0];
+    s.buffer = q.b; s.playbackRate.value = r * (.99 + Math.random() * .02); g.gain.value = v * (.92 + Math.random() * .16); s.connect(g); g.connect(this.bus); s.start(Math.max(t, ac.currentTime), q.at);
+  },
+  duck() { if (this.bus && this.lv && SFX.ac) { const g = this.bus.gain, t = SFX.ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(this.vol * .5, t, .008); g.setTargetAtTime(this.vol, t + .07, .16); } },
+  vol: .3,
+  tick() {
+    if (!SFX.ok() || !SFX.master) { this.next = 0; return; } const ac = SFX.ac, now = ac.currentTime; if (!this.bus || this.bus.context !== ac) { this.bus = ac.createGain(); this.bus.gain.value = this.vol; this.bus.connect(SFX.master); }
+    if (this.was === 'fight' && game.mode === 'end' && this.on) { this.hit('drumBig', now + .02, 1, .8); this.hit('drumBig', now + .34, .7, .9); this.hit('drumBig', now + .5, 1, .72); }
+    this.was = game.mode; const want = this.on ? this.heat() : 0; if (!want) { this.lv = 0; this.next = 0; return; }
+    if (!this.next || this.next < now - .3) { this.next = now + .05; this.i = 0; this.bar = 0; this.lv = want; }
+    const B = this.beats[WORLD.uMap.value] || this.beats[0], st = B.n === 12 ? 60 / B.bpm / 3 * 1.5 : 60 / B.bpm / 4, ahead = document.hidden ? 1.3 : .16;
+    while (this.next < now + ahead) { if (this.i === 0) { const up = want > this.lv; this.lv = up ? this.lv + 1 : want < this.lv && this.bar % 2 === 0 ? this.lv - 1 : this.lv; if (up && this.lv === 4) this.hit('brass', this.next, .3, .84); } this.step(B, this.i, this.next, st); this.next += st; if (++this.i >= B.n) { this.i = 0; this.bar++; } }
+  },
+  step(B, i, t, st) {
+    const L = this.lv, fill = this.bar % 4 === 3 && i >= B.n * .75, q = B.n / 4;
+    for (const [k, v, r] of B.big) if (k === i) this.hit('drumBig', t, v * (.52 + L * .06), r);
+    if (L > 1 || this.bar % 2) for (const [k, v, r] of B.low) if (k === i) this.hit('drum', t, v * (.85 + L * .1), r);
+    if (L > 1) for (const [k, v, r] of B.ans) if (k === i && (L > 2 || (k + this.bar) % 2)) this.hit('drum', t, v * (.62 + L * .1), r);
+    if (L > 2 && i % B.hands === 0) this.hit('drum', t, i % q === 0 ? .34 : .19, 1.7);
+    if (L > 3 && i % q === 0 && i) this.hit('drumBig', t, .42, 1.08);
+    if (fill && L > 1) { this.hit('drum', t, .4 + .1 * (i - B.n * .75), 1.3 - .1 * (i - B.n * .75)); if (L > 2) this.hit('drum', t + st / 2, .32, 1.2); }
+  }
+};
 // ---- each fighter's weapon has its own voice
 const SND = {
 // w: seconds until the blow lands. The swing builds into it, so weapon and hit are one sound
@@ -635,6 +677,7 @@ function readKeys(inp, map) {
   const t = TOUCH.on && (map === BINDS.kb1 || NET.role === 'client'), any = k => map[k].some(c => keyDown.has(c)) || (t && keyDown.has('T:' + k)), pr = k => map[k].some(c => keyPressed.has(c)) || (t && keyPressed.has('T:' + k));
   for (const k of ACTIONS) inp[k] = any(k);
   for (const k of ACTIONS) if (pr(k)) { inp.p[k] = BUF; if (k === 'atk') inp.aP = 1; }
+  if (TAUNT_KEYS[map === BINDS.kb2 ? 'kb2' : 'kb1'].some(c => keyPressed.has(c) && !ACTIONS.some(a => map[a].includes(c)))) inp.tN = 8; inp.taunt = inp.tN > 0; if (inp.tN > 0) inp.tN--;      // held for a few frames, so it survives the trip to the host
 }
 // sandboxed previews (iframes without the gamepad permission) throw a SecurityError from getGamepads(): treat that as "no pads"
 function safeGamepads() { try { return (navigator.getGamepads && navigator.getGamepads()) || []; } catch (e) { return []; } }
@@ -642,7 +685,7 @@ function padState(i) {
   const gps = safeGamepads(); const g = gps && gps[i]; if (!g || !g.connected) return null;
   const b = k => !!(g.buttons[k] && (g.buttons[k].pressed || g.buttons[k].value > 0.45));
   const ax = g.axes[0] || 0, ay = g.axes[1] || 0, dz = 0.42;
-  const st = { left: ax < -dz || b(14), right: ax > dz || b(15), up: ay < -0.55 || b(12), down: ay > 0.55 || b(13), start: b(9) };
+  const st = { left: ax < -dz || b(14), right: ax > dz || b(15), up: ay < -0.55 || b(12), down: ay > 0.55 || b(13), start: b(9), taunt: b(8) || b(11) };
   for (const k in PAD_MAP) st[k] = PAD_MAP[k].some(b);
   return st;
 }
@@ -650,7 +693,7 @@ function readPad(inp, i) {
   const st = padState(i); if (!st) { for (const k of ACTIONS) inp[k] = false; return; }
   const prev = padPrev[i];
   for (const k of ACTIONS) { inp[k] = !!st[k]; if (st[k] && !prev[k]) { inp.p[k] = BUF; if (k === 'atk') inp.aP = 1; } }
-  padPrev[i] = st;
+  inp.taunt = !!st.taunt; padPrev[i] = st;
 }
 function padPressed(i, k) { const st = padState(i); return st && st[k] && !padPrev[i]['_' + k] ? (padPrev[i]['_' + k] = true) : (st && !st[k] && (padPrev[i]['_' + k] = false), false); }
 const LIGHT_DMG = { REND: 0.78, KNOCKT: 1.06, EUREKA: 1.04, NINJA: 1.2, SARISSAE: 1.2 };      // light strings carry their own numbers (CHARS.dmg never reaches them), so they are levelled here
@@ -661,7 +704,7 @@ function beatTick(f) {
   const land = m ? Math.max(f.hitF, m.jEnd || 0) : 0;
   f.beatP = f.state === 'ATTACK' && m && m.jStrike && f.hasHit && gap >= BEAT_GAP && f.moveF >= land && f.moveF <= land + BEAT_WIN ? 1 : 0;
 }
-function clearInput(inp) { for (const k in inp.p) inp.p[k] = 0; for (const k of ACTIONS) inp[k] = false; }
+function clearInput(inp) { for (const k in inp.p) inp.p[k] = 0; for (const k of ACTIONS) inp[k] = false; inp.taunt = false; }
 function tickInput(inp, hold, froze) {   // hold: keep buffered presses alive (hitstop / J startup)
   const ag = inp.age || (inp.age = {});
   for (const k in inp.p) { ag[k] = inp.p[k] === BUF ? 0 : (ag[k] === undefined ? 99 : froze ? ag[k] : ag[k] + 1); if (!hold && inp.p[k] > 0) inp.p[k]--; }   // frames since each press (99 = consumed)
@@ -3378,7 +3421,7 @@ function applyHit(att, v, hb, px, py, face, isProj) {
   const stay = v.grounded && kb < 480 && ly > -0.75;
   if (stay) { v.vx = lx * kb * 0.55; v.vy = 0; v.kvx = 0; v.kvy = 0; }
   else { v.vx = 0; v.vy = 0; v.kvx = lx * kb; v.kvy = ly * kb; v.grounded = false; v.plat = null; v.y -= 1; }
-  releaseLedge(v);
+  releaseLedge(v); v.crash = 0;
   if (v.key === 'EUREKA' || v.key === 'KNOCKT') v.flightFuel = 0;
   v.combo = I.n;                           // anti-juggle: stun fades gently with length and sharply with repetition (stunScale)
   setState(v, 'HITSTUN'); v.hitstun = Math.max(3, Math.round((6 + kb * 0.0155 * (hb.hs || 1)) * I.stun)) + I.bonus;
@@ -3468,6 +3511,22 @@ function ninjaCounter(v, a) {
   startMove(v, mkMove(v, { key: 'counterSlash', t: 26, trail: 'w', kf: [[0, { fa1: 200, fa2: 0, lean: -8 }], [3, { fa1: 70, fa2: 0, lean: 26, crouch: .3 }], [26, {}]], hb: [HB(v, 3, 7, 36, -46, 32, 10, 45, 430, 6.4)] }));
   smokeFX(v.x, v.y - v.h * .5, 8, 'rgba(40,20,60,1)', 120, 10);
   freeze([v, a], 0.06);
+}
+// With three or more in the arena, a body sent flying fast enough takes down whoever is in its way: once each per launch, never the one who
+// launched it, never a team-mate of theirs. It can be blocked, parried and dodged like anything else, and the K.O. belongs to whoever threw it
+const CRASH_V = 820;
+function crashTick() {
+  if (fighters.length < 3 || game.mode !== 'fight') return;
+  for (const a of fighters) {
+    if (a.state !== 'HITSTUN' || a.frozen || a.carry || a.jCarry || a.ultHold > 0) continue; const vx = a.vx + a.kvx, vy = a.vy + a.kvy, sp = Math.hypot(vx, vy); if (sp < CRASH_V) continue; const o = a.lastHitBy, ra = hurtRect(a);
+    for (const v of fighters) {
+      if (v === a || v === o || v.state === 'HITSTUN' || v.state === 'LEDGE' || !canBeHit(v) || !isFoe(o || a, v) || (a.crash | 0) & 1 << v.slot) continue; const rv = hurtRect(v); if (ra.x1 > rv.x2 || ra.x2 < rv.x1 || ra.y1 > rv.y2 || ra.y2 < rv.y1) continue;
+      a.crash |= 1 << v.slot; const d = sign(vx) || sign(v.x - a.x) || 1, px = (a.x + v.x) / 2, py = (a.y - a.h * .5 + v.y - v.h * .5) / 2, d0 = v.damage, ang = clamp(Math.atan2(-vy, Math.abs(vx)) / D2R, 24, 72);
+      applyHit(null, v, { dmg: clamp(2 + sp / 300, 5, 8), bkb: 330, kbg: 2.6, ang, hs: .8, hsMin: 14, type: 'crash', noStale: true }, px, py, d, true);
+      a.kvx *= .82; a.kvy *= .82; if (v.state !== 'HITSTUN') continue; v.crash = 1 << a.slot; if (o) { v.lastHitBy = o; o.dealt += v.damage - d0; }
+      freeze([a, v], .07); game.shake = Math.max(game.shake, 7); P({ type: 'star4', x: px, y: py, size: 62, col: '#ffffff', life: 6, ang: .4 }); textFX(px, py - 64, 'CRASH!', '#ffd84a'); if (v.grounded || a.grounded) dustFX(px, v.y, 10, 2, undefined, d); gustAt(px, py, .9);
+    }
+  }
 }
 // everyone it has already gone through takes something out of the shot: 16, 10, 6, 4, and only the first of them is sent flying
 function spentShot(hb, n) { const i = Math.min(n, 3) - 1; return Object.assign({}, hb, { dmg: hb.dmg * [.62, .38, .25][i], bkb: hb.bkb * [.8, .65, .55][i], kbg: hb.kbg * [.45, .25, .15][i], smash: false }); }
@@ -4248,6 +4307,7 @@ function hypeHit(att, v, px, py, ang, pw, big, col, stop, strong, hb) {
   if (big) { for (const d of [0, Math.PI]) P({ type: 'line', x: px + Math.cos(ang + d) * 20, y: py + Math.sin(ang + d) * 20, x2: px + Math.cos(ang + d) * (d ? 90 : 240), y2: py + Math.sin(ang + d) * (d ? 90 : 240), col: '#ffffff', w: 13, life: 9, add: false }); }
   }
   if (v.grounded && big) { const f = sign(c) || 1; for (let i = 0; i < 4; i++) P({ type: 'dust', x: v.x - f * 8 + (R() - .5) * 20, y: v.y - 3, vx: f * (90 + R() * 260 * pw), vy: -20 - R() * 110 * pw, size: 6 + R() * 7, col: 'rgba(226,214,240,1)', life: 16 + R() * 10 | 0, drag: 0.88 }); }
+  if (big) gustAt(px, py, strong ? 1.1 : .7);
   // --- camera: in towards the blow, and a tilt with the swing on the big ones
   zoomPunch(px, py, (big ? 0.15 : 0.03 + 0.04 * pw) + tier * 0.008);
   if (!CALM) game.roll = (sign(c) || 1) * -(big ? 0.03 : 0.007 * pw);
@@ -4332,6 +4392,7 @@ function updateFighter(f) {
   if (f.jabT > 0) f.jabT--; else f.jabStep = 0;
   if (f.squash > 0) { f.squash *= 0.8; if (f.squash < 0.02) f.squash = 0; }
   const dx = dirX(inp), dy = dirY(inp);
+  if (f.koT > 0) f.koT--; f.tE = inp.taunt && !f.tW ? 12 : f.tE > 0 ? f.tE - 1 : 0; f.tW = !!inp.taunt; if (f.cpu && f.koT === 150 && game.frame % 5 < 2) f.tE = 12;
 
   if (f.state === 'DEAD') { if (f.stateT >= 70 && f.stocks > 0) respawn(f); return; }
   if (f.state === 'RESPAWN') {
@@ -4355,6 +4416,7 @@ function updateFighter(f) {
   switch (f.state) {
     case 'IDLE': case 'RUN': case 'CROUCH': {
       if (groundActionable(f)) break;
+      if (f.tE > 0 && (f.cpu || !dx && !inp.down) && game.mode === 'fight') { f.tE = 0; f.vx *= .4; startMove(f, tauntMove(f)); break; }
       if (dx) {
         if (f.state !== 'RUN') { setState(f, 'RUN'); if (Math.abs(f.vx) < 120) dustFX(f.x - dx * 10, f.y, 4, 0.7, undefined, dx); }
         if (dx !== f.facing) { f.facing = dx; f.turnT = TURN_F; if (Math.abs(f.vx) > 220) dustFX(f.x, f.y, 5, 0.9, undefined, -dx); }
@@ -4785,15 +4847,48 @@ function KO(f) {
   const B = STAGE.blast;
   const kx = clamp(f.x, cam.x - cam.hw + 30, cam.x + cam.hw - 30), ky = clamp(f.y - f.h * .5, cam.y - cam.hh + 30, cam.y + cam.hh - 30);
   const ang = Math.atan2(-140 - ky, 0 - kx);
-  P({ type: 'kobeam', x: kx, y: ky, ang, col: f.col.glow, life: 46 });
+  P({ type: 'kobeam', x: kx, y: ky, ang, col: f.col.glow, life: 46, slim: f.lastHitBy && f.lastHitBy !== f ? 1 : 0 });
   ringFX(kx, ky, 10, 220, '#ffffff', 8, 30); ringFX(kx, ky, 10, 160, f.col.glow, 12, 34);
   sparkFX(kx, ky, 30, f.col.glow, 900, 30, Math.cos(ang), Math.sin(ang), 1.6);
   if (game.mode === 'fight') { f.stocks--; f.falls++; const o = f.lastHitBy; if (o && o !== f && isFoe(o, f)) o.kos++; }
   releaseLedge(f); setState(f, 'DEAD'); f.vx = f.vy = 0; killKB(f); f.canSparkCancel = false; f.sparkWindow = 0;
   resetGear(f);
+  const kb = f.lastHitBy, kr = kb && kb !== f && isFoe(kb, f) ? kb : null; if (kr) { koSign(kr, kx, ky, ang); kr.koT = 200; } if (game.mode === 'fight' || game.mode === 'end' && game.endT < 4) koFeed(kr, f); gustAt(kx, ky, 2.2);
   const moonKO = game.frame - (f.moonMark ?? -9999) < 300;
   game.shake = moonKO ? 14 : 26; game.hitstop = moonKO ? 0.05 : 0.12; if (moonKO) SFX.koLite(); else SFX.ko();
   checkGameEnd();
+}
+// Every K.O. is signed by the weapon that did it, thrown from the edge of the screen back across the arena
+function koSign(o, x, y, a) {
+  const c = Math.cos(a), n = Math.sin(a), col = SLASH_COL[o.key] || o.col.glow;
+  if (o.key === 'REND') {      // the sky is split with one blow
+    P({ type: 'cut', x: x + c * 330, y: y + n * 330, ang: a, len: 1050, w: 60, col, hold: 6, delay: 0, life: 28 });
+    for (const k of [-1, 1]) P({ type: 'cut', x: x + Math.cos(a + k * .2) * 300, y: y + Math.sin(a + k * .2) * 300, ang: a + k * .2, len: 640, w: 20, col, hold: 3, delay: 4, life: 26 });
+    shardFX(x, y, a, 16, '#8d79b8', 1.7, { life: 44, size: 16 }); embersFX(x, y, 30, c);
+  } else if (o.key === 'NINJA') {      // seven cuts, and then you see them
+    for (let i = 0; i < 7; i++) { const q = a + (i - 3) * .46 + (i % 2 ? .2 : 0), d = 120 + i * 34; P({ type: 'cut', x: x + c * d + n * (i - 3) * 16, y: y + n * d - c * (i - 3) * 16, ang: q, len: 560 - Math.abs(i - 3) * 60, w: 13, col, fine: 1, hold: 3, delay: i * 2, life: i * 2 + 18 }); }
+    petalFX(x + c * 90, y + n * 90, 46); P({ type: 'cut', x: x + c * 300, y: y + n * 300, ang: a, len: 820, w: 20, col, hold: 4, delay: 16, life: 36 });
+  } else if (o.key === 'KNOCKT') {      // a whole volley goes home
+    for (let i = 0; i < 9; i++) P({ type: 'fly', x: x - c * (i % 3) * 60, y: y - n * (i % 3) * 60, ang: a + (i - 4) * .12, len: 104, spd: 30 + (i % 3) * 5, wake: 260, w: 4, col: '#ffffff', life: 34 });
+    P({ type: 'cut', x: x + c * 220, y: y + n * 220, ang: a, len: 760, w: 26, col, hold: 4, delay: 0, life: 22 }); featherFX(x + c * 80, y + n * 80, 40);
+  } else if (o.key === 'EUREKA') {      // the punch arrives, and then the air it was pushing
+    for (let i = 0; i < 4; i++) arcFX(x - c * 60, y - n * 60, 60 + i * 60, 260 + i * 130, a - .8, a + .8, 48 - i * 9, i % 2 ? '#ffffff' : col, 24 + i * 4, { delay: i * 3, sym: 1 });
+    for (let i = 0; i < 9; i++) { const q = a + (i - 4) * .2, v = 700 + (i % 3) * 260; P({ type: 'star4', x: x + Math.cos(q) * 60, y: y + Math.sin(q) * 60, vx: Math.cos(q) * v, vy: Math.sin(q) * v, drag: .93, size: 24 + (i % 3) * 9, col: i % 2 ? '#ffffff' : col, life: 30, ang: 0 }); } twinkleFX(x, y, 24, ['#8ff8ff', '#ffffff']);
+  } else {      // the sea takes them
+    for (const [k, h, w, d] of [[0, 640, 104, 0], [-.24, 460, 72, 3], [.24, 460, 72, 3], [-.5, 330, 50, 6], [.5, 330, 50, 6]]) P({ type: 'spout', x, y, h, w, lean: a + k + Math.PI / 2, col: k ? '#5aa0ff' : '#3a8cff', delay: d, life: 40 + d });
+    for (let i = 0; i < 26; i++) { const q = a + (R() - .5) * 1.3, v = 420 + R() * 900; P({ type: 'drop', x, y, vx: Math.cos(q) * v, vy: Math.sin(q) * v - 200, g: 1500, drag: .98, size: 6 + R() * 9, col: i % 3 ? '#7fd0ff' : '#ffffff', life: 34 + R() * 20 | 0 }); }
+  }
+}
+const KO_VERB = { REND: 'split', KNOCKT: 'shot down', EUREKA: 'knocked out', NINJA: 'cut down', SARISSAE: 'washed away' }, feedEl = document.getElementById('feed');
+function koFeed(o, f) {
+  const who = q => { const c = /^CPU/.test(q.tagText), b = document.createElement('b'); b.textContent = c ? q.ch.name : q.tagText.replace(' \u00b7 YOU', ''); b.style.color = q.tagCol; return b; }, el = document.createElement('div');
+  if (o) el.append(who(o), ' ' + KO_VERB[o.key] + ' ', who(f)); else el.append(who(f), ' fell'); feedEl.prepend(el); while (feedEl.children.length > 4) feedEl.lastChild.remove(); setTimeout(() => el.remove(), 4200);
+}
+// the last blow has landed: a breath, and the winner gets to enjoy it. Runs on every screen of an online match
+function endTick() {
+  game.endT++; if (game.endT === 1) { game.wT = false; game.slowT = Math.max(game.slowT || 0, CALM ? .3 : 1); }
+  const w = game.winner; if (w && !game.wT && game.endT > 22 && game.endT < 70 && w.grounded && (w.state === 'IDLE' || w.state === 'RUN' || w.state === 'LAND')) { game.wT = true; w.vx = 0; startMove(w, tauntMove(w)); }
+  if (game.endT === 124) showVictory();
 }
 function checkGameEnd() {
   if (game.mode !== 'fight') return;
@@ -7142,7 +7237,7 @@ function drawParticles3D() {
       case 'crack': for (let i = 0; i < p.pts.length - 1; i++) dStreak(p.pts[i][0], p.pts[i][1], p.pts[i + 1][0], p.pts[i + 1][1], 3 * (1 - t) + 1, rgbHex(p.col), 1 - t * t, true, 0.05); break;
       case 'cone': { const e = easeOut(Math.min(1, t * 2.2)), a = 1 - t * t, sp = Math.atan2(p.w, p.len) * 0.9;       // a fan of blades, never a solid wedge
         for (let i = -2; i <= 2; i++) { const L = p.len * (1.25 - Math.abs(i) * 0.17) * (0.5 + 0.7 * e), an = p.ang + i * sp * 0.5 * (0.6 + 0.4 * e), w = p.w * (0.42 - Math.abs(i) * 0.05) * a, x = p.x + Math.cos(an) * L * 0.5, y = p.y + Math.sin(an) * L * 0.5; dLens(x, y, L * 1.04, w * 1.35, an, '#07060c', 0.328); dLens(x, y, L, w, an, i % 2 ? '#ffffff' : p.col, 0.33); if (!(i % 2)) dLens(x, y, L * 0.82, w * 0.42, an, '#ffffff', 0.332); } break; }
-      case 'kobeam': { const w = 90 * (1 - t) + 4, ex = p.x + Math.cos(p.ang) * 1700, ey = p.y + Math.sin(p.ang) * 1700; dStreak(p.x, p.y, ex, ey, w * 2, p.col, 1 - t); dStreak(p.x, p.y, ex, ey, w * 0.3, '#ffffff', 1 - t * 0.5); break; }
+      case 'kobeam': { const w = 90 * (1 - t) + 4, ex = p.x + Math.cos(p.ang) * 1700, ey = p.y + Math.sin(p.ang) * 1700; const q = p.slim ? .36 : 1, z = p.slim ? -.8 : .32; dStreak(p.x, p.y, ex, ey, w * 2 * q, p.col, (1 - t) * (p.slim ? .7 : 1), true, z); dStreak(p.x, p.y, ex, ey, w * 0.3 * q, '#ffffff', 1 - t * 0.5, true, z); break; }
       case 'slashcut': { const e = Math.min(1, t * 3.2), L = p.len * e, ca = Math.cos(p.ang), sa = Math.sin(p.ang), x1 = p.x - ca * L / 2, y1 = p.y - sa * L / 2, x2 = p.x + ca * L / 2, y2 = p.y + sa * L / 2; dStreak(x1, y1, x2, y2, 7 * (1 - t) + 1, '#05040a', (1 - t) * 0.9, false, 0.35); dStreak(x1, y1, x2, y2, 2 * (1 - t) + 0.6, '#ffffff', 1 - t, true, 0.352); break; }
       case 'inkline': { const e = easeOut(t), r1 = lerp(p.r0, p.r1, e), r0 = lerp(p.r0, p.r1, Math.max(0, e - 0.45)), ca = Math.cos(p.ang), sa = Math.sin(p.ang); dStreak(p.x + ca * r0, p.y + sa * r0, p.x + ca * r1, p.y + sa * r1, p.w * (1 - t * 0.6), p.col || '#05040a', 1 - t * t, false, 0.34); break; }
       case 'twinkle': { const sz = p.size * 2 * U * (1 - t * 0.5); PL.star.add(X(p.x), Y(p.y), 0.36, sz, sz, p.ang, rgbHex(p.col), 1 - t); break; }
@@ -7316,6 +7411,21 @@ function renderMoon(list) {
 const dimMesh = new THREE.Mesh(new THREE.PlaneGeometry(200, 120), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false }));
 dimMesh.renderOrder = 7; dimMesh.frustumCulled = false; dimMesh.visible = false; scene.add(dimMesh);
 let dimO = 0;
+// ---------- the air in the arena: embers in the ruins, spray in the harbour, petals at the temple. Big hits blow it away ----------
+const AIRN = CALM ? 16 : 46, AIR = [...Array(AIRN)].map((_, i) => { const h = k => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1; return { x: h(1) * 1700, y: h(2) * 950, d: .6 + h(3) * .7, p: h(4) * TAU, s: h(5), vx: 0, vy: 0 }; });
+function gustAt(x, y, a) { for (const m of AIR) { if (m.sx === undefined) continue; const dx = m.sx - x, dy = m.sy - y, r = Math.hypot(dx, dy) || 1, q = a * 1500 * Math.exp(-r / 420); m.vx += dx / r * q; m.vy += dy / r * q - q * .25; } }
+function drawAir(fdt) {
+  const d = Math.min(.05, fdt || .016), M = WORLD.uMap.value, W = 1700, Hh = 950, k = Math.exp(-d * 2.6), T = WORLD.uT.value; if (game.mode === 'select') return;
+  for (let i = 0; i < AIRN; i++) {
+    const m = AIR[i], w = M === 0 ? [34, -46] : M === 1 ? [-210, 96] : [-86, 52]; m.vx *= k; m.vy *= k;
+    m.x += (w[0] * m.d + Math.sin(T * 1.3 + m.p) * 26 + m.vx) * d; m.y += (w[1] * m.d + Math.cos(T * 1.1 + m.p) * 18 + m.vy) * d;
+    const x = m.sx = cam.x + ((m.x - cam.x) % W + W * 1.5) % W - W / 2, y = m.sy = cam.y + ((m.y - cam.y) % Hh + Hh * 1.5) % Hh - Hh / 2; if (Math.abs(x - cam.x) > cam.hw * 1.3 || Math.abs(y - cam.y) > cam.hh * 1.3 || y > -2 && x > STAGE.left && x < STAGE.right) continue;
+    const z = i % 4 ? -.7 : .4, sp = Math.hypot(m.vx, m.vy);
+    if (M === 0) dLens(x, y, (6 + 5 * m.s) * m.d + sp * .02, (3 + 2.4 * m.s) * m.d, sp > 60 ? Math.atan2(m.vy, m.vx) : -1.2 + Math.sin(T * 2 + m.p) * .5, i % 3 ? '#ffb765' : '#fff0c4', z);
+    else if (M === 1) dLens(x, y, (15 + 9 * m.s) * m.d + sp * .02, 2.1 * m.d, sp > 90 ? Math.atan2(m.vy, m.vx) : 2.71, i % 3 ? '#bfe6ff' : '#ffffff', z);
+    else { const t = T * (1.4 + m.s) + m.p, f = .35 + .65 * Math.abs(Math.cos(t)); dLens(x, y, (13 + 5 * m.s) * m.d, 8.5 * m.d * f, t * .7, i % 3 ? '#ff8fb4' : '#fff0f4', z); }
+  }
+}
 function updateDim() {
   const want = game.mode !== 'select' && game.dimT > 0 ? game.dimA * Math.min(1, game.dimT / 10) * (fighters.length > 2 && fighters.some(f => f.ult && leftOut(fighters, [f, ...f.ult.vs.map(e => e.v)])) ? .55 : 1) : 0; dimO += (want - dimO) * 0.3;
   dimMesh.visible = dimO > 0.01 && !game.moon; if (!dimMesh.visible) return;
@@ -7328,7 +7438,7 @@ function renderFrame(list, a, fdt) {
   ensureRigs(list); if (game.mode === 'fight') readySlots(list);
   updateCamera3D(list, fdt); applyCamera();
   for (const f of list) drawFighter3D(f, a);
-  drawProjs3D(); drawParticles3D(); drawRush();
+  drawAir(fdt); drawProjs3D(); drawParticles3D(); drawRush();
   for (const k in PL) PL[k].end();
   for (let i = labelN; i < labelPool.length; i++) labelPool[i].style.display = 'none';
   if (game.moon) { renderMoon(list); return; }
@@ -7429,6 +7539,34 @@ const ENTER = {
       if (F === 1) { P({ type: 'spout', x: X, y: 0, h: 235, w: 40, lean: 0, col: '#3a8cff', life: 40 }); for (const k of [-1, 1]) P({ type: 'spout', x: X + k * 17, y: 0, h: 150, w: 24, lean: k * .1, col: '#5aa0ff', delay: 2, life: 32 }); SFX.play('poundMarisol', .55, .92); } if (F < 22 && F % 3 === 0) for (let i = 0; i < 2; i++) P({ type: 'drop', x: X + (R() - .5) * 30, y: f.y, vx: (R() - .5) * 340, vy: -120 - R() * 260, g: 1500, size: 5 + R() * 4, col: i ? '#a9dcff' : '#ffffff', life: 28 });
       if (F === 34) { LANDFX.SARISSAE(f, X, 0, .42, () => true, f.ch.scale); SFX.land(); } if (F === 43) { SND.lancePierce(.45); dustFX(X + d * 20, 0, 5, 1.2); } } }
 };
+// ---------- taunts: T. Everybody has their own way of asking for trouble. Any other button ends it at once ----------
+// Finish one soon after a K.O. of yours and it is worth a little Spark
+const TAUNT = {
+  // plants the greatsword, both hands on it, breathes in, and the fire goes up
+  REND: { t: 78, set: 'W', kf: [LK(0, { h: [0, 38], f: [22], b: [-22], L: 6, t: .2, a: 50, e: 40, w: 80 }), LK(12, { h: [-3, 42], f: [24], b: [-22], L: -10, t: .4, a: 128, e: 40, w: 30, A: 120, E: 50 }), LK(18, { h: [2, 41], f: [26], b: [-24], L: 14, t: .1, a: 92, e: 34, w: 5, A: 88, E: 38 }), LK(34, { h: [0, 43], f: [26], b: [-24], L: 6, t: .1, a: 94, e: 36, w: 5, A: 90, E: 42 }), LK(44, { h: [-2, 44], f: [26], b: [-24], L: -12, t: .2, a: 112, e: 14, w: 5, A: -96, E: 40 }), LK(64, { h: [-2, 44], f: [26], b: [-24], L: -14, t: .2, a: 114, e: 14, w: 5, A: -104, E: 34 }), LK(78, { h: [0, 38], f: [22], b: [-22], L: 6, t: .2, a: 50, e: 40, w: 80 })],
+    run(f, F, d) { if (F === 18) { SFX.play('poundBramm', .5, 1.15); dustFX(f.x + d * 40, f.y, 8, 1.4); shardsFX(f.x + d * 40, f.y, 5, '#8d79b8'); game.shake = Math.max(game.shake, 4); } if (F === 44) { SFX.play('burst', .45, .85); gustAt(f.x, f.y - 60, 1.2); embersFX(f.x, f.y - 60, 26); } if (F > 44 && F < 64 && F % 2 === 0) embersFX(f.x, f.y - 30 - R() * 50, 2); } },
+  // one arrow, straight up, a sweeping bow, and it comes down exactly where she wanted it
+  KNOCKT: { t: 92, set: 'W', kf: [LK(0, { h: [0, 40], f: [14], b: [-16], L: 6, t: .2, a: 50, e: 40, w: 110, A: 20, E: 60 }), LK(12, { h: [-2, 40], f: [18], b: [-20], L: -16, t: .7, a: 166, e: 4, w: 258, A: 140, E: 120 }), LK(20, { h: [-2, 40], f: [18], b: [-20], L: -18, t: .7, a: 168, e: 2, w: 260, A: 142, E: 130 }), LK(23, { h: [-1, 40], f: [18], b: [-20], L: -14, t: .5, a: 170, e: 2, w: 262, A: 30, E: 40 }), LK(38, { h: [-10, 32], f: [24], b: [-24], L: 52, t: .2, a: 100, e: 10, w: 190, A: -70, E: 20 }), LK(70, { h: [-10, 32], f: [24], b: [-24], L: 54, t: .2, a: 102, e: 10, w: 190, A: -74, E: 20 }), LK(92, { h: [0, 40], f: [14], b: [-16], L: 6, t: .2, a: 50, e: 40, w: 110, A: 20, E: 60 })],
+    run(f, F, d) { if (F === 8) SND.bowDraw(.2); if (F === 21) { SND.bowSnap(.7); P({ type: 'fly', x: f.x + d * 14, y: f.y - 112, ang: -Math.PI / 2, len: 74, spd: 34, wake: 200, w: 3, col: '#ffffff', life: 24 }); featherFX(f.x, f.y - 100, 8); } if (F > 36) f.wingFlare = Math.max(f.wingFlare, .8); if (F === 62) P({ type: 'fly', x: f.x + d * 62, y: f.y - 12 - 40 * 8, ang: Math.PI / 2, len: 74, spd: 40, wake: 160, w: 3, col: '#ffffff', life: 8 }); if (F === 70) { P({ type: 'shaft', x: f.x + d * 62, y: f.y - 2, ang: Math.PI / 2, th: 0, spd: 40, len: 74, col: '#ffffff', life: 60 }); SND.bowThump(.45, 0, true); dustFX(f.x + d * 62, f.y, 4, .6); } } },
+  // knocks the dust off a shoulder, then the hand comes out: come on
+  EUREKA: { t: 84, set: 'M', kf: [LK(0, { h: [0, 40], f: [16], b: [-16], L: 7, t: -.25, ...LGD }), LK(10, { h: [0, 43], f: [12], b: [-14], L: -4, t: .3, a: 60, e: 140, A: 10, E: 20 }), LK(15, { h: [0, 43], f: [12], b: [-14], L: -6, t: .3, a: 84, e: 120, A: 10, E: 20 }), LK(20, { h: [0, 43], f: [12], b: [-14], L: -4, t: .3, a: 60, e: 140, A: 10, E: 20 }), LK(32, { h: [-4, 36], f: [26], b: [-22], L: -6, t: .6, a: 88, e: 6, A: -40, E: 120 }), LK(42, { h: [-4, 36], f: [26], b: [-22], L: -8, t: .6, a: 80, e: 58, A: -40, E: 120 }), LK(50, { h: [-4, 36], f: [26], b: [-22], L: -6, t: .6, a: 88, e: 6, A: -40, E: 120 }), LK(60, { h: [-4, 36], f: [26], b: [-22], L: -8, t: .6, a: 80, e: 58, A: -40, E: 120 }), LK(68, { h: [-4, 36], f: [26], b: [-22], L: -6, t: .6, a: 88, e: 6, A: -40, E: 120 }), LK(84, { h: [0, 40], f: [16], b: [-16], L: 7, t: -.25, ...LGD })],
+    run(f, F, d) { if (F === 15) { dustFX(f.x - d * 8, f.y - 80, 4, .5); SFX.play('tick', .3, .9); } if (F === 32) SND.whipCrack(.45); if (F === 42 || F === 60) { SFX.play('hit0', .3, 1.3); twinkleFX(f.x + d * 52, f.y - 66, 3, ['#8ff8ff', '#ffffff']); } } },
+  // flicks the blade clean, puts it away without looking, and turns her head
+  NINJA: { t: 80, set: 'W', kf: [[0, NG0], LK(10, { h: [2, 36], f: [22], b: [-22], L: 4, t: .5, a: 96, e: 20, w: 120, A: 30, E: 70 }), LK(15, { h: [4, 35], f: [26], b: [-24], L: 10, t: .3, a: 44, e: 10, w: 62, A: 30, E: 70 }), LK(26, { h: [4, 35], f: [26], b: [-24], L: 10, t: .3, a: 42, e: 12, w: 58, A: 30, E: 70 }), LK(42, { h: [0, 39], f: [14], b: [-16], L: 2, t: .6, a: 26, e: 86, w: -84, A: 34, E: 74 }), LK(52, { h: [0, 40], f: [12], b: [-14], L: -2, t: .7, a: 6, e: 84, w: -98, A: 30, E: 74 }), LK(68, { h: [0, 40], f: [12], b: [-14], L: -4, t: .7, a: 6, e: 84, w: -98, A: 150, E: 70 }), [80, NG0]],
+    run(f, F, d) { if (F === 13) { SND.ninjaWhip(.6); P({ type: 'arc', x: f.x + d * 6, y: f.y - 46, r0: 78, r1: 92, a0: d > 0 ? -.9 : Math.PI + .9, a1: d > 0 ? .7 : Math.PI - .7, w: 11, col: '#b84dff', life: 12, delay: 0 }); petalFX(f.x + d * 80, f.y - 20, 8); } if (F === 50) { SFX.play('sheath', .8); P({ type: 'star4', x: f.x - d * 10, y: f.y - 40, size: 30, col: '#ffffff', life: 5, ang: .4 }); gustAt(f.x, f.y - 40, .8); petalFX(f.x, f.y - 60, 16); } } },
+  // the spear goes round her hand like it weighs nothing, then the butt comes down and the water answers
+  SARISSAE: { t: 82, set: 'W', kf: [LK(0, { h: [0, 42], f: [16], b: [-16], L: 6, a: 42, e: 50, w: 118 }), LK(10, { h: [0, 43], f: [14], b: [-16], L: -6, t: .3, a: 128, e: 20, w: 176, A: -40, E: 30 }), LK(42, { h: [0, 44], f: [14], b: [-16], L: -8, t: .3, a: 138, e: 16, w: 176 + 1080, A: -52, E: 24 }), LK(48, { h: [0, 40], f: [18], b: [-18], L: 8, t: .3, a: 72, e: 26, w: 180 + 1080, A: -30, E: 50 }), LK(68, { h: [0, 41], f: [18], b: [-18], L: -6, t: .4, a: 74, e: 22, w: 180 + 1080, A: -36, E: 120 }), LK(82, { h: [0, 42], f: [16], b: [-16], L: 6, a: 42, e: 50, w: 118 + 1080 })],
+    run(f, F, d) { if (F === 11 || F === 22 || F === 33) SND.poleWhoosh(.35); if (F > 10 && F < 42 && F % 3 === 0) { const q = F * .6; P({ type: 'drop', x: f.x + d * 20 + Math.cos(q) * 70, y: f.y - 96 + Math.sin(q) * 70, vx: -Math.sin(q) * 320, vy: Math.cos(q) * 320, g: 700, drag: .96, size: 6, col: '#a9dcff', life: 20 }); }
+      if (F === 48) { SFX.play('poundMarisol', .45, 1.1); gustAt(f.x, f.y - 20, 1); for (const [k, h, w] of [[-1, 84, 22], [1, 84, 22]]) P({ type: 'spout', x: f.x + k * 38, y: f.y, h, w, lean: k * .22, col: '#3a8cff', delay: 1, life: 30 }); } } }
+};
+function tauntMove(f) {
+  const T = TAUNT[f.key], m = mkMove(f, { key: 'taunt', t: T.t + 2, noDrift: true, trail: null, set: T.set, kf: T.kf, onFrame(f, F) {
+    const i = f.inp, foe = f.cpu && nearestFoe(f), stop = game.mode !== 'end' && F > 6 && (f.cpu ? foe && Math.hypot(foe.x - f.x, foe.y - f.y) < 280 : i.left || i.right || i.down || i.guard || ['jump', 'dodge', 'guard', 'atk', 'spc', 'smash'].some(k => i.p[k] > 0));
+    if (stop || !f.grounded) { setState(f, f.grounded ? 'IDLE' : 'AIR'); return; } T.run(f, F, f.facing);
+    if (F === T.t - 6 && f.koT > 0 && game.mode === 'fight') { f.koT = 0; addMeter(f, 40); textFX(f.x, f.y - f.h - 46, 'STYLE!', f.col.glow); } } });
+  m.air = false; return m;
+}
+const TAUNT_KEYS = { kb1: ['KeyT'], kb2: ['Backslash', 'Numpad7'] };
 function at(f, x, y) { f.x = x; f.y = y; f.vx = f.vy = 0; killKB(f); if (y >= -.5) { f.y = 0; f.grounded = true; f.plat = null; } else { f.grounded = false; f.plat = null; f.gravityDisabledTimer = dt * 3; } }
 function enterMove(f, X, wait) {
   const E = ENTER[f.key], d = f.facing, kf = E.kf.map(k => [k[0] + wait, k[1], k[2]]); if (wait) kf.unshift([0, E.kf[0][1]]);
@@ -7461,9 +7599,9 @@ function startMatch() {
   });
   game.mode = 'fight'; game.countdown = 180; game.goT = 0; game.paused = false; game.winner = null; game.winTeam = null; game.hitstop = 0; game.slowT = 0; game.hintT = 600; game.punch = 0; game.dimT = 0; game.roll = 0; game.hypeF = -999; game.hypeV = 0; game.slowQ = 0; game.skyCut = 0; game.camCut = 2; hideCutin();
   if (!TUT.starting) fighters.forEach((f, k) => enterMove(f, xs[k], k * (fighters.length > 3 ? 15 : 22)));
-  showScreen(null); buildHUD(); setHint(); SFX.beep(false); if (!TUT.starting) saveSlots();
+  feedEl.textContent = ''; showScreen(null); buildHUD(); setHint(); SFX.beep(false); if (!TUT.starting) saveSlots();
 }
-function toSelect() { tutStop(); if (NET.role === 'host') netSendAll(['back'], true); for (const f of fighters) disposeRig(f); fighters = []; projs = []; parts = []; game.mode = 'select'; game.paused = false; hideCutin(); $('clash').classList.add('hidden'); document.getElementById('hud').classList.add('hidden'); showScreen('select'); renderSelect(); }
+function toSelect() { tutStop(); feedEl.textContent = ''; if (NET.role === 'host') netSendAll(['back'], true); for (const f of fighters) disposeRig(f); fighters = []; projs = []; parts = []; game.mode = 'select'; game.paused = false; hideCutin(); $('clash').classList.add('hidden'); document.getElementById('hud').classList.add('hidden'); showScreen('select'); renderSelect(); }
 
 // =====================================================================
 //  STEP — fixed 60 Hz simulation
@@ -7480,9 +7618,8 @@ function step() {
   if (game.paused) { keyPressed.clear(); return; }
   if (NET.role === 'client') { netClientStep(); keyPressed.clear(); return; }   // online client: replay the host's frames
   if (game.mode === 'end') {
-    game.endT++;
-    if (game.endT === 80) showVictory();
-    if (game.endT > 80 && keyPressed.has('Enter')) { keyPressed.clear(); startMatch(); return; }
+    endTick();
+    if (game.endT > 124 && keyPressed.has('Enter')) { keyPressed.clear(); startMatch(); return; }
   }
   if (NET.role === 'host') netMarkInputs();
   for (const f of fighters) {
@@ -7517,6 +7654,7 @@ function simCore() {
   for (let i = 0; i < SUBSTEPS; i++) for (const f of fighters) if (!f.frozen) physicsSub(f, subDt);
   for (const f of fighters) { keepOut(f); if (!f.frozen) postUpdate(f); }
   updateProjs();
+  crashTick();
   checkHits();
   for (const f of fighters) keepOut(f);
   for (const f of fighters) if (f.snapHit) { f.snapHit = 0; if (f.state === 'HITSTUN') { f.preHit = Object.assign(f.preHit || {}, f.pose); targetPose(f, f.tgt); const vel = f.poseV || (f.poseV = {}); for (const k of PK) { let a = pv(f.pose, k); const b = pv(f.tgt, k); if (ANGLE_KEYS.has(k)) { while (b - a > 180) a += 360; while (a - b > 180) a -= 360; } f.pose[k] = lerp(a, b, 0.85); vel[k] = 0; } f.J = computeJoints(f, f.x, f.y, f.pose); } }   // recoil shows during the freeze, not after it
@@ -7637,6 +7775,10 @@ function syncVol() { SFX.setVol(+$('volume').value / 100, SFX.muted); for (const
 for (const id of ['volume', 'pVolume']) $(id).addEventListener('input', e => { audioKick(); const v = e.target.value; $('volume').value = $('pVolume').value = v; if (SFX.muted && +v > 0) SFX.muted = false; syncVol(); });
 for (const id of ['muteBtn', 'pMuteBtn']) $(id).onclick = () => { audioKick(); SFX.muted = !SFX.muted; syncVol(); };
 syncVol();
+try { DRUMS.on = localStorage.getItem('sparkclash.music') !== '0'; } catch (e) { }
+function syncMusic() { for (const b of document.querySelectorAll('.musBtn')) b.textContent = 'Music: ' + (DRUMS.on ? 'On' : 'Off'); }
+for (const b of document.querySelectorAll('.musBtn')) b.onclick = () => { audioKick(); DRUMS.on = !DRUMS.on; try { localStorage.setItem('sparkclash.music', DRUMS.on ? '1' : '0'); } catch (e) { } syncMusic(); };
+syncMusic(); setInterval(() => DRUMS.tick(), 50);
 // ---------- what to press, in the words of whatever the player is holding ----------
 const PAD_NAME = { move: 'Stick', left: 'Stick', up: 'Up', down: 'Down', jump: 'A', dodge: 'RB', guard: 'LB', atk: 'X', spc: 'B', smash: 'RT' }, TOUCH_NAME = { move: 'Left stick', up: 'Stick up', down: 'Stick down', jump: 'JUMP', dodge: 'DASH', guard: 'BLOCK', atk: 'LIGHT', spc: 'HEAVY', smash: 'SMASH' };
 function keyName(a, who) {
@@ -7767,6 +7909,7 @@ function updateHUD() {
   const cd = $('count');
   if (game.countdown > 0) { cd.textContent = Math.ceil(game.countdown / 60); cd.className = 'on'; }
   else if (game.goT > 0) { cd.textContent = 'GO!'; cd.className = 'on go'; cd.style.opacity = Math.min(1, game.goT / 20); }
+  else if (game.mode === 'end' && game.endT > 6 && game.endT < 118) { cd.textContent = 'GAME!'; cd.className = 'on go'; cd.style.opacity = Math.min(1, (118 - game.endT) / 14); }
   else { cd.className = ''; cd.style.opacity = ''; }
   updateHype();
   $('hint').style.opacity = game.hintT > 0 && game.countdown <= 0 ? Math.min(1, game.hintT / 60) : 0;
@@ -8012,15 +8155,15 @@ function netHostStart() {
   netRefreshUI();
 }
 // input packets: 10 actions → held bitmask + a 3-bit press counter per action (loss- and reorder-proof)
-function netHeld(inp) { let m = 0; for (let i = 0; i < ACTIONS.length; i++) if (inp[ACTIONS[i]]) m |= 1 << i; return m; }
+function netHeld(inp) { let m = 0; for (let i = 0; i < ACTIONS.length; i++) if (inp[ACTIONS[i]]) m |= 1 << i; if (inp.taunt) m |= 1 << ACTIONS.length; return m; }
 function netBump(c, i) { const v = ((c >>> (3 * i)) + 1) & 7; return (c & ~(7 << (3 * i))) | (v << (3 * i)); }
 function netPresses(inp, cnt, seen) {   // replay presses the counters say happened since the last packet
   for (let i = 0; i < ACTIONS.length; i++) if ((((cnt >>> (3 * i)) - (seen >>> (3 * i))) & 7) > 0) inp.p[ACTIONS[i]] = BUF;
 }
-function netSetHeld(inp, m) { for (let i = 0; i < ACTIONS.length; i++) inp[ACTIONS[i]] = !!(m & (1 << i)); }
+function netSetHeld(inp, m) { for (let i = 0; i < ACTIONS.length; i++) inp[ACTIONS[i]] = !!(m & (1 << i)); inp.taunt = !!(m & 1 << ACTIONS.length); }
 function netRemoteInput(f) {
   const cl = NET.clients.find(c => c.slot === f.slot);
-  if (!cl) { for (const k of ACTIONS) f.inp[k] = false; return; }
+  if (!cl) { for (const k of ACTIONS) f.inp[k] = false; f.inp.taunt = false; return; }
   netSetHeld(f.inp, cl.held); netPresses(f.inp, cl.cnt, cl.seen); cl.seen = cl.cnt;
 }
 function netMarkInputs() { for (const f of fighters) { const pp = f._pp || (f._pp = []); for (let i = 0; i < ACTIONS.length; i++) pp[i] = f.inp.p[ACTIONS[i]]; } }
@@ -8193,7 +8336,7 @@ function netSendLocalInput() {
 function netHold() { for (const f of fighters) { f.px = f.x; f.py = f.y; const pp = f.pp; if (pp) for (const k of PK) pp[k] = pv(f.pose, k); } }
 function netClientStep() {
   if (NET.host) netSendLocalInput();
-  if (game.mode === 'end') { game.endT++; if (game.endT === 80) showVictory(); }
+  if (game.mode === 'end') endTick();
   const q = NET.q, tgt = clamp(Math.ceil((NET.jit || 0) / 16.7) + 1, 1, 7);
   if (q.length && q[0][2] > NET.lf + 1) {                 // a frame went missing: its inputs ride along with the ones after it
     const p = q[0], miss = p[2] - NET.lf - 1, old = p[5] || [];
@@ -8216,6 +8359,7 @@ function netClientStep() {
   }
 }
 function netTryMove(f, key) {
+  if (key === 'taunt') return tauntMove(f);
   try { const js = JSETS[moveProfile(f).jid]; if (MOVES[key] || (js && js[key])) return getMove(f, key); } catch (e) { }
   return null;
 }
@@ -8396,7 +8540,7 @@ setInterval(() => {
 }, 50);
 window.__sp_Fighter = Fighter; window.__sp_getMove = getMove; window.__sp_start = startMove; window.__sp_doSmash = doSmash; window.__sp_samplePose = samplePose; window.__sp_cj = computeJoints; window.__sp_chains = updateChains; window.__sp_dispose = disposeRig; window.__sp_trailPts = trailPts; window.__sp_sig = (f, d) => SIGS[f.key][d](f);
 window.__scNet = NET; window.__scTut = TUT; window.__scTouch = touchOn;
-window.__sparkclash = { game, get map() { return WORLD.uMap.value; }, get plats() { return STAGE.plats.length; }, STAGE, LEDGES, get fighters() { return fighters; }, step, startMatch, toSelect, keyDown, keyPressed, cam, get projs() { return projs; }, get slots() { return slots; }, SPEEDO, lagTick, PACE_: PACE, watchSpeed, SHARP, renderFrame, renderer, scene, camera, SFX, SND, updateHUD, setArtRes, QL, PACE, setQuality, warmUp };
+window.__sparkclash = { game, get map() { return WORLD.uMap.value; }, DRUMS, tauntMove, startMove, KO, gustAt, get plats() { return STAGE.plats.length; }, STAGE, LEDGES, get fighters() { return fighters; }, step, startMatch, toSelect, keyDown, keyPressed, cam, get projs() { return projs; }, get slots() { return slots; }, SPEEDO, lagTick, PACE_: PACE, watchSpeed, SHARP, renderFrame, renderer, scene, camera, SFX, SND, updateHUD, setArtRes, QL, PACE, setQuality, warmUp };
 function boot(d) {
   if (d && Array.isArray(d.slots)) { slots = seat(d.slots); game.teams = !!d.teams; }
   onResize(); camS.fov = 17; camS.y = -0.55;
