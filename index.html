@@ -7282,7 +7282,8 @@ function updateCamera3D(list, fdt) {
     if (f.ult && f.ult.vs[0]) { const v = f.ult.vs[0].v; if (leftOut(list, [f, ...f.ult.vs.map(e => e.v)])) { boost = Math.min(boost, .3); cz = 0; continue; } boost = 2.1; if (f.move) wide = f.moveF > f.move.fin ? 18 : f.move.wide || 0; if (f.move && f.moveF > f.move.fin) { const q = clamp(v.x - f.x, -260, 260), w = clamp(v.y - f.y, -230, 60); bx = f.x + q * .4; by = f.y + w * .22 - 78; } else { bx = (f.x + v.x * 2) / 3; by = (f.y + v.y * 2) / 3 - f.h * 0.6 + (f.move && f.move.wide ? 26 : 0); } }
     else if (f.state === 'CLASH' && boost < 2 && !leftOut(list, [f, bySlot(f.clashW)])) { boost = 1.9; bx = f.x + f.facing * 46; by = f.y - f.h * 0.6; }
   }
-  if (boost > 1.5) { fov = Math.min(fov, wide || 15.5); cx = bx; cy = by; }                          // ultimates and clashes: tight close-up
+  const wn = game.mode === 'end' && game.endT > 10 && game.winner && game.winner.state !== 'DEAD' ? game.winner : null; if (wn) { fov = Math.min(fov, 13.5); cx = wn.x; cy = wn.y - 46; boost = 1; cz = 0; }      // the match is over: this is theirs
+  else if (boost > 1.5) { fov = Math.min(fov, wide || 15.5); cx = bx; cy = by; }                          // ultimates and clashes: tight close-up
   else if (cz && boost < 1.5) { fov *= 1 - cz; const q = Math.min(0.85, cz * 2.6); cx = lerp(cx, bx, q); cy = lerp(cy, by, q); }      // the longer the combo, the closer we get
   else if (boost) { fov *= 1 - 0.13 * boost; cx = lerp(cx, bx, 0.3 * boost); cy = lerp(cy, by, 0.2 * boost); }
   let k = 1 - Math.exp(-fdt * (boost ? 9 : 5.5)); if (game.camCut > 0) { game.camCut--; k = 1; camS.fov = fov; }
@@ -7636,6 +7637,7 @@ function step() {
 }
 // one 60 Hz simulation frame, after every fighter's inputs are in (shared by local play, the online host and online clients)
 function simCore() {
+  for (const f of fighters) if (f.ult && !(f.move && f.move.ult)) { for (const e of f.ult.vs) if (e.v.ultHold > 0 && !fighters.some(o => o !== f && o.ult && o.ult.vs.some(q => q.v === e.v))) e.v.ultHold = 0; f.ult = null; f.ultHold = 0; }      // cut short (a Combo Burst as the last blow lands): it is over, and the camera lets go
   if (game.countdown > 0) {
     const before = Math.ceil(game.countdown / 60); game.countdown--; const after = Math.ceil(game.countdown / 60);
     if (after !== before) { if (after === 0) { SFX.beep(true); game.goT = 50; } else SFX.beep(false); }
