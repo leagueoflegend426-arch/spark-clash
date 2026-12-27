@@ -306,6 +306,7 @@ body.touch #tut{top:8px;bottom:auto;width:min(470px,calc(100vw - 250px));padding
 <div id="tut" class="hidden" role="status"><div id="tDots"></div><h3 id="tTitle"></h3><p id="tSay"></p><div id="tKeys"></div><div class="bar" id="tBar"><button class="btn" id="tSkip">Skip this step</button><button class="btn" id="tQuit">Leave tutorial</button></div></div>
 <div id="rot">Turn your phone sideways to fight</div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script>window.THREE || document.write('<script src="https://unpkg.com/three@0.158.0/build/three.min.js"><\/script>');</script>
 <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js" async></script>
 <script>
 'use strict';
@@ -7811,7 +7812,7 @@ function netLoadLib() {
   return (NET.loading = new Promise((res, rej) => {
     let tries = 0;
     const wait = () => { if (window.Peer) return res(); if (++tries < 40) return setTimeout(wait, 100); inject(); };   // the async <script> tag may still be on its way
-    const inject = () => { const s = document.createElement('script'); s.src = PEERJS_URL; s.onload = () => window.Peer ? res() : rej(new Error('PeerJS missing')); s.onerror = () => rej(new Error('PeerJS failed to load')); document.head.appendChild(s); };
+    const inject = () => { const s = document.createElement('script'); s.src = PEERJS_URL; s.onload = () => window.Peer ? res() : rej(new Error('PeerJS missing')); s.onerror = () => { const q = document.createElement('script'); q.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'; q.onload = () => window.Peer ? res() : rej(new Error('PeerJS missing')); q.onerror = () => rej(new Error('PeerJS failed to load')); document.head.appendChild(q); }; document.head.appendChild(s); };
     wait();
   }).catch(e => { NET.loading = null; throw e; }));
 }
@@ -7886,22 +7887,27 @@ async function netHost() {
 function netTryHost(attempt) {
   const code = netMakeCode(), peer = new Peer(NET_NS + code, netPeerOpts());
   NET.peer = peer; netRefreshUI();
-  peer.on('open', () => {
-    if (NET.peer !== peer) return;
+  // the matchmaking service is down: if this page came from the game's own server, that can open the room by itself
+  let asked = false; const alone = no => { if (asked || !netCanLink()) { if (!asked) no(); return; } asked = true;
+    fetch('/health', { cache: 'no-store' }).then(r => r.ok ? r.text() : '').catch(() => '').then(t => { if (NET.peer !== peer || NET.role === 'host') return; if (t === 'ok') begin(); else no(); }); };
+  setTimeout(() => { if (NET.peer === peer && NET.role !== 'host') alone(() => { asked = false; }); }, 7000);
+  peer.on('open', () => begin());
+  const begin = () => {
+    if (NET.peer !== peer || NET.role === 'host') return;
     netStashSlots(); NET.role = 'host'; NET.code = code;
     if (slots[0].type !== 'human') slots[0].type = 'human';           // the host is always P1
     for (const s of slots) if (s.type === 'net') s.type = 'off';
     if (game.mode !== 'select') toSelect();
     renderSelect(); netRefreshUI(); SFX.ui(); netRelayHost();
-  });
+  };
   peer.on('connection', c => netHostAccept(c));
   peer.on('disconnected', () => { if (NET.peer === peer && !peer.destroyed) setTimeout(() => { try { if (NET.peer === peer && !peer.destroyed) peer.reconnect(); } catch (e) { } }, 1500); });   // signalling dropped: matches in progress keep running
   peer.on('error', err => {
     if (NET.peer !== peer) return;
     if (err.type === 'unavailable-id' && attempt < 6 && NET.role !== 'host') { NET.peer = null; try { peer.destroy(); } catch (e) { } netTryHost(attempt + 1); return; }
     if (NET.role === 'host' && err.type !== 'network' && err.type !== 'server-error' && err.type !== 'socket-error' && err.type !== 'socket-closed') return;   // one guest's failure must not close the room
-    if (NET.role === 'host') { netStatus(`Room ${NET.code} · signalling server unreachable, new friends can't join right now`, 'bad'); return; }
-    netReset(netErrText(err, 'open'), 'bad');
+    if (NET.role === 'host') { if (NET.ws && NET.ws.readyState < 2) return; netStatus(`Room ${NET.code} · signalling server unreachable, new friends can't join right now`, 'bad'); return; }
+    alone(() => netReset(netErrText(err, 'open'), 'bad'));
   });
 }
 function netHostAccept(c) {
